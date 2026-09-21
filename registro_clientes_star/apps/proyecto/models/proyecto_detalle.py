@@ -151,6 +151,22 @@ class ProyectoDetalle(CodeModel):
     # IMPORTES
     # ======================================================
 
+    costo_unitario = models.DecimalField(
+        max_digits=MAX_PRICE_DIGITS,
+        decimal_places=PRICE_DECIMAL_PLACES,
+        default=Decimal("0.00"),
+        validators=[
+            MinValueValidator(
+                Decimal("0.00")
+            ),
+        ],
+        verbose_name=_("Costo unitario"),
+        help_text=_(
+            "Costo base unitario del concepto. "
+            "Se utiliza para calcular el markup y "
+            "el precio de venta sugerido."
+        ),
+    )
     precio_unitario = models.DecimalField(
         max_digits=MAX_PRICE_DIGITS,
         decimal_places=PRICE_DECIMAL_PLACES,
@@ -424,4 +440,83 @@ class ProyectoDetalle(CodeModel):
         return bool(
             self.item_catalogo_id
             and self.item_catalogo.es_inventariable
+        )
+
+    @property
+    def costo_total(self):
+        """
+        Costo total del detalle antes de cualquier
+        cálculo comercial.
+        """
+
+        cantidad = (
+            self.cantidad
+            or Decimal("0.00")
+        )
+
+        costo = (
+            self.costo_unitario
+            or Decimal("0.00")
+        )
+
+        return (
+            cantidad
+            * costo
+        )
+
+
+    @property
+    def ganancia_unitaria(self):
+        """
+        Diferencia entre precio de venta y costo.
+        """
+
+        costo = (
+            self.costo_unitario
+            or Decimal("0.00")
+        )
+
+        venta = (
+            self.precio_unitario
+            or Decimal("0.00")
+        )
+
+        return (
+            venta
+            - costo
+        )
+
+
+    @property
+    def markup_real_porcentaje(self):
+        """
+        Markup real aplicado sobre el costo.
+
+        Fórmula:
+
+            ((venta - costo) / costo) * 100
+
+        Si no existe costo, no es posible calcularlo.
+        """
+
+        costo = (
+            self.costo_unitario
+            or Decimal("0.00")
+        )
+
+        venta = (
+            self.precio_unitario
+            or Decimal("0.00")
+        )
+
+        if costo <= Decimal("0.00"):
+            return None
+
+        return (
+            (
+                venta
+                - costo
+            )
+            / costo
+            * Decimal("100.00")
         )

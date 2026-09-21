@@ -65,7 +65,10 @@ class ProyectoDetalleInline(admin.TabularInline):
         "descripcion",
         "cantidad",
         "unidad",
+
+        "costo_unitario",
         "precio_unitario",
+
         "descuento_importe",
         "impuestos_importe",
         "subtotal",

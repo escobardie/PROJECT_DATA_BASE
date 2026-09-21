@@ -216,6 +216,7 @@ def crear_detalle_proyecto(
     descripcion: str = "",
     orden: int | None = None,
     cantidad: Decimal = CANTIDAD_PREDETERMINADA,
+    costo_unitario: Decimal = CERO,
     precio_unitario: Decimal = CERO,
     descuento_importe: Decimal = CERO,
     impuestos_importe: Decimal = CERO,
@@ -312,6 +313,7 @@ def crear_detalle_proyecto(
         descripcion=descripcion,
         orden=orden,
         cantidad=cantidad,
+        costo_unitario=costo_unitario,
         precio_unitario=precio_unitario,
         descuento_importe=(
             descuento_importe
@@ -352,6 +354,7 @@ def actualizar_detalle_proyecto(
     descripcion: str | object = _NO_CAMBIAR,
     orden: int | object = _NO_CAMBIAR,
     cantidad: Decimal | object = _NO_CAMBIAR,
+    costo_unitario: Decimal | object = _NO_CAMBIAR,
     precio_unitario: Decimal | object = _NO_CAMBIAR,
     descuento_importe: Decimal | object = _NO_CAMBIAR,
     impuestos_importe: Decimal | object = _NO_CAMBIAR,
@@ -474,6 +477,12 @@ def actualizar_detalle_proyecto(
         detalle_bloqueado,
         "cantidad",
         cantidad,
+    )
+
+    _asignar_cambio(
+        detalle_bloqueado,
+        "costo_unitario",
+        costo_unitario,
     )
 
     _asignar_cambio(

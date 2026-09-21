@@ -9,6 +9,10 @@ from apps.common.choices import (
     UnidadMedidaChoices,
 )
 
+from apps.proyecto.forms import (
+    ProyectoVariablesComercialesForm,
+)
+
 from django.contrib import admin, messages
 from django.core.exceptions import (
     PermissionDenied,
@@ -54,6 +58,9 @@ from apps.proyecto.services import (
     google_drive_esta_conectado,
     obtener_o_crear_carpeta_raiz_drive,
     procesar_callback_oauth_drive,
+
+    actualizar_variables_comerciales_proyecto,
+    obtener_o_crear_variables_comerciales_proyecto,
 )
 
 from apps.usuarios.permissions import (
@@ -3367,6 +3374,9 @@ class ProyectoAdmin(admin.ModelAdmin):
                         cantidad=(
                             instancia.cantidad
                         ),
+                        costo_unitario=(
+                            instancia.costo_unitario
+                        ),
                         precio_unitario=(
                             precio_unitario
                         ),
@@ -3413,6 +3423,9 @@ class ProyectoAdmin(admin.ModelAdmin):
 
                         cantidad=(
                             instancia.cantidad
+                        ),
+                        costo_unitario=(
+                            instancia.costo_unitario
                         ),
                         precio_unitario=(
                             instancia.precio_unitario
@@ -3763,20 +3776,25 @@ class ProyectoAdmin(admin.ModelAdmin):
     # ======================================================
     # GESTIONAR DETALLES
     # ======================================================
-
+    
     def gestionar_detalles_view(
         self,
         request,
         object_id,
     ):
         """
-        Pantalla específica para administrar los
-        detalles comerciales y técnicos de un Proyecto.
+        Pantalla específica para administrar:
+
+        - Detalles del Proyecto.
+        - Variables comerciales.
+        - Resumen económico.
+
+        Ambos bloques se validan antes de guardar.
         """
 
-        # ==================================================
+        # ======================================================
         # PROYECTO
-        # ==================================================
+        # ======================================================
 
         proyecto = self._obtener_proyecto(
             request,
@@ -3786,9 +3804,9 @@ class ProyectoAdmin(admin.ModelAdmin):
         if proyecto is None:
             return self._redirect_changelist()
 
-        # ==================================================
-        # VISUALIZACIÓN
-        # ==================================================
+        # ======================================================
+        # PERMISOS
+        # ======================================================
 
         if not puede_ver_proyecto(
             request.user,
@@ -3809,19 +3827,19 @@ class ProyectoAdmin(admin.ModelAdmin):
             )
         )
 
-        # ==================================================
-        # INLINE
-        # ==================================================
-        #
-        # Reutilizamos ProyectoDetalleInline para conservar:
-        #
-        # - autocomplete;
-        # - permisos;
-        # - campos readonly;
-        # - ProyectoDetalleForm;
-        # - ProyectoDetalleInlineFormSet;
-        # - orden automático.
-        # ==================================================
+        # ======================================================
+        # VARIABLES COMERCIALES
+        # ======================================================
+
+        variables_comerciales = (
+            obtener_o_crear_variables_comerciales_proyecto(
+                proyecto=proyecto,
+            )
+        )
+
+        # ======================================================
+        # INLINE / FORMSET
+        # ======================================================
 
         inline = ProyectoDetalleInline(
             self.model,
@@ -3837,9 +3855,9 @@ class ProyectoAdmin(admin.ModelAdmin):
             FormSet.get_default_prefix()
         )
 
-        # ==================================================
-        # FORMSET
-        # ==================================================
+        # ======================================================
+        # POST
+        # ======================================================
 
         if request.method == "POST":
 
@@ -3853,6 +3871,18 @@ class ProyectoAdmin(admin.ModelAdmin):
                 prefix=prefix,
             )
 
+            variables_form = (
+                ProyectoVariablesComercialesForm(
+                    data=request.POST,
+                    instance=variables_comerciales,
+                    prefix="variables",
+                )
+            )
+
+        # ======================================================
+        # GET
+        # ======================================================
+
         else:
 
             formset = FormSet(
@@ -3860,56 +3890,152 @@ class ProyectoAdmin(admin.ModelAdmin):
                 prefix=prefix,
             )
 
-        # ==================================================
+            variables_form = (
+                ProyectoVariablesComercialesForm(
+                    instance=variables_comerciales,
+                    prefix="variables",
+                )
+            )
+
+        # ======================================================
+        # SOLO LECTURA
+        # ======================================================
+
+        if not puede_editar:
+
+            for field in (
+                variables_form.fields.values()
+            ):
+                field.disabled = True
+
+        # ======================================================
         # GUARDAR
-        # ==================================================
+        # ======================================================
 
-        if (
-            request.method == "POST"
-            and formset.is_valid()
-        ):
+        if request.method == "POST":
 
-            try:
+            formset_valido = (
+                formset.is_valid()
+            )
 
-                self._guardar_formset_detalles(
-                    request=request,
-                    proyecto=proyecto,
-                    formset=formset,
-                )
+            variables_validas = (
+                variables_form.is_valid()
+            )
 
-            except ValidationError as exc:
+            if (
+                formset_valido
+                and variables_validas
+            ):
 
-                self._mostrar_error(
-                    request,
-                    exc,
-                )
+                try:
 
-            else:
+                    # ==========================================
+                    # UNA SOLA OPERACIÓN LÓGICA
+                    # ==========================================
 
-                messages.success(
-                    request,
-                    _(
-                        "Los detalles del proyecto "
-                        "fueron actualizados correctamente."
-                    ),
-                )
+                    with transaction.atomic():
 
-                return (
-                    self._redirect_gestion_detalles(
-                        proyecto
+                        # ======================================
+                        # VARIABLES COMERCIALES
+                        # ======================================
+
+                        datos_variables = (
+                            variables_form.cleaned_data
+                        )
+
+                        actualizar_variables_comerciales_proyecto(
+                            proyecto=proyecto,
+
+                            dolar_referencia=(
+                                datos_variables[
+                                    "dolar_referencia"
+                                ]
+                            ),
+
+                            iva_porcentaje=(
+                                datos_variables[
+                                    "iva_porcentaje"
+                                ]
+                            ),
+
+                            markup_porcentaje=(
+                                datos_variables[
+                                    "markup_porcentaje"
+                                ]
+                            ),
+
+                            markup_minimo_porcentaje=(
+                                datos_variables[
+                                    "markup_minimo_porcentaje"
+                                ]
+                            ),
+
+                            comision_porcentaje=(
+                                datos_variables[
+                                    "comision_porcentaje"
+                                ]
+                            ),
+
+                            inflacion_anual_porcentaje=(
+                                datos_variables[
+                                    "inflacion_anual_porcentaje"
+                                ]
+                            ),
+
+                            imprevistos_porcentaje=(
+                                datos_variables[
+                                    "imprevistos_porcentaje"
+                                ]
+                            ),
+                        )
+
+                        # ======================================
+                        # DETALLES
+                        # ======================================
+
+                        self._guardar_formset_detalles(
+                            request=request,
+                            proyecto=proyecto,
+                            formset=formset,
+                        )
+
+                except ValidationError as exc:
+
+                    self._mostrar_error(
+                        request,
+                        exc,
                     )
-                )
 
-        # ==================================================
+                else:
+
+                    messages.success(
+                        request,
+                        _(
+                            "Los detalles y las variables "
+                            "comerciales del proyecto fueron "
+                            "actualizados correctamente."
+                        ),
+                    )
+
+                    return (
+                        self._redirect_gestion_detalles(
+                            proyecto
+                        )
+                    )
+
+        # ======================================================
         # MEDIA
-        # ==================================================
+        # ======================================================
 
         media = (
             self.media
             + inline.media
+            + variables_form.media
         )
 
-        for detalle_form in formset.forms:
+        for detalle_form in (
+            formset.forms
+        ):
             media = (
                 media
                 + detalle_form.media
@@ -3920,9 +4046,9 @@ class ProyectoAdmin(admin.ModelAdmin):
             + formset.empty_form.media
         )
 
-        # ==================================================
+        # ======================================================
         # URL VOLVER
-        # ==================================================
+        # ======================================================
 
         url_volver = reverse(
             "admin:proyecto_proyecto_change",
@@ -3932,9 +4058,9 @@ class ProyectoAdmin(admin.ModelAdmin):
             current_app=self.admin_site.name,
         )
 
-        # ==================================================
+        # ======================================================
         # CONTEXTO
-        # ==================================================
+        # ======================================================
 
         context = {
             **self.admin_site.each_context(
@@ -3952,6 +4078,14 @@ class ProyectoAdmin(admin.ModelAdmin):
             "proyecto": proyecto,
 
             "formset": formset,
+
+            "variables_form": (
+                variables_form
+            ),
+
+            "variables_comerciales": (
+                variables_comerciales
+            ),
 
             "media": media,
 

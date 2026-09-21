@@ -42,6 +42,11 @@ from .google_drive import (
     eliminar_archivo_drive,
 )
 
+from .variables_comerciales import (
+    actualizar_variables_comerciales_proyecto,
+    obtener_o_crear_variables_comerciales_proyecto,
+)
+
 __all__ = (
     # Detalles
     "crear_detalle_proyecto",
@@ -81,5 +86,8 @@ __all__ = (
     "procesar_callback_oauth_drive",
     "subir_archivo_proyecto_drive",
     "eliminar_archivo_drive",
-    
+
+    # Variables comerciales
+    "actualizar_variables_comerciales_proyecto",
+    "obtener_o_crear_variables_comerciales_proyecto",
 )
