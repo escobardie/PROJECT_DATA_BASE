@@ -158,6 +158,11 @@ if 'test' in sys.argv[1:2] and config('TEST_DB', default='sqlite') == 'sqlite':
     # Hashing rápido para crear usuarios en los tests.
     PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 
+# Los tests usan el cliente HTTP de Django (sin HTTPS): sin esto,
+# con DEBUG=False (como en GitHub Actions) todo responde 301.
+if 'test' in sys.argv[1:2]:
+    SECURE_SSL_REDIRECT = False
+
 
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
