@@ -116,6 +116,10 @@ def armar_documento_telecom(presupuesto, opciones=None) -> DocumentoPresupuesto:
         filas=filas,
         totales=totales,
         totales_destacados=2,
+        importes_en_letras=[
+            ("Mano de obra", "ARS", mano_obra_ajustada),
+            ("Materiales", "USD", materiales),
+        ],
         notas_totales=[
             "La mano de obra se cotiza en pesos argentinos y los "
             "materiales en dólares estadounidenses.",

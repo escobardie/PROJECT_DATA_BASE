@@ -116,9 +116,8 @@ def armar_documento_proyecto(proyecto, opciones=None) -> DocumentoPresupuesto:
         totales.append(("Descuentos", f"-{formatear_importe(descuentos)}"))
     if impuestos:
         totales.append(("Impuestos", formatear_importe(impuestos)))
-    totales.append(
-        (f"Total {moneda}".strip(), formatear_importe(subtotal - descuentos + impuestos))
-    )
+    total = subtotal - descuentos + impuestos
+    totales.append((f"Total {moneda}".strip(), formatear_importe(total)))
 
     documento = DocumentoPresupuesto(
         codigo=proyecto.codigo,
@@ -126,6 +125,7 @@ def armar_documento_proyecto(proyecto, opciones=None) -> DocumentoPresupuesto:
         columnas=columnas,
         filas=filas,
         totales=totales,
+        importes_en_letras=[("", moneda, total)],
         nombre_archivo=f"presupuesto-{slugify(proyecto.codigo)}.pdf",
     )
 

@@ -153,3 +153,47 @@ class FuenteTests(SimpleTestCase):
 
         self.assertIn(normal, ("SegoeUI", "Calibri", "Carlito", "Helvetica"))
         pdfmetrics.getFont(negrita)   # no lanza: está registrada
+
+
+class ImporteEnLetrasTests(SimpleTestCase):
+    """Importes escritos en letras, como en los documentos comerciales."""
+
+    def test_casos(self):
+        from apps.common.letras import importe_en_letras as letras
+
+        casos = {
+            "0": "Son pesos cero con 00/100",
+            "21": "Son pesos veintiuno con 00/100",
+            "100": "Son pesos cien con 00/100",
+            "101": "Son pesos ciento uno con 00/100",
+            "1000": "Son pesos mil con 00/100",
+            "21000": "Son pesos veintiún mil con 00/100",
+            "31500": "Son pesos treinta y un mil quinientos con 00/100",
+            "1000000": "Son pesos un millón con 00/100",
+            "2500000.5": "Son pesos dos millones quinientos mil con 50/100",
+            "49467.75": "Son pesos cuarenta y nueve mil cuatrocientos sesenta y siete con 75/100",
+        }
+        for importe, esperado in casos.items():
+            with self.subTest(importe=importe):
+                self.assertEqual(letras(Decimal(importe), "ARS"), esperado)
+
+    def test_dolares(self):
+        from apps.common.letras import importe_en_letras
+
+        self.assertEqual(
+            importe_en_letras(Decimal("1.6"), "USD"),
+            "Son dólares estadounidenses uno con 60/100",
+        )
+
+
+class LeyendaIvaTests(SimpleTestCase):
+    """"+ IVA" va en los totales destacados y en el importe en letras."""
+
+    def test_pdf_con_iva_y_letras(self):
+        doc = DocumentoPresupuesto(
+            codigo="X", fecha=None, columnas=[Columna("Desc", 1)], filas=[["a"]],
+            totales=[("Subtotal", "10,00"), ("Total ARS", "10,00")],
+            importes_en_letras=[("", "ARS", Decimal("10"))], mas_iva=True,
+        )
+
+        self.assertTrue(generar_presupuesto_pdf(doc).startswith(b"%PDF"))

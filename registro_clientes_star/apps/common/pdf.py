@@ -245,6 +245,11 @@ class DocumentoPresupuesto:
     aclaraciones: list[tuple[str, str]] = field(default_factory=list)
     totales_destacados: int = 1
     notas_totales: list[str] = field(default_factory=list)
+    # (prefijo, moneda, importe) de cada total que se escribe en letras.
+    importes_en_letras: list[tuple[str, str, object]] = field(default_factory=list)
+    mostrar_importe_en_letras: bool = True
+    # Leyenda "+ IVA" en los totales destacados (el IVA no se calcula).
+    mas_iva: bool = False
     mostrar_items: bool = True
     mostrar_precios: bool = True
     mostrar_totales: bool = True
@@ -507,6 +512,8 @@ def _totales(doc, est, ancho):
     filas = []
     for i, (etiqueta, importe) in enumerate(doc.totales):
         fuerte = i >= corte
+        if fuerte and doc.mas_iva:
+            etiqueta = f"{etiqueta} + IVA"
         estilo = ParagraphStyle(
             f"total{i}", parent=est["normal"], alignment=TA_RIGHT,
             fontName=negrita if fuerte else normal,
@@ -519,7 +526,7 @@ def _totales(doc, est, ancho):
         )
         filas.append([_p(etiqueta, estilo), _p(importe, valor)])
 
-    tabla = Table(filas, colWidths=[ancho * 0.36, ancho * 0.19], hAlign="RIGHT")
+    tabla = Table(filas, colWidths=[ancho * 0.42, ancho * 0.19], hAlign="RIGHT")
 
     estilo = [
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -537,6 +544,20 @@ def _totales(doc, est, ancho):
     tabla.setStyle(TableStyle(estilo))
 
     bloque = [tabla]
+
+    if doc.mostrar_importe_en_letras and doc.importes_en_letras:
+        from apps.common.letras import importe_en_letras
+
+        letras = ParagraphStyle("letras", parent=est["normal"], alignment=TA_RIGHT)
+        bloque.append(Spacer(1, 2 * mm))
+        for prefijo, moneda, importe in doc.importes_en_letras:
+            texto = importe_en_letras(importe, moneda)
+            if prefijo:
+                texto = f"{prefijo}: {texto[0].lower()}{texto[1:]}"
+            if doc.mas_iva:
+                texto += " más IVA"
+            bloque.append(Paragraph(_texto(f"{texto}."), letras))
+
     nota = ParagraphStyle("nota", parent=est["chico"], alignment=TA_RIGHT)
     for texto in doc.notas_totales:
         bloque += [Spacer(1, 1.5 * mm), Paragraph(f"<i>{_texto(texto)}</i>", nota)]
@@ -745,6 +766,8 @@ def aplicar_opciones(doc: DocumentoPresupuesto, opciones: dict) -> DocumentoPres
     doc.mostrar_items = opciones.get("mostrar_items", True)
     doc.mostrar_precios = opciones.get("mostrar_precios", True)
     doc.mostrar_totales = opciones.get("mostrar_totales", True)
+    doc.mas_iva = opciones.get("mas_iva", True)
+    doc.mostrar_importe_en_letras = opciones.get("mostrar_importe_en_letras", True)
     doc.aclaraciones = (
         [
             (a.get("titulo", ""), a.get("texto", ""))

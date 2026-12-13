@@ -29,6 +29,8 @@ SECCIONES = (
     ("mostrar_items", "Tabla de ítems", True),
     ("mostrar_precios", "Precio unitario e importe de cada ítem", True),
     ("mostrar_totales", "Totales", True),
+    ("mas_iva", "Leyenda \"+ IVA\" en los totales (el IVA no se calcula)", True),
+    ("mostrar_importe_en_letras", "Importe en letras debajo de los totales", True),
     ("mostrar_observaciones", "Observaciones", True),
     ("mostrar_aclaraciones", "Aclaraciones comerciales", True),
 )

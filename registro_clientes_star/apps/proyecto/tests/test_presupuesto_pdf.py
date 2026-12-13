@@ -82,6 +82,21 @@ class DocumentoProyectoTests(TestCase):
         self.assertFalse(doc.mostrar_precios)
         self.assertEqual([t for t, _ in doc.aclaraciones], ["IVA"])
 
+    def test_iva_y_letras_por_defecto(self):
+        """Por defecto: leyenda "+ IVA" y el total en letras."""
+        doc = armar_documento_proyecto(self.proyecto)
+
+        self.assertTrue(doc.mas_iva)
+        self.assertTrue(doc.mostrar_importe_en_letras)
+        self.assertEqual(doc.importes_en_letras[0][1], "ARS")
+
+    def test_aclaraciones_de_validez_pago_y_plazo(self):
+        """El catálogo ofrece validez de la oferta, forma de pago y plazo."""
+        titulos = [t for t, _ in armar_documento_proyecto(self.proyecto).aclaraciones]
+
+        for titulo in ("Validez de la oferta", "Forma de pago", "Plazo de ejecución"):
+            self.assertIn(titulo, titulos)
+
     def test_bloque_de_empresa_editable(self):
         """El bloque debajo de "PRESUPUESTO" sale de las opciones."""
         from apps.common.presupuesto_opciones import opciones_por_defecto
@@ -162,6 +177,12 @@ class PrepararPresupuestoTests(TestCase):
             "admin:proyecto_proyecto_presupuesto_pdf_preparar", args=[cls.proyecto.pk]
         )
 
+    def _primer_renglon_vacio(self):
+        """Índice del primer renglón libre (después del catálogo)."""
+        from apps.common.models import AclaracionPresupuesto
+
+        return AclaracionPresupuesto.objects.filter(is_active=True).count()
+
     def _datos(self, **cambios):
         """POST con los valores que muestra la pantalla, más ``cambios``."""
         from apps.common.presupuesto_opciones import formularios, opciones_por_defecto
@@ -220,8 +241,9 @@ class PrepararPresupuestoTests(TestCase):
 
         datos = self._datos(accion="guardar_y_ver", titulo="Título a mano", mostrar_precios=None)
         datos.pop("aclaraciones-0-incluir", None)   # destilda IVA
-        datos.update({"aclaraciones-6-incluir": "on", "aclaraciones-6-titulo": "Garantía",
-                      "aclaraciones-6-texto": "Doce meses."})
+        n = self._primer_renglon_vacio()
+        datos.update({f"aclaraciones-{n}-incluir": "on", f"aclaraciones-{n}-titulo": "Garantía",
+                      f"aclaraciones-{n}-texto": "Doce meses."})
 
         respuesta = self.client.post(self.url, datos, HTTP_HOST="localhost")
 
@@ -248,12 +270,13 @@ class PrepararPresupuestoTests(TestCase):
         self.client.force_login(self.admin)
 
         datos = self._datos(accion="guardar")
-        datos["aclaraciones-6-incluir"] = "on"
+        n = self._primer_renglon_vacio()
+        datos[f"aclaraciones-{n}-incluir"] = "on"
 
         respuesta = self.client.post(self.url, datos, HTTP_HOST="localhost")
 
         self.assertEqual(respuesta.status_code, 200)
-        self.assertTrue(respuesta.context["formset"].errors[6])
+        self.assertTrue(respuesta.context["formset"].errors[n])
 
     def test_tecnico_no_puede_prepararlo(self):
         """Sin permiso de importes, la pantalla da 403."""
