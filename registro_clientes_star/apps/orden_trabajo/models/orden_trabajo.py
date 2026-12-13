@@ -59,8 +59,9 @@ class OrdenTrabajo(CodeModel):
         null=True,
         verbose_name=_("Sucursal"),
         help_text=_(
-            "Sucursal relacionada con la orden de trabajo, "
-            "si corresponde."
+            "Sucursal de la orden de trabajo. Si se deja "
+            "vacía, se toma del proyecto, servicio, "
+            "presupuesto o instalación de origen."
         ),
     )
 
@@ -713,10 +714,97 @@ class OrdenTrabajo(CodeModel):
                 "a la fecha de facturación."
             )
 
+        # ==================================================
+        # SUCURSAL COHERENTE CON EL ORIGEN
+        # ==================================================
+
+        self._completar_sucursal_desde_origen()
+
+        for campo, sucursal_id in self._sucursales_de_origen():
+            if (
+                sucursal_id
+                and self.sucursal_id
+                and sucursal_id != self.sucursal_id
+            ):
+                errores[campo] = _(
+                    "Pertenece a otra sucursal. La sucursal "
+                    "de la orden de trabajo debe coincidir "
+                    "con la de su origen."
+                )
+
+        if not self.sucursal_id and not errores:
+            errores["sucursal"] = _(
+                "No se pudo determinar la sucursal. "
+                "Selecciónela o asigne un origen que "
+                "tenga sucursal."
+            )
+
         if errores:
             raise ValidationError(
                 errores
             )
+
+    # ======================================================
+    # SUCURSAL
+    # ======================================================
+
+    def _sucursales_de_origen(self):
+        """
+        Devuelve (campo, sucursal_id) de cada origen
+        cargado en la OT que tenga sucursal.
+        """
+
+        resultado = []
+
+        if self.proyecto_id:
+            resultado.append(
+                ("proyecto", self.proyecto.sucursal_id)
+            )
+
+        if self.servicio_contratado_id:
+            resultado.append(
+                (
+                    "servicio_contratado",
+                    self.servicio_contratado.sucursal_id,
+                )
+            )
+
+        if self.presupuesto_telecom_id:
+            resultado.append(
+                (
+                    "presupuesto_telecom",
+                    self.presupuesto_telecom.sucursal_id,
+                )
+            )
+
+        if self.instalacion_relacionada_id:
+            resultado.append(
+                (
+                    "instalacion_relacionada",
+                    self.instalacion_relacionada
+                    .orden_trabajo.sucursal_id,
+                )
+            )
+
+        return resultado
+
+    def _completar_sucursal_desde_origen(self):
+        """
+        Si la OT no tiene sucursal, la toma
+        del primer origen que tenga una.
+        """
+
+        if self.sucursal_id:
+            return
+
+        for _campo, sucursal_id in self._sucursales_de_origen():
+            if sucursal_id:
+                self.sucursal_id = sucursal_id
+                return
+
+    def save(self, *args, **kwargs):
+        self._completar_sucursal_desde_origen()
+        super().save(*args, **kwargs)
 
     # ======================================================
     # REPRESENTACIÓN

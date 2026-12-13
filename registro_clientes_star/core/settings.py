@@ -40,7 +40,6 @@ INSTALLED_APPS = [
     'apps.usuarios',
     'apps.telecom',
     'apps.instalacion',
-    #'apps.presupuesto',
     'apps.orden_trabajo',
     'apps.catalogo',
     
@@ -177,6 +176,15 @@ GOOGLE_DRIVE_SCOPES = [
 GOOGLE_DRIVE_ROOT_FOLDER_NAME = (
     "REGISTRO CLIENTES STAR"
 )
+
+
+# ======================================================
+# CIFRADO DE CAMPOS SENSIBLES
+# ======================================================
+# Clave Fernet opcional (si falta, se deriva de SECRET_KEY).
+# Generar con:  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+
+FIELD_ENCRYPTION_KEY = config('FIELD_ENCRYPTION_KEY', default='')
 
 
 # ======================================================

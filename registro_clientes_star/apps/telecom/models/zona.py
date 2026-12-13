@@ -46,7 +46,54 @@ class ZonaTelecom(CodeModel):
         max_length=MAX_PROVINCE_LENGTH,
         unique=True,
         verbose_name=_("Provincia"),
+        help_text=_(
+            "Provincia (con el mismo nombre que en clientes "
+            "y sucursales) o zona comercial que abarca "
+            "varias, como «AMBA y Capital»."
+        ),
     )
+
+    # Zonas comerciales que abarcan más de una provincia.
+    PROVINCIAS_POR_ZONA = {
+        "AMBA y Capital": {
+            "Ciudad Autónoma de Buenos Aires",
+            "Buenos Aires",
+        },
+    }
+
+    def cubre_provincia(self, provincia: str) -> bool:
+        """
+        Indica si la zona aplica a la provincia dada.
+        """
+
+        return provincia == self.provincia or provincia in (
+            self.PROVINCIAS_POR_ZONA.get(self.provincia, set())
+        )
+
+    @classmethod
+    def para_provincia(cls, provincia: str):
+        """
+        Zona sugerida para una provincia: la de igual
+        nombre o, si no existe, una zona comercial
+        que la abarque.
+        """
+
+        zona = cls.objects.filter(
+            provincia=provincia,
+            is_active=True,
+        ).first()
+
+        if zona:
+            return zona
+
+        for nombre, provincias in cls.PROVINCIAS_POR_ZONA.items():
+            if provincia in provincias:
+                return cls.objects.filter(
+                    provincia=nombre,
+                    is_active=True,
+                ).first()
+
+        return None
 
     ciudad_cabecera = models.CharField(
         max_length=MAX_CITY_LENGTH,

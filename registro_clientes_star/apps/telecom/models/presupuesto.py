@@ -15,7 +15,10 @@ from apps.common.constants import (
     MAX_NAME_LENGTH,
 )
 
-from apps.common.choices import TipoTrabajoTelecomChoices
+from apps.common.choices import (
+    EstadoPresupuestoTelecomChoices,
+    TipoTrabajoTelecomChoices,
+)
 from apps.cuenta_cliente.models.sucursal import Sucursal
 
 from .zona import ZonaTelecom
@@ -52,8 +55,6 @@ class PresupuestoTelecom(CodeModel):
     # ======================================================
     sucursal = models.ForeignKey(
         Sucursal,
-        blank=True,
-        null=True,
         on_delete=models.PROTECT,
         related_name="presupuestos_telecom",
         verbose_name=_("Sucursal"),
@@ -64,7 +65,12 @@ class PresupuestoTelecom(CodeModel):
         ZonaTelecom,
         on_delete=models.PROTECT,
         related_name="presupuestos_telecom",
+        blank=True,
         verbose_name=_("Zona"),
+        help_text=_(
+            "Si se deja vacía, se toma de la provincia "
+            "de la sucursal."
+        ),
     )
 
     recargo = models.ForeignKey(
@@ -110,6 +116,14 @@ class PresupuestoTelecom(CodeModel):
         max_length=20,
         choices=TipoTrabajoTelecomChoices.choices,
         verbose_name=_("Tipo de trabajo"),
+    )
+
+    estado = models.CharField(
+        max_length=20,
+        choices=EstadoPresupuestoTelecomChoices.choices,
+        default=EstadoPresupuestoTelecomChoices.BORRADOR,
+        db_index=True,
+        verbose_name=_("Estado"),
     )
 
     distancia_km = models.DecimalField(
@@ -197,8 +211,29 @@ class PresupuestoTelecom(CodeModel):
 
         super().clean()
 
+        if self.sucursal_id and not self.zona_id:
+            zona = ZonaTelecom.para_provincia(
+                self.sucursal.provincia
+            )
+
+            if zona is None:
+                raise ValidationError(
+                    {
+                        "zona": _(
+                            "No hay una zona Telecom para la "
+                            "provincia %(provincia)s. "
+                            "Selecciónela manualmente."
+                        )
+                        % {"provincia": self.sucursal.provincia}
+                    }
+                )
+
+            self.zona = zona
+
         if self.sucursal_id and self.zona_id:
-            if self.sucursal.provincia != self.zona.provincia:
+            if not self.zona.cubre_provincia(
+                self.sucursal.provincia
+            ):
                 raise ValidationError(
                     {
                         "zona": _(

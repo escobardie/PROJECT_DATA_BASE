@@ -79,17 +79,17 @@ python manage.py collectstatic
 
 
 # Config Django
-SECRET_KEY=django-insecure-e_s&y%3bc6l+vf0lgwso-gb!8oko3zf7u++pfm9dl72r=*+9l#
+SECRET_KEY=<ver .env del servidor>
 
-DEBUG=True
-ALLOWED_HOSTS=gestionagua.pythonanywhere.com
+DEBUG=<ver .env del servidor>
+ALLOWED_HOSTS=<ver .env del servidor>
 
 # Config data base
-DB_NAME=gestionagua$gestion_cliente_agua_v2
-DB_USER=gestionagua
-DB_PASSWORD=X2j6bv58
-DB_HOST=gestionagua.mysql.pythonanywhere-services.com
-DB_PORT=3306
+DB_NAME=<ver .env del servidor>
+DB_USER=<ver .env del servidor>
+DB_PASSWORD=<ver .env del servidor>
+DB_HOST=<ver .env del servidor>
+DB_PORT=<ver .env del servidor>
 
 
 

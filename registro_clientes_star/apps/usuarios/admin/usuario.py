@@ -3,12 +3,12 @@ from django.contrib.auth.admin import GroupAdmin, UserAdmin
 from django.contrib.auth.models import Group
 from django.utils.translation import gettext_lazy as _
 from unfold.admin import ModelAdmin
-from unfold.forms import (
-    AdminPasswordChangeForm,
-    UserChangeForm,
-    UserCreationForm,
-)
+from unfold.forms import AdminPasswordChangeForm
 
+from apps.usuarios.forms import (
+    UsuarioChangeForm,
+    UsuarioCreationForm,
+)
 from apps.usuarios.models import Usuario
 
 
@@ -35,9 +35,10 @@ class UsuarioAdmin(UserAdmin, ModelAdmin):
     para el inicio de sesión.
     """
 
-    # Formularios con estilo Unfold (mismo comportamiento que los de Django)
-    form = UserChangeForm
-    add_form = UserCreationForm
+    # Formularios propios: validan cuenta/sucursal y rol cliente
+    # (heredan de los formularios con estilo Unfold)
+    form = UsuarioChangeForm
+    add_form = UsuarioCreationForm
     change_password_form = AdminPasswordChangeForm
 
     # ======================================================

@@ -2,6 +2,8 @@ from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.geography import get_provincias_choices
+
 
 from apps.common.models import CodeModel
 from apps.common.constants import (
@@ -115,6 +117,7 @@ class CuentaCliente(CodeModel):
 
     provincia = models.CharField(
         max_length=MAX_PROVINCE_LENGTH,
+        choices=get_provincias_choices,
         verbose_name=_("Provincia"),
     )
 

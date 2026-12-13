@@ -8,7 +8,8 @@ from unfold.admin import ModelAdmin
 @admin.register(Dispositivo)
 class DispositivoAdmin(ModelAdmin):
     """
-    Administración del catálogo comercial de dispositivos.
+    Fichas técnicas de dispositivos. El precio y el
+    costo se administran en su ítem de catálogo.
     """
 
     # ======================================================
@@ -19,7 +20,8 @@ class DispositivoAdmin(ModelAdmin):
         "codigo",
         "nombre_comercial",
         "modelo",
-        "precio_mercado",
+        "item_catalogo",
+        "precio_venta",
         "costo",
         "margen",
         "is_active",
@@ -40,6 +42,8 @@ class DispositivoAdmin(ModelAdmin):
         "nombre_comercial",
         "modelo__nombre",
         "modelo__marca__nombre",
+        "item_catalogo__codigo",
+        "item_catalogo__nombre",
     )
 
     # ======================================================
@@ -59,6 +63,12 @@ class DispositivoAdmin(ModelAdmin):
 
     autocomplete_fields = (
         "modelo",
+        "item_catalogo",
+    )
+
+    list_select_related = (
+        "modelo",
+        "item_catalogo",
     )
 
     # ======================================================
@@ -81,6 +91,8 @@ class DispositivoAdmin(ModelAdmin):
 
     readonly_fields = (
         "codigo",
+        "precio_venta",
+        "costo",
         "margen",
         "created_at",
         "updated_at",
@@ -91,15 +103,28 @@ class DispositivoAdmin(ModelAdmin):
     # ======================================================
 
     @admin.display(
+        description=_("Precio de venta"),
+        ordering="item_catalogo__precio_venta",
+    )
+    def precio_venta(self, obj):
+        return obj.item_catalogo.precio_venta if obj.item_catalogo_id else "-"
+
+    @admin.display(
+        description=_("Costo"),
+        ordering="item_catalogo__costo",
+    )
+    def costo(self, obj):
+        return obj.item_catalogo.costo if obj.item_catalogo_id else "-"
+
+    @admin.display(
         description=_("Margen"),
-        ordering="precio_mercado",
     )
     def margen(self, obj):
         """
-        Calcula margen comercial estimado.
+        Margen comercial del ítem de catálogo.
         """
 
-        return obj.precio_mercado - obj.costo
+        return obj.item_catalogo.margen_bruto if obj.item_catalogo_id else "-"
 
     # ======================================================
     # FORMULARIO
@@ -119,13 +144,18 @@ class DispositivoAdmin(ModelAdmin):
         ),
 
         (
-            _("Información económica"),
+            _("Ítem de catálogo (precio y costo)"),
             {
                 "fields": (
-                    "precio_mercado",
+                    "item_catalogo",
+                    "precio_venta",
                     "costo",
                     "margen",
-                )
+                ),
+                "description": _(
+                    "El precio y el costo se editan en el "
+                    "ítem de catálogo de tipo Dispositivo."
+                ),
             },
         ),
 

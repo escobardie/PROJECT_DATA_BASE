@@ -149,32 +149,27 @@ class TipoRecargoTelecomChoices(models.TextChoices):
 # ==========================================================
 
 class EstadoInstalacionChoices(models.TextChoices):
-    PENDIENTE = "pendiente", _("Pendiente")
-    PROGRAMADA = "programada", _("Programada")
-    EN_PROCESO = "en_proceso", _("En proceso")
-    FINALIZADA = "finalizada", _("Finalizada")
-    CANCELADA = "cancelada", _("Cancelada")
+    PENDIENTE = "PENDIENTE", _("Pendiente")
+    PROGRAMADA = "PROGRAMADA", _("Programada")
+    EN_PROCESO = "EN_PROCESO", _("En proceso")
+    FINALIZADA = "FINALIZADA", _("Finalizada")
+    CANCELADA = "CANCELADA", _("Cancelada")
 
 class PrioridadInstalacionChoices(models.TextChoices):
-    NORMAL = "normal", _("Normal")
-    ALTA = "alta", _("Alta")
-    URGENTE = "urgente", _("Urgente")
-    CRITICA = "critica", _("Crítica")
-
-class RolTecnicoInstalacionChoices(models.TextChoices):
-    RESPONSABLE = "responsable", _("Responsable")
-    AYUDANTE = "ayudante", _("Ayudante")
-    SUPERVISOR = "supervisor", _("Supervisor")
+    NORMAL = "NORMAL", _("Normal")
+    ALTA = "ALTA", _("Alta")
+    URGENTE = "URGENTE", _("Urgente")
+    CRITICA = "CRITICA", _("Crítica")
 
 class EstadoDispositivoInstaladoChoices(models.TextChoices):
     """
     Estados posibles de un dispositivo instalado.
     """
 
-    INSTALADO = "instalado", _("Instalado")
-    RETIRADO = "retirado", _("Retirado")
-    REEMPLAZADO = "reemplazado", _("Reemplazado")
-    FUERA_SERVICIO = "fuera_servicio", _("Fuera de servicio")
+    INSTALADO = "INSTALADO", _("Instalado")
+    RETIRADO = "RETIRADO", _("Retirado")
+    REEMPLAZADO = "REEMPLAZADO", _("Reemplazado")
+    FUERA_SERVICIO = "FUERA_SERVICIO", _("Fuera de servicio")
 
 # ======================================================
 # TIPO DE ORDEN DE TRABAJO
@@ -422,10 +417,10 @@ class PrioridadProyectoChoices(models.TextChoices):
     Prioridades operativas/comerciales de un proyecto.
     """
 
-    BAJA = "baja", _("Baja")
-    NORMAL = "normal", _("Normal")
-    ALTA = "alta", _("Alta")
-    URGENTE = "urgente", _("Urgente")
+    BAJA = "BAJA", _("Baja")
+    NORMAL = "NORMAL", _("Normal")
+    ALTA = "ALTA", _("Alta")
+    URGENTE = "URGENTE", _("Urgente")
 
 class RespuestaClienteProyectoChoices(models.TextChoices):
     """
@@ -433,9 +428,9 @@ class RespuestaClienteProyectoChoices(models.TextChoices):
     respecto del proyecto enviado.
     """
 
-    PENDIENTE = "pendiente", _("Pendiente")
-    ACEPTADO = "aceptado", _("Aceptado")
-    RECHAZADO = "rechazado", _("Rechazado")
+    PENDIENTE = "PENDIENTE", _("Pendiente")
+    ACEPTADO = "ACEPTADO", _("Aceptado")
+    RECHAZADO = "RECHAZADO", _("Rechazado")
 
 # ======================================================
 # PROPIEDADES DE PRESUPUESTO
@@ -473,35 +468,16 @@ class EstadoPresupuestoChoices(models.TextChoices):
         _("Cancelado"),
     )
 
-class TipoConceptoPresupuestoChoices(models.TextChoices):
+class EstadoPresupuestoTelecomChoices(models.TextChoices):
     """
-    Tipo de concepto del catálogo de presupuesto.
-    """
-
-    MANO_DE_OBRA = "MANO_DE_OBRA", _("Mano de obra")
-    MATERIAL = "MATERIAL", _("Material")
-    SERVICIO = "SERVICIO", _("Servicio")
-    VIATICO = "VIATICO", _("Viático")
-
-class TipoPresupuestoChoices(models.TextChoices):
-    """
-    Tipo de concepto del catálogo de presupuesto.
+    Estados del presupuesto Telecom.
     """
 
-    VENTA = "VENTA", _("Venta")
-    AMPLIACIÓN = "AMPLIACIÓN", _("Ampliación")
-    MANTENIMIENTO = "MANTENIMIENTO", _("Mantenimiento")
-    REPARACIÓN = "REPARACIÓN", _("Reparación")
-    ACTUALIZACIÓN = "ACTUALIZACIÓN", _("Actualización")
-
-class TipoTrabajoPresupuestoChoices(models.TextChoices):
-    """
-    Tipo de trabajo realizado en un presupuesto de presupuesto.
-    """
-
-    INSTALACION = "INSTALACION", _("Instalación")
-    DESINSTALACION = "DESINSTALACION", _("Desinstalación")
-    REINSTALACION = "REINSTALACION", _("Reinstalación")
+    BORRADOR = "BORRADOR", _("Borrador")
+    ENVIADO = "ENVIADO", _("Enviado al cliente")
+    APROBADO = "APROBADO", _("Aprobado")
+    RECHAZADO = "RECHAZADO", _("Rechazado")
+    CANCELADO = "CANCELADO", _("Cancelado")
 
 class UnidadMedidaChoices(models.TextChoices):
     """
@@ -582,6 +558,11 @@ class TipoItemCatalogoChoices(models.TextChoices):
     Tipos de conceptos valorizados disponibles
     dentro del catálogo general.
     """
+
+    DISPOSITIVO = (
+        "DISPOSITIVO",
+        _("Dispositivo"),
+    )
 
     MATERIAL = (
         "MATERIAL",

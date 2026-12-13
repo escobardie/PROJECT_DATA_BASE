@@ -355,54 +355,6 @@ class Proyecto(CodeModel):
         indexes = [
             models.Index(
                 fields=[
-                    "estado",
-                ],
-                name="idx_proy_estado",
-            ),
-            models.Index(
-                fields=[
-                    "prioridad",
-                ],
-                name="idx_proy_prioridad",
-            ),
-            models.Index(
-                fields=[
-                    "respuesta_cliente",
-                ],
-                name="idx_proy_resp_cli",
-            ),
-            models.Index(
-                fields=[
-                    "fecha_creacion",
-                ],
-                name="idx_proy_fec_crea",
-            ),
-            models.Index(
-                fields=[
-                    "fecha_planificada",
-                ],
-                name="idx_proy_fec_plan",
-            ),
-            models.Index(
-                fields=[
-                    "fecha_recepcion_solicitud",
-                ],
-                name="idx_proy_fec_recep",
-            ),
-            models.Index(
-                fields=[
-                    "fecha_envio_cliente",
-                ],
-                name="idx_proy_fec_envio",
-            ),
-            models.Index(
-                fields=[
-                    "fecha_respuesta_cliente",
-                ],
-                name="idx_proy_fec_resp",
-            ),
-            models.Index(
-                fields=[
                     "sucursal",
                     "estado",
                 ],

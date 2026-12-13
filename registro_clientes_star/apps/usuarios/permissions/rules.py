@@ -1092,16 +1092,10 @@ def puede_editar_instalacion(
         return False
 
     if es_tecnico(usuario):
-        return bool(
-            instalacion.tecnicos.filter(
-                usuario=usuario,
-                is_active=True,
-            ).exists()
-            or instalacion.orden_trabajo.tecnicos.filter(
-                tecnico=usuario,
-                is_active=True,
-            ).exists()
-        )
+        return instalacion.orden_trabajo.tecnicos.filter(
+            tecnico=usuario,
+            is_active=True,
+        ).exists()
 
     return False
 

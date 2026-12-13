@@ -1,14 +1,13 @@
-from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
-from apps.common.models import BaseModel
+from apps.common.models import ArchivoDocumentalBase
 from apps.usuarios.models import Usuario
 
 from .orden_trabajo import OrdenTrabajo
 
 
-class OrdenTrabajoArchivo(BaseModel):
+class OrdenTrabajoArchivo(ArchivoDocumentalBase):
     """
     Representa un archivo asociado a una Orden de Trabajo.
 
@@ -56,55 +55,17 @@ class OrdenTrabajoArchivo(BaseModel):
     )
 
     # ======================================================
-    # FECHA FUNCIONAL
-    # ======================================================
-
-    fecha_documento = models.DateTimeField(
-        blank=True,
-        null=True,
-        verbose_name=_("Fecha del documento"),
-        help_text=_(
-            "Fecha y hora asociada al documento, "
-            "fotografía o evidencia."
-        ),
-    )
-
-    # ======================================================
-    # ARCHIVO
+    # ARCHIVO (fecha, descripción, origen y Drive en la base)
     # ======================================================
 
     archivo = models.FileField(
         upload_to="ordenes_trabajo/%Y/%m/",
+        blank=True,
+        default="",
         verbose_name=_("Archivo"),
         help_text=_(
             "Documento, fotografía o archivo técnico "
             "relacionado con la orden de trabajo."
-        ),
-    )
-
-    descripcion = models.CharField(
-        max_length=150,
-        blank=True,
-        default="",
-        verbose_name=_("Descripción"),
-        help_text=_(
-            "Descripción breve del contenido "
-            "del archivo."
-        ),
-    )
-
-    # ======================================================
-    # RETIRO / ANULACIÓN LÓGICA
-    # ======================================================
-
-    fecha_retiro = models.DateTimeField(
-        blank=True,
-        null=True,
-        editable=False,
-        verbose_name=_("Fecha de retiro"),
-        help_text=_(
-            "Fecha y hora en que el archivo "
-            "fue retirado del flujo operativo."
         ),
     )
 
@@ -122,23 +83,11 @@ class OrdenTrabajoArchivo(BaseModel):
         ),
     )
 
-    motivo_retiro = models.CharField(
-        max_length=250,
-        blank=True,
-        default="",
-        editable=False,
-        verbose_name=_("Motivo del retiro"),
-        help_text=_(
-            "Motivo por el cual el archivo "
-            "dejó de considerarse activo."
-        ),
-    )
-
     # ======================================================
     # CONFIGURACIÓN
     # ======================================================
 
-    class Meta:
+    class Meta(ArchivoDocumentalBase.Meta):
         verbose_name = _(
             "Archivo de orden de trabajo"
         )
@@ -169,138 +118,6 @@ class OrdenTrabajoArchivo(BaseModel):
                 name="idx_ot_arch_fecha",
             ),
         ]
-
-    # ======================================================
-    # VALIDACIONES
-    # ======================================================
-
-    def clean(self):
-        """
-        Mantiene la consistencia del historial documental.
-        """
-
-        super().clean()
-
-        # --------------------------------------------------
-        # DESCRIPCIÓN
-        # --------------------------------------------------
-
-        self.descripcion = (
-            self.descripcion
-            or ""
-        ).strip()
-
-        # --------------------------------------------------
-        # ARCHIVO RETIRADO
-        # --------------------------------------------------
-
-        if not self.is_active:
-
-            if not self.fecha_retiro:
-                raise ValidationError(
-                    {
-                        "fecha_retiro": _(
-                            "Un archivo retirado debe "
-                            "tener fecha de retiro."
-                        )
-                    }
-                )
-
-            if not self.usuario_retiro_id:
-                raise ValidationError(
-                    {
-                        "usuario_retiro": _(
-                            "Un archivo retirado debe "
-                            "indicar quién realizó "
-                            "el retiro."
-                        )
-                    }
-                )
-
-            if not (
-                self.motivo_retiro
-                or ""
-            ).strip():
-                raise ValidationError(
-                    {
-                        "motivo_retiro": _(
-                            "Debe indicar el motivo "
-                            "del retiro del archivo."
-                        )
-                    }
-                )
-
-        # --------------------------------------------------
-        # ARCHIVO ACTIVO
-        # --------------------------------------------------
-
-        else:
-
-            if (
-                self.fecha_retiro
-                or self.usuario_retiro_id
-                or self.motivo_retiro
-            ):
-                raise ValidationError(
-                    _(
-                        "Un archivo activo no puede tener "
-                        "información de retiro."
-                    )
-                )
-
-        # --------------------------------------------------
-        # COHERENCIA TEMPORAL
-        # --------------------------------------------------
-
-        if (
-            self.fecha_documento
-            and self.fecha_retiro
-            and self.fecha_retiro
-            < self.fecha_documento
-        ):
-            raise ValidationError(
-                {
-                    "fecha_retiro": _(
-                        "La fecha de retiro no puede ser "
-                        "anterior a la fecha del documento."
-                    )
-                }
-            )
-
-        self.motivo_retiro = (
-            self.motivo_retiro
-            or ""
-        ).strip()
-
-    # ======================================================
-    # PROPIEDADES
-    # ======================================================
-
-    @property
-    def nombre_archivo(self):
-        """
-        Devuelve únicamente el nombre almacenado,
-        sin incluir la ruta completa.
-        """
-
-        if not self.archivo:
-            return _("Archivo sin cargar")
-
-        return (
-            self.archivo.name
-            .rsplit("/", 1)[-1]
-        )
-
-    @property
-    def esta_disponible(self):
-        """
-        Indica si el archivo continúa activo
-        dentro del historial operativo.
-        """
-
-        return bool(
-            self.is_active
-        )
 
     # ======================================================
     # REPRESENTACIÓN

@@ -1,11 +1,6 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from apps.common.choices import (
-    TipoProyectoDetalleChoices,
-    UnidadMedidaChoices,
-)
-
 from apps.proyecto.models import ProyectoDetalle
 
 
@@ -30,10 +25,6 @@ class ProyectoDetalleForm(forms.ModelForm):
 
         cleaned_data = super().clean()
 
-        dispositivo = cleaned_data.get(
-            "dispositivo"
-        )
-
         item_catalogo = cleaned_data.get(
             "item_catalogo"
         )
@@ -42,38 +33,13 @@ class ProyectoDetalleForm(forms.ModelForm):
         # VALIDACIÓN DEL ORIGEN
         # ==================================================
 
-        if dispositivo and item_catalogo:
-            mensaje = _(
-                "Seleccione solamente un origen: "
-                "un dispositivo o un ítem de catálogo."
-            )
-
-            self.add_error(
-                "dispositivo",
-                mensaje,
-            )
-
+        if not item_catalogo:
             self.add_error(
                 "item_catalogo",
-                mensaje,
-            )
-
-            return cleaned_data
-
-        if not dispositivo and not item_catalogo:
-            mensaje = _(
-                "Debe seleccionar un dispositivo "
-                "o un ítem de catálogo."
-            )
-
-            self.add_error(
-                "dispositivo",
-                mensaje,
-            )
-
-            self.add_error(
-                "item_catalogo",
-                mensaje,
+                _(
+                    "Debe seleccionar un ítem de catálogo "
+                    "(los dispositivos también son ítems)."
+                ),
             )
 
             return cleaned_data
@@ -82,22 +48,12 @@ class ProyectoDetalleForm(forms.ModelForm):
         # CAMPOS AUTOMÁTICOS
         # ==================================================
 
-        if dispositivo:
-            self.instance.tipo = (
-                TipoProyectoDetalleChoices.DISPOSITIVO
-            )
+        self.instance.tipo = (
+            item_catalogo.tipo
+        )
 
-            self.instance.unidad = (
-                UnidadMedidaChoices.UNIDAD
-            )
-
-        elif item_catalogo:
-            self.instance.tipo = (
-                item_catalogo.tipo
-            )
-
-            self.instance.unidad = (
-                item_catalogo.unidad
-            )
+        self.instance.unidad = (
+            item_catalogo.unidad
+        )
 
         return cleaned_data

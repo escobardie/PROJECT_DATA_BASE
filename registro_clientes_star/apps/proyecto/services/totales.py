@@ -93,7 +93,8 @@ def completar_detalle_desde_origen(
 ) -> ProyectoDetalle:
     """
     Completa los valores iniciales del detalle a partir
-    del dispositivo o del ítem de catálogo seleccionado.
+    del ítem de catálogo seleccionado (incluidos
+    los dispositivos, que también son ítems).
 
     Los valores ingresados manualmente no se reemplazan,
     salvo el tipo y la unidad, que siempre deben coincidir
@@ -108,30 +109,6 @@ def completar_detalle_desde_origen(
             La misma instancia recibida, actualizada
             solamente en memoria.
     """
-
-    if detalle.dispositivo_id:
-        detalle.tipo = (
-            TipoProyectoDetalleChoices.DISPOSITIVO
-        )
-
-        if not detalle.descripcion:
-            detalle.descripcion = (
-                detalle.dispositivo.nombre_comercial
-            )
-
-        if (
-            detalle.precio_unitario is None
-            or detalle.precio_unitario == CERO
-        ):
-            detalle.precio_unitario = (
-                detalle.dispositivo.precio_mercado
-            )
-
-        detalle.unidad = (
-            UnidadMedidaChoices.UNIDAD
-        )
-
-        return detalle
 
     if detalle.item_catalogo_id:
         detalle.tipo = (

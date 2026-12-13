@@ -138,8 +138,8 @@ def _validar_equipo_modificable(
     - una vez generada la Instalación, el equipo de
       la OT queda congelado.
 
-    La Instalación ya posee su propia copia
-    de InstalacionTecnico.
+    La Instalación toma sus técnicos de la OT
+    (Instalacion.tecnicos_asignados).
     """
 
     if orden_trabajo.estado in {

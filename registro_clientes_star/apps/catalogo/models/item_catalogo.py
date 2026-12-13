@@ -218,6 +218,7 @@ class ItemCatalogo(CodeModel):
         errores = {}
 
         tipos_con_stock = {
+            TipoItemCatalogoChoices.DISPOSITIVO,
             TipoItemCatalogoChoices.MATERIAL,
             TipoItemCatalogoChoices.INSUMO,
         }
@@ -227,8 +228,8 @@ class ItemCatalogo(CodeModel):
             and self.tipo not in tipos_con_stock
         ):
             errores["controla_stock"] = _(
-                "Solamente los materiales e insumos pueden "
-                "participar del control de stock."
+                "Solamente los dispositivos, materiales e "
+                "insumos pueden participar del control de stock."
             )
 
         if (
@@ -306,6 +307,13 @@ class ItemCatalogo(CodeModel):
         )
 
     @property
+    def es_dispositivo(self):
+        return (
+            self.tipo
+            == TipoItemCatalogoChoices.DISPOSITIVO
+        )
+
+    @property
     def es_material(self):
         return (
             self.tipo
@@ -343,6 +351,7 @@ class ItemCatalogo(CodeModel):
             self.controla_stock
             and self.tipo
             in {
+                TipoItemCatalogoChoices.DISPOSITIVO,
                 TipoItemCatalogoChoices.MATERIAL,
                 TipoItemCatalogoChoices.INSUMO,
             }

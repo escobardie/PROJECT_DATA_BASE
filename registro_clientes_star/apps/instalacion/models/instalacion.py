@@ -260,6 +260,39 @@ class Instalacion(CodeModel):
     # REPRESENTACIÓN
     # ======================================================
 
+    # ======================================================
+    # TÉCNICOS (fuente única: la orden de trabajo)
+    # ======================================================
+
+    @property
+    def tecnicos_asignados(self):
+        """
+        Técnicos activos de la OT que originó la
+        instalación. El equipo de la OT queda congelado
+        al generarse la instalación, así que es la
+        única fuente de verdad.
+        """
+
+        return (
+            self.orden_trabajo.tecnicos
+            .filter(is_active=True)
+            .select_related("tecnico")
+        )
+
+    @property
+    def tecnico_responsable(self):
+        """
+        Técnico principal de la OT, o None.
+        """
+
+        asignacion = (
+            self.tecnicos_asignados
+            .filter(es_principal=True)
+            .first()
+        )
+
+        return asignacion.tecnico if asignacion else None
+
     def __str__(self):
         return (
             f"{self.codigo} - "

@@ -27,14 +27,12 @@ from apps.common.choices import (
     EstadoInstalacionChoices,
     EstadoOrdenTrabajoChoices,
     PrioridadInstalacionChoices,
-    PrioridadOrdenTrabajoChoices,
-    RolTecnicoInstalacionChoices,
+    PrioridadOrdenTrabajoChoices,
     TipoOrdenTrabajoChoices,
 )
 
 from apps.instalacion.models import (
     Instalacion,
-    InstalacionTecnico,
 )
 
 from apps.orden_trabajo.models import (
@@ -323,73 +321,6 @@ def _validar_requisitos_previos_instalacion(
 
 
 # ======================================================
-# IMPORTAR TÉCNICOS DE LA OT
-# ======================================================
-
-def _crear_tecnicos_instalacion_desde_ot(
-    *,
-    orden: OrdenTrabajo,
-    instalacion: Instalacion,
-) -> None:
-    """
-    Copia los técnicos activos asignados a la OT
-    hacia la nueva Instalacion.
-
-    El técnico principal de la OT pasa a ser:
-
-        rol = RESPONSABLE
-        es_responsable = True
-
-    Los demás técnicos pasan a ser:
-
-        rol = AYUDANTE
-        es_responsable = False
-
-    SUPERVISOR no se asigna automáticamente porque
-    OrdenTrabajoTecnico no posee un dato equivalente.
-    """
-
-    asignaciones = (
-        orden.tecnicos
-        .filter(
-            is_active=True,
-        )
-        .select_related(
-            "tecnico",
-        )
-        .order_by(
-            "-es_principal",
-            "id",
-        )
-    )
-
-    for asignacion in asignaciones:
-
-        if asignacion.es_principal:
-            rol = (
-                RolTecnicoInstalacionChoices.RESPONSABLE
-            )
-
-        else:
-            rol = (
-                RolTecnicoInstalacionChoices.AYUDANTE
-            )
-
-        tecnico_instalacion = InstalacionTecnico(
-            instalacion=instalacion,
-            usuario=asignacion.tecnico,
-            rol=rol,
-            es_responsable=(
-                asignacion.es_principal
-            ),
-        )
-
-        tecnico_instalacion.full_clean()
-
-        tecnico_instalacion.save()
-
-
-# ======================================================
 # CREAR INSTALACIÓN DESDE OT
 # ======================================================
 
@@ -617,15 +548,6 @@ def crear_instalacion_desde_ot(
     # ==================================================
 
     instalacion.save()
-
-    # ==================================================
-    # IMPORTAR TÉCNICOS
-    # ==================================================
-
-    _crear_tecnicos_instalacion_desde_ot(
-        orden=orden,
-        instalacion=instalacion,
-    )
 
     return instalacion
 

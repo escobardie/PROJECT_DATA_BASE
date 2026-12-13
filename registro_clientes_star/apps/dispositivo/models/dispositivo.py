@@ -1,12 +1,13 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from apps.catalogo.models import ItemCatalogo
+from apps.common.choices import TipoItemCatalogoChoices
 from apps.common.constants import (
     DEVICE_CODE_PREFIX,
     MAX_DESCRIPTION_LENGTH,
     MAX_NAME_LENGTH,
-    MAX_PRICE_DIGITS,
-    PRICE_DECIMAL_PLACES,
 )
 
 from apps.common.models import CodeModel
@@ -16,9 +17,11 @@ from .modelo_dispositivo import ModeloDispositivo
 
 class Dispositivo(CodeModel):
     """
-    Catálogo interno de dispositivos.
+    Ficha técnica de un dispositivo (marca, modelo, tipo).
 
-    Representa un producto administrado por la empresa.
+    El precio y el costo viven en su ítem de catálogo
+    (tipo Dispositivo): el catálogo general es la única
+    fuente de productos vendibles.
 
     No representa un equipo físico instalado.
 
@@ -74,26 +77,20 @@ class Dispositivo(CodeModel):
     )
 
     # ======================================================
-    # INFORMACIÓN ECONÓMICA
+    # ÍTEM DE CATÁLOGO (precio y costo)
     # ======================================================
 
-    precio_mercado = models.DecimalField(
-        max_digits=MAX_PRICE_DIGITS,
-        decimal_places=PRICE_DECIMAL_PLACES,
-        default=0,
-        verbose_name=_("Precio de mercado"),
+    item_catalogo = models.OneToOneField(
+        ItemCatalogo,
+        on_delete=models.PROTECT,
+        related_name="dispositivo",
+        limit_choices_to={
+            "tipo": TipoItemCatalogoChoices.DISPOSITIVO,
+        },
+        verbose_name=_("Ítem de catálogo"),
         help_text=_(
-            "Valor de referencia del dispositivo."
-        ),
-    )
-
-    costo = models.DecimalField(
-        max_digits=MAX_PRICE_DIGITS,
-        decimal_places=PRICE_DECIMAL_PLACES,
-        default=0,
-        verbose_name=_("Costo"),
-        help_text=_(
-            "Costo interno de adquisición."
+            "Ítem vendible (tipo Dispositivo) que define "
+            "el precio y el costo de este dispositivo."
         ),
     )
 
@@ -136,13 +133,6 @@ class Dispositivo(CodeModel):
         indexes = [
             models.Index(
                 fields=[
-                    "modelo",
-                    "nombre_comercial",
-                ],
-                name="idx_dispositivo_modelo_nombre",
-            ),
-            models.Index(
-                fields=[
                     "orden",
                     "nombre_comercial",
                 ],
@@ -156,3 +146,36 @@ class Dispositivo(CodeModel):
 
     def __str__(self):
         return self.nombre_comercial
+
+    # ======================================================
+    # VALIDACIONES
+    # ======================================================
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.item_catalogo_id
+            and self.item_catalogo.tipo
+            != TipoItemCatalogoChoices.DISPOSITIVO
+        ):
+            raise ValidationError(
+                {
+                    "item_catalogo": _(
+                        "El ítem de catálogo debe ser "
+                        "de tipo Dispositivo."
+                    )
+                }
+            )
+
+    # ======================================================
+    # PRECIOS (desde el ítem de catálogo)
+    # ======================================================
+
+    @property
+    def precio_venta(self):
+        return self.item_catalogo.precio_venta
+
+    @property
+    def costo(self):
+        return self.item_catalogo.costo

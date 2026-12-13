@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
@@ -96,3 +97,35 @@ class ConceptoTelecom(CodeModel):
 
     def __str__(self):
         return self.nombre
+
+    # ======================================================
+    # MONEDA SEGÚN TIPO
+    # ======================================================
+    # El presupuesto Telecom suma la mano de obra en pesos
+    # y los materiales en dólares (ver PresupuestoTelecom).
+    # Un concepto con otra moneda quedaría sumado en el
+    # subtotal equivocado, por eso la moneda depende del tipo.
+
+    MONEDA_POR_TIPO = {
+        TipoConceptoTelecomChoices.MANO_DE_OBRA: MonedaChoices.ARS,
+        TipoConceptoTelecomChoices.MATERIAL: MonedaChoices.USD,
+    }
+
+    def clean(self):
+        super().clean()
+
+        esperada = self.MONEDA_POR_TIPO.get(self.tipo)
+
+        if esperada and self.moneda != esperada:
+            raise ValidationError(
+                {
+                    "moneda": _(
+                        "Los conceptos de tipo %(tipo)s deben "
+                        "cargarse en %(moneda)s."
+                    )
+                    % {
+                        "tipo": self.get_tipo_display(),
+                        "moneda": esperada.label,
+                    }
+                }
+            )

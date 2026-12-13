@@ -1,3 +1,2 @@
 from .instalacion import InstalacionAdmin
 from .instalacion_dispositivo import InstalacionDispositivoAdmin
-from .instalacion_tecnico import InstalacionTecnicoAdmin

@@ -73,7 +73,7 @@ class ProyectoDetalleAdmin(ModelAdmin):
         "proyecto__sucursal",
         "item_catalogo__categoria",
         "item_catalogo__controla_stock",
-        "dispositivo__modelo__marca",
+        "item_catalogo__dispositivo__modelo__marca",
         "is_active",
     )
 
@@ -86,11 +86,11 @@ class ProyectoDetalleAdmin(ModelAdmin):
         "proyecto__codigo",
         "proyecto__nombre",
 
-        # Dispositivo
-        "dispositivo__codigo",
-        "dispositivo__nombre_comercial",
-        "dispositivo__modelo__nombre",
-        "dispositivo__modelo__marca__nombre",
+        # Dispositivo (ficha técnica del ítem)
+        "item_catalogo__dispositivo__codigo",
+        "item_catalogo__dispositivo__nombre_comercial",
+        "item_catalogo__dispositivo__modelo__nombre",
+        "item_catalogo__dispositivo__modelo__marca__nombre",
 
         # Ítem del catálogo
         "item_catalogo__codigo",
@@ -119,7 +119,6 @@ class ProyectoDetalleAdmin(ModelAdmin):
 
     autocomplete_fields = (
         "proyecto",
-        "dispositivo",
         "item_catalogo",
     )
 
@@ -153,10 +152,7 @@ class ProyectoDetalleAdmin(ModelAdmin):
                         "orden",
                         "tipo",
                     ),
-                    (
-                        "dispositivo",
-                        "item_catalogo",
-                    ),
+                    "item_catalogo",
                     "mostrar_origen",
                     "descripcion",
                     "is_active",
@@ -223,10 +219,7 @@ class ProyectoDetalleAdmin(ModelAdmin):
                         "orden",
                         "tipo",
                     ),
-                    (
-                        "dispositivo",
-                        "item_catalogo",
-                    ),
+                    "item_catalogo",
                     "mostrar_origen",
                     "descripcion",
                     "is_active",
@@ -286,12 +279,12 @@ class ProyectoDetalleAdmin(ModelAdmin):
     )
     def mostrar_origen(self, obj):
         """
-        Devuelve el dispositivo o ítem de catálogo
-        asociado al detalle.
+        Devuelve el ítem de catálogo asociado
+        al detalle (y su dispositivo, si lo es).
         """
 
-        if obj.dispositivo_id:
-            return obj.dispositivo
+        if obj.dispositivo:
+            return f"{obj.item_catalogo} · {obj.dispositivo.modelo}"
 
         if obj.item_catalogo_id:
             return obj.item_catalogo
@@ -315,10 +308,10 @@ class ProyectoDetalleAdmin(ModelAdmin):
                 "proyecto",
                 "proyecto__sucursal",
                 "proyecto__sucursal__cuenta_cliente",
-                "dispositivo",
-                "dispositivo__modelo",
-                "dispositivo__modelo__marca",
                 "item_catalogo",
+                "item_catalogo__dispositivo",
+                "item_catalogo__dispositivo__modelo",
+                "item_catalogo__dispositivo__modelo__marca",
                 "item_catalogo__categoria",
             )
         )
@@ -513,7 +506,6 @@ class ProyectoDetalleAdmin(ModelAdmin):
             detalle_guardado = (
                 actualizar_detalle_proyecto(
                     detalle=obj,
-                    dispositivo=obj.dispositivo,
                     item_catalogo=obj.item_catalogo,
                     descripcion=obj.descripcion,
                     orden=obj.orden,
@@ -534,7 +526,6 @@ class ProyectoDetalleAdmin(ModelAdmin):
             detalle_guardado = (
                 crear_detalle_proyecto(
                     proyecto=obj.proyecto,
-                    dispositivo=obj.dispositivo,
                     item_catalogo=obj.item_catalogo,
                     descripcion=obj.descripcion,
                     orden=obj.orden,
@@ -621,7 +612,6 @@ class ProyectoDetalleAdmin(ModelAdmin):
         destino.codigo = origen.codigo
 
         destino.proyecto = origen.proyecto
-        destino.dispositivo = origen.dispositivo
         destino.item_catalogo = origen.item_catalogo
 
         destino.tipo = origen.tipo

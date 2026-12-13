@@ -147,62 +147,6 @@ class DetallePresupuestoTelecomInline(TabularInline):
 # PRESUPUESTO
 # ======================================================
 
-# @admin.register(PresupuestoTelecom)
-# class PresupuestoTelecomAdmin(ModelAdmin):
-
-#     list_display = (
-#         "codigo",
-#         "sitio_obra",
-#         "zona",
-#         "tipo_trabajo",
-#         "fecha_solicitud",
-#         "subtotal_mano_obra",
-#         "mostrar_total_mano_obra_ajustado",
-#         "subtotal_materiales",
-#         "is_active",
-#     )
-
-#     search_fields = (
-#         "codigo",
-#         "sitio_obra",
-#         "zona__provincia",
-#     )
-
-#     list_filter = (
-#         "tipo_trabajo",
-#         "zona",
-#         "fecha_solicitud",
-#         "is_active",
-#     )
-
-#     readonly_fields = (
-#         "codigo",
-#         "factor_multiplicador_zona",
-#         "factor_recargo",
-#         "subtotal_mano_obra",
-#         "subtotal_materiales",
-#         "mostrar_total_mano_obra_ajustado",
-#     )
-
-#     autocomplete_fields = (
-#         "zona",
-#         "recargo",
-#     )
-
-#     inlines = (
-#         DetallePresupuestoTelecomInline,
-#     )
-
-#     ordering = (
-#         "-fecha_solicitud",
-#     )
-
-#     @admin.display(
-#         description="Mano de obra ajustada (ARS)"
-#     )
-#     def mostrar_total_mano_obra_ajustado(self, obj):
-#         return obj.total_mano_obra_ajustado
-
 @admin.register(PresupuestoTelecom)
 class PresupuestoTelecomAdmin(ModelAdmin):
 
@@ -216,6 +160,7 @@ class PresupuestoTelecomAdmin(ModelAdmin):
         "sitio_obra",
         "cliente",
         "tipo_trabajo",
+        "estado",
         "zona",
         "fecha_solicitud",
         "total_mano_obra_ajustado",
@@ -251,6 +196,7 @@ class PresupuestoTelecomAdmin(ModelAdmin):
     # ======================================================
 
     list_filter = (
+        "estado",
         "tipo_trabajo",
         "zona",
         "recargo",
@@ -313,6 +259,7 @@ class PresupuestoTelecomAdmin(ModelAdmin):
                     "codigo_wo",
                     "fecha_solicitud",
                     "tipo_trabajo",
+                    "estado",
                 ),
             },
         ),

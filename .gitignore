@@ -200,3 +200,5 @@ google_drive_token.json
 .env
 .env.*
 !.env.example
+# Archivos subidos por usuarios (no se versionan)
+registro_clientes_star/media/

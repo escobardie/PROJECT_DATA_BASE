@@ -176,7 +176,8 @@ def _obtener_detalles_dispositivo(
 ):
     """
     Obtiene únicamente los detalles del proyecto
-    cuyo origen es un dispositivo.
+    cuyo ítem de catálogo es un dispositivo
+    (tiene ficha técnica en apps.dispositivo).
     """
 
     proyecto = (
@@ -188,10 +189,10 @@ def _obtener_detalles_dispositivo(
     return (
         proyecto.detalles
         .filter(
-            dispositivo__isnull=False,
+            item_catalogo__dispositivo__isnull=False,
         )
         .select_related(
-            "dispositivo",
+            "item_catalogo__dispositivo",
         )
         .order_by(
             "orden",
@@ -299,7 +300,7 @@ def cargar_dispositivos_desde_proyecto(
     creados = []
 
     for detalle, cantidad in cantidades:
-        for _ in range(cantidad):
+        for _unidad in range(cantidad):
             dispositivo_instalado = (
                 InstalacionDispositivo(
                     instalacion=objeto,

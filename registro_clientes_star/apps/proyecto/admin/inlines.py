@@ -35,7 +35,6 @@ class ProyectoDetalleInline(TabularInline):
     extra = 1
 
     autocomplete_fields = (
-        "dispositivo",
         "item_catalogo",
     )
 
@@ -56,7 +55,6 @@ class ProyectoDetalleInline(TabularInline):
     CAMPOS_COMPLETOS = (
         "orden",
         "tipo",
-        "dispositivo",
         "item_catalogo",
         "descripcion",
         "cantidad",
@@ -72,7 +70,6 @@ class ProyectoDetalleInline(TabularInline):
     CAMPOS_SIN_COSTOS = (
         "orden",
         "tipo",
-        "dispositivo",
         "item_catalogo",
         "descripcion",
         "cantidad",

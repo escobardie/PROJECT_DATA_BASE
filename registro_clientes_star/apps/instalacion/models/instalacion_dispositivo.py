@@ -2,6 +2,8 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.fields import EncryptedCharField
+
 from apps.common.models import CodeModel
 
 from apps.common.constants import (
@@ -10,7 +12,6 @@ from apps.common.constants import (
     MAX_MAC_LENGTH,
     MAX_LOCATION_LENGTH,
     MAX_ACCESS_USERNAME_LENGTH,
-    MAX_ACCESS_PASSWORD_LENGTH,
 )
 
 from apps.common.choices import (
@@ -132,13 +133,13 @@ class InstalacionDispositivo(CodeModel):
         ),
     )
 
-    contrasena_acceso = models.CharField(
-        max_length=MAX_ACCESS_PASSWORD_LENGTH,
+    contrasena_acceso = EncryptedCharField(
         blank=True,
         default="",
         verbose_name=_("Contraseña de acceso"),
         help_text=_(
-            "Contraseña utilizada para acceder al dispositivo."
+            "Contraseña utilizada para acceder al dispositivo. "
+            "Se guarda cifrada en la base de datos."
         ),
     )
 

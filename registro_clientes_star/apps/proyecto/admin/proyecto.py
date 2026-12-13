@@ -3221,9 +3221,6 @@ class ProyectoAdmin(ModelAdmin):
                 detalle_guardado = (
                     actualizar_detalle_proyecto(
                         detalle=instancia,
-                        dispositivo=(
-                            instancia.dispositivo
-                        ),
                         item_catalogo=(
                             instancia.item_catalogo
                         ),
@@ -3254,9 +3251,6 @@ class ProyectoAdmin(ModelAdmin):
                 detalle_guardado = (
                     crear_detalle_proyecto(
                         proyecto=form.instance,
-                        dispositivo=(
-                            instancia.dispositivo
-                        ),
                         item_catalogo=(
                             instancia.item_catalogo
                         ),
@@ -3312,10 +3306,6 @@ class ProyectoAdmin(ModelAdmin):
         destino.codigo = origen.codigo
 
         destino.proyecto = origen.proyecto
-
-        destino.dispositivo = (
-            origen.dispositivo
-        )
 
         destino.item_catalogo = (
             origen.item_catalogo

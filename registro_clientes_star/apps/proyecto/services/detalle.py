@@ -19,7 +19,6 @@ from django.db import transaction
 from django.db.models import Max
 
 from apps.catalogo.models import ItemCatalogo
-from apps.dispositivo.models import Dispositivo
 
 from apps.proyecto.models import (
     Proyecto,
@@ -211,7 +210,6 @@ def _asignar_cambio(
 def crear_detalle_proyecto(
     *,
     proyecto: Proyecto,
-    dispositivo: Dispositivo | None = None,
     item_catalogo: ItemCatalogo | None = None,
     descripcion: str = "",
     orden: int | None = None,
@@ -226,11 +224,8 @@ def crear_detalle_proyecto(
     Crea un detalle comercial o técnico
     dentro de un proyecto.
 
-    El detalle debe tener exactamente uno
-    de estos orígenes:
-
-    - dispositivo;
-    - ítem del catálogo.
+    El detalle siempre se origina en un ítem del
+    catálogo (los dispositivos también son ítems).
 
     Cuando no se informa el orden, el servicio
     asigna automáticamente el siguiente número
@@ -244,12 +239,9 @@ def crear_detalle_proyecto(
         proyecto:
             Proyecto al que pertenecerá el detalle.
 
-        dispositivo:
-            Dispositivo técnico asociado.
-
         item_catalogo:
-            Material, insumo, mano de obra, servicio,
-            licencia, viático u otro concepto asociado.
+            Dispositivo, material, insumo, mano de obra,
+            servicio, licencia, viático u otro concepto.
 
         descripcion:
             Descripción histórica utilizada
@@ -307,7 +299,6 @@ def crear_detalle_proyecto(
 
     detalle = ProyectoDetalle(
         proyecto=proyecto_bloqueado,
-        dispositivo=dispositivo,
         item_catalogo=item_catalogo,
         descripcion=descripcion,
         orden=orden,
@@ -347,7 +338,6 @@ def crear_detalle_proyecto(
 def actualizar_detalle_proyecto(
     *,
     detalle: ProyectoDetalle,
-    dispositivo: Dispositivo | None | object = _NO_CAMBIAR,
     item_catalogo: ItemCatalogo | None | object = _NO_CAMBIAR,
     descripcion: str | object = _NO_CAMBIAR,
     orden: int | object = _NO_CAMBIAR,
@@ -363,15 +353,9 @@ def actualizar_detalle_proyecto(
     Actualiza un detalle existente y recalcula
     los totales del proyecto.
 
-    Cuando se proporciona un nuevo dispositivo,
-    el ítem de catálogo se elimina automáticamente.
-
-    Cuando se proporciona un nuevo ítem de catálogo,
-    el dispositivo se elimina automáticamente.
-
     Con ``reiniciar_desde_origen=True`` se limpian
     la descripción y el precio para volver a obtenerlos
-    desde el dispositivo o ítem seleccionado.
+    desde el ítem seleccionado.
 
     Args:
         detalle:
@@ -410,7 +394,6 @@ def actualizar_detalle_proyecto(
         .select_for_update()
         .select_related(
             "proyecto",
-            "dispositivo",
             "item_catalogo",
         )
         .get(
@@ -428,25 +411,10 @@ def actualizar_detalle_proyecto(
     # CAMBIO DE ORIGEN
     # ==================================================
 
-    if dispositivo is not _NO_CAMBIAR:
-        detalle_bloqueado.dispositivo = (
-            dispositivo
-        )
-
-        if dispositivo is not None:
-            detalle_bloqueado.item_catalogo = (
-                None
-            )
-
     if item_catalogo is not _NO_CAMBIAR:
         detalle_bloqueado.item_catalogo = (
             item_catalogo
         )
-
-        if item_catalogo is not None:
-            detalle_bloqueado.dispositivo = (
-                None
-            )
 
     if reiniciar_desde_origen:
         detalle_bloqueado.descripcion = ""

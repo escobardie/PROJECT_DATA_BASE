@@ -370,12 +370,11 @@ def _validar_tecnicos_para_finalizacion(
 
     - debe existir al menos un técnico asignado;
     - debe existir exactamente un responsable principal.
+
+    Los técnicos se toman de la orden de trabajo.
     """
 
-    tecnicos = (
-        instalacion.tecnicos
-        .all()
-    )
+    tecnicos = instalacion.tecnicos_asignados
 
     if not tecnicos.exists():
         raise ValidationError(
@@ -390,7 +389,7 @@ def _validar_tecnicos_para_finalizacion(
     cantidad_responsables = (
         tecnicos
         .filter(
-            es_responsable=True,
+            es_principal=True,
         )
         .count()
     )

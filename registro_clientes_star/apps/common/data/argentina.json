@@ -1,6 +1,14 @@
 {
     "provincias": [
         {
+            "nombre": "Buenos Aires",
+            "ciudades": []
+        },
+        {
+            "nombre": "Catamarca",
+            "ciudades": []
+        },
+        {
             "nombre": "Chaco",
             "ciudades": [
                 "Resistencia",
@@ -10,12 +18,92 @@
             ]
         },
         {
+            "nombre": "Chubut",
+            "ciudades": []
+        },
+        {
+            "nombre": "Ciudad Autónoma de Buenos Aires",
+            "ciudades": []
+        },
+        {
+            "nombre": "Córdoba",
+            "ciudades": []
+        },
+        {
             "nombre": "Corrientes",
             "ciudades": [
                 "Corrientes",
                 "Goya",
                 "Paso de los Libres"
             ]
+        },
+        {
+            "nombre": "Entre Ríos",
+            "ciudades": []
+        },
+        {
+            "nombre": "Formosa",
+            "ciudades": []
+        },
+        {
+            "nombre": "Jujuy",
+            "ciudades": []
+        },
+        {
+            "nombre": "La Pampa",
+            "ciudades": []
+        },
+        {
+            "nombre": "La Rioja",
+            "ciudades": []
+        },
+        {
+            "nombre": "Mendoza",
+            "ciudades": []
+        },
+        {
+            "nombre": "Misiones",
+            "ciudades": []
+        },
+        {
+            "nombre": "Neuquén",
+            "ciudades": []
+        },
+        {
+            "nombre": "Río Negro",
+            "ciudades": []
+        },
+        {
+            "nombre": "Salta",
+            "ciudades": []
+        },
+        {
+            "nombre": "San Juan",
+            "ciudades": []
+        },
+        {
+            "nombre": "San Luis",
+            "ciudades": []
+        },
+        {
+            "nombre": "Santa Cruz",
+            "ciudades": []
+        },
+        {
+            "nombre": "Santa Fe",
+            "ciudades": []
+        },
+        {
+            "nombre": "Santiago del Estero",
+            "ciudades": []
+        },
+        {
+            "nombre": "Tierra del Fuego",
+            "ciudades": []
+        },
+        {
+            "nombre": "Tucumán",
+            "ciudades": []
         }
     ]
 }

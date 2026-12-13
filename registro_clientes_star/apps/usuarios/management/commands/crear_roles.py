@@ -200,11 +200,6 @@ INSTALACIONES_LECTURA = (
         "instalaciondispositivo",
         SOLO_LECTURA,
     ),
-    permiso(
-        "instalacion",
-        "instalaciontecnico",
-        SOLO_LECTURA,
-    ),
 )
 
 INSTALACIONES_GESTION = (
@@ -216,11 +211,6 @@ INSTALACIONES_GESTION = (
     permiso(
         "instalacion",
         "instalaciondispositivo",
-        GESTION_SIN_ELIMINAR,
-    ),
-    permiso(
-        "instalacion",
-        "instalaciontecnico",
         GESTION_SIN_ELIMINAR,
     ),
 )
@@ -514,11 +504,6 @@ CONFIGURACION_ROLES: dict[str, tuple[PermisoModelo, ...]] = {
                 CREAR,
                 EDITAR,
             ),
-        ),
-        permiso(
-            "instalacion",
-            "instalaciontecnico",
-            SOLO_LECTURA,
         ),
         *DISPOSITIVOS_LECTURA,
         *CATALOGO_LECTURA,

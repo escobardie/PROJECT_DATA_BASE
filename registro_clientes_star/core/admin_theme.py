@@ -86,7 +86,6 @@ MENU = (
             ("orden_trabajo", "ordentrabajotecnico", _("Técnicos de OT"), "engineering"),
             ("orden_trabajo", "ordentrabajoarchivo", _("Archivos de OT"), "attach_file"),
             ("instalacion", "instalaciondispositivo", _("Dispositivos instalados"), "router"),
-            ("instalacion", "instalaciontecnico", _("Técnicos de instalación"), "engineering"),
             ("telecom", "detallepresupuestotelecom", _("Detalles presup. telecom"), "list"),
             ("facturacion", "detallefactura", _("Detalles de factura"), "list"),
             ("facturacion", "numeradorfactura", _("Numeradores de factura"), "pin"),

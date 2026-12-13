@@ -10,10 +10,8 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 
-from apps.instalacion.models import (
-    Instalacion,
-    InstalacionTecnico,
-)
+from apps.instalacion.models import Instalacion
+from apps.orden_trabajo.models import OrdenTrabajoTecnico
 
 from apps.instalacion.services import (
     cargar_dispositivos_desde_proyecto,
@@ -34,9 +32,6 @@ from apps.usuarios.permissions import (
 
 from .instalacion_dispositivo import (
     InstalacionDispositivoInline,
-)
-from .instalacion_tecnico import (
-    InstalacionTecnicoInline,
 )
 from unfold.admin import ModelAdmin
 
@@ -140,9 +135,9 @@ class InstalacionAdmin(ModelAdmin):
         "orden_trabajo__presupuesto_telecom__codigo",
 
         # Técnicos
-        "tecnicos__usuario__email",
-        "tecnicos__usuario__first_name",
-        "tecnicos__usuario__last_name",
+        "orden_trabajo__tecnicos__tecnico__email",
+        "orden_trabajo__tecnicos__tecnico__first_name",
+        "orden_trabajo__tecnicos__tecnico__last_name",
 
         # Dispositivos físicos instalados
         "dispositivos__codigo",
@@ -205,6 +200,33 @@ class InstalacionAdmin(ModelAdmin):
         return "-"
 
     @admin.display(
+        description=_("Técnicos (de la OT)"),
+    )
+    def mostrar_tecnicos(
+        self,
+        obj,
+    ):
+        """
+        Lista los técnicos de la OT; el principal
+        se marca como responsable.
+        """
+
+        if not obj or not obj.pk:
+            return "-"
+
+        nombres = [
+            (
+                f"{a.tecnico.get_full_name() or a.tecnico.email}"
+                + (" (responsable)" if a.es_principal else "")
+            )
+            for a in obj.tecnicos_asignados.order_by(
+                "-es_principal", "id"
+            )
+        ]
+
+        return ", ".join(nombres) or "-"
+
+    @admin.display(
         description=_("Responsable"),
     )
     def responsable(
@@ -217,13 +239,13 @@ class InstalacionAdmin(ModelAdmin):
         """
 
         responsables = getattr(
-            obj,
+            obj.orden_trabajo,
             "_responsables_prefetched",
             (),
         )
 
         if responsables:
-            return responsables[0].usuario
+            return responsables[0].tecnico
 
         return "-"
 
@@ -379,12 +401,13 @@ class InstalacionAdmin(ModelAdmin):
         """
 
         responsables = (
-            InstalacionTecnico.objects
+            OrdenTrabajoTecnico.objects
             .filter(
-                es_responsable=True,
+                es_principal=True,
+                is_active=True,
             )
             .select_related(
-                "usuario",
+                "tecnico",
             )
         )
 
@@ -403,7 +426,7 @@ class InstalacionAdmin(ModelAdmin):
             )
             .prefetch_related(
                 Prefetch(
-                    "tecnicos",
+                    "orden_trabajo__tecnicos",
                     queryset=responsables,
                     to_attr="_responsables_prefetched",
                 ),
@@ -436,6 +459,7 @@ class InstalacionAdmin(ModelAdmin):
         "mostrar_sucursal",
         "mostrar_servicio_contratado",
         "mostrar_presupuesto_telecom",
+        "mostrar_tecnicos",
 
         # Auditoría de conformidad
         "usuario_conformidad",
@@ -492,6 +516,7 @@ class InstalacionAdmin(ModelAdmin):
                 "fields": (
                     "codigo",
                     "mostrar_orden_trabajo",
+                    "mostrar_tecnicos",
                     (
                         "estado",
                         "prioridad",
@@ -586,7 +611,6 @@ class InstalacionAdmin(ModelAdmin):
     # ======================================================
 
     inlines = (
-        InstalacionTecnicoInline,
         InstalacionDispositivoInline,
     )
 

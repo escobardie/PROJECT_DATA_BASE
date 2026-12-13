@@ -20,8 +20,6 @@ from apps.common.constants import (
 
 from apps.common.models import CodeModel
 
-from apps.dispositivo.models import Dispositivo
-
 from .proyecto import Proyecto
 
 
@@ -30,10 +28,10 @@ class ProyectoDetalle(CodeModel):
     Representa un concepto comercial o técnico incluido
     dentro de un proyecto.
 
-    El detalle puede originarse desde:
-
-    - un dispositivo del catálogo técnico;
-    - un ítem del catálogo general.
+    El detalle siempre se origina en un ítem del
+    catálogo general. Los dispositivos también son
+    ítems (tipo Dispositivo) con su ficha técnica en
+    apps.dispositivo.
 
     Cada detalle almacena una copia de la descripción,
     unidad y precio utilizados en el proyecto, para conservar
@@ -56,29 +54,14 @@ class ProyectoDetalle(CodeModel):
         verbose_name=_("Proyecto"),
     )
 
-    dispositivo = models.ForeignKey(
-        Dispositivo,
-        on_delete=models.PROTECT,
-        related_name="proyecto_detalles",
-        blank=True,
-        null=True,
-        verbose_name=_("Dispositivo"),
-        help_text=_(
-            "Dispositivo técnico asociado al detalle, "
-            "si corresponde."
-        ),
-    )
-
     item_catalogo = models.ForeignKey(
         ItemCatalogo,
         on_delete=models.PROTECT,
         related_name="proyecto_detalles",
-        blank=True,
-        null=True,
         verbose_name=_("Ítem de catálogo"),
         help_text=_(
-            "Material, insumo, mano de obra, servicio, licencia "
-            "o viático asociado al detalle."
+            "Dispositivo, material, insumo, mano de obra, "
+            "servicio, licencia o viático del detalle."
         ),
     )
 
@@ -227,21 +210,6 @@ class ProyectoDetalle(CodeModel):
             "codigo",
         )
 
-        indexes = [
-            models.Index(
-                fields=[
-                    "proyecto",
-                    "orden",
-                ],
-                name="idx_proydet_proy_ord",
-            ),
-            models.Index(
-                fields=[
-                    "tipo",
-                ],
-                name="idx_proydet_tipo",
-            ),
-        ]
 
         constraints = [
             models.UniqueConstraint(
@@ -267,10 +235,6 @@ class ProyectoDetalle(CodeModel):
 
         errores = {}
 
-        tiene_dispositivo = (
-            self.dispositivo_id is not None
-        )
-
         tiene_item_catalogo = (
             self.item_catalogo_id is not None
         )
@@ -279,45 +243,16 @@ class ProyectoDetalle(CodeModel):
         # ORIGEN
         # ==================================================
 
-        if (
-            not tiene_dispositivo
-            and not tiene_item_catalogo
-        ):
-            mensaje = _(
-                "Debe seleccionar un dispositivo "
-                "o un ítem de catálogo."
+        if not tiene_item_catalogo:
+            errores["item_catalogo"] = _(
+                "Debe seleccionar un ítem de catálogo."
             )
-
-            errores["dispositivo"] = mensaje
-            errores["item_catalogo"] = mensaje
-
-        elif (
-            tiene_dispositivo
-            and tiene_item_catalogo
-        ):
-            mensaje = _(
-                "No puede seleccionar simultáneamente "
-                "un dispositivo y un ítem de catálogo."
-            )
-
-            errores["dispositivo"] = mensaje
-            errores["item_catalogo"] = mensaje
 
         # ==================================================
         # CLASIFICACIÓN
         # ==================================================
 
-        elif tiene_dispositivo:
-            if (
-                self.tipo
-                != TipoProyectoDetalleChoices.DISPOSITIVO
-            ):
-                errores["__all__"] = _(
-                    "El tipo del detalle debe ser Dispositivo "
-                    "cuando se selecciona un dispositivo."
-                )
-
-        elif tiene_item_catalogo:
+        else:
             tipo_esperado = (
                 self.item_catalogo.tipo
             )
@@ -387,17 +322,35 @@ class ProyectoDetalle(CodeModel):
     @property
     def es_dispositivo(self):
         """
-        Indica si el origen del detalle
+        Indica si el ítem del detalle
         es un dispositivo.
         """
 
-        return self.dispositivo_id is not None
+        return (
+            self.tipo
+            == TipoProyectoDetalleChoices.DISPOSITIVO
+        )
+
+    @property
+    def dispositivo(self):
+        """
+        Ficha técnica del dispositivo, si el
+        ítem del detalle es un dispositivo.
+        """
+
+        if not self.item_catalogo_id:
+            return None
+
+        return getattr(
+            self.item_catalogo,
+            "dispositivo",
+            None,
+        )
 
     @property
     def es_item_catalogo(self):
         """
-        Indica si el origen del detalle
-        es un ítem del catálogo general.
+        Compatibilidad: todo detalle tiene ítem.
         """
 
         return self.item_catalogo_id is not None
@@ -405,14 +358,10 @@ class ProyectoDetalle(CodeModel):
     @property
     def origen(self):
         """
-        Devuelve el dispositivo o ítem
-        asociado al detalle.
+        Devuelve el ítem asociado al detalle.
         """
 
-        return (
-            self.dispositivo
-            or self.item_catalogo
-        )
+        return self.item_catalogo
 
     @property
     def controla_stock(self):
