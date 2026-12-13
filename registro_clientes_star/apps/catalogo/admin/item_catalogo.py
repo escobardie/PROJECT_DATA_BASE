@@ -2,10 +2,11 @@ from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
 from apps.catalogo.models import ItemCatalogo
+from unfold.admin import ModelAdmin
 
 
 @admin.register(ItemCatalogo)
-class ItemCatalogoAdmin(admin.ModelAdmin):
+class ItemCatalogoAdmin(ModelAdmin):
     """
     Administración de ítems valorizados del catálogo general.
     """

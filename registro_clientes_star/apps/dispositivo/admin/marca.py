@@ -2,10 +2,11 @@ from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
 from apps.dispositivo.models import Marca
+from unfold.admin import ModelAdmin
 
 
 @admin.register(Marca)
-class MarcaAdmin(admin.ModelAdmin):
+class MarcaAdmin(ModelAdmin):
     """
     Administración del catálogo de marcas
     de dispositivos.

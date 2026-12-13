@@ -2,10 +2,11 @@ from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
 from apps.dispositivo.models import Dispositivo
+from unfold.admin import ModelAdmin
 
 
 @admin.register(Dispositivo)
-class DispositivoAdmin(admin.ModelAdmin):
+class DispositivoAdmin(ModelAdmin):
     """
     Administración del catálogo comercial de dispositivos.
     """

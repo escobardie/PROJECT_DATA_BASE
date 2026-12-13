@@ -4,10 +4,11 @@ from django.utils.translation import gettext_lazy as _
 from apps.presupuesto.models import Presupuesto
 
 from .inlines import PresupuestoItemInline
+from unfold.admin import ModelAdmin
 
 
 @admin.register(Presupuesto)
-class PresupuestoAdmin(admin.ModelAdmin):
+class PresupuestoAdmin(ModelAdmin):
     """
     Administración de presupuestos.
     """

@@ -118,7 +118,7 @@
 
         {% if puede_ver_archivos_proyecto %}
 
-            <li>
+            <li class="cs-action">
 
                 <a
                     href="{% url 'admin:proyecto_proyecto_gestionar_archivos' original.pk %}"
@@ -137,7 +137,7 @@
 
         {% if puede_registrar_recepcion_proyecto %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:proyecto_proyecto_registrar_recepcion' original.pk %}"
@@ -200,7 +200,7 @@
 
         {% if puede_planificar_proyecto %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:proyecto_proyecto_planificar' original.pk %}"
@@ -246,7 +246,7 @@
 
         {% if puede_registrar_envio_proyecto %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:proyecto_proyecto_registrar_envio' original.pk %}"
@@ -309,7 +309,7 @@
 
         {% if puede_registrar_aceptacion_proyecto %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:proyecto_proyecto_registrar_aceptacion' original.pk %}"
@@ -372,7 +372,7 @@
 
         {% if puede_registrar_rechazo_proyecto %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:proyecto_proyecto_registrar_rechazo' original.pk %}"
@@ -435,7 +435,7 @@
 
         {% if puede_generar_ot_desde_proyecto %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:proyecto_proyecto_generar_ot' original.pk %}"
@@ -464,7 +464,7 @@
 
         {% if puede_finalizar_proyecto %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:proyecto_proyecto_finalizar' original.pk %}"

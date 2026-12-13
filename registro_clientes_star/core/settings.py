@@ -20,6 +20,10 @@ AUTH_USER_MODEL = "usuarios.Usuario"
 # Application definition
 
 INSTALLED_APPS = [
+    # Tema del admin: debe ir antes de django.contrib.admin
+    'unfold',
+    'unfold.contrib.filters',
+    'unfold.contrib.forms',
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -127,6 +131,9 @@ TIME_ZONE = 'America/Argentina/Buenos_Aires'
 
 USE_I18N = True
 
+# Traducciones propias (incluye los textos de django-unfold)
+LOCALE_PATHS = [BASE_DIR / 'locale']
+
 USE_TZ = True
 
 
@@ -170,3 +177,10 @@ GOOGLE_DRIVE_SCOPES = [
 GOOGLE_DRIVE_ROOT_FOLDER_NAME = (
     "REGISTRO CLIENTES STAR"
 )
+
+
+# ======================================================
+# TEMA DEL ADMIN (django-unfold)
+# ======================================================
+
+from core.admin_theme import UNFOLD  # noqa: E402,F401

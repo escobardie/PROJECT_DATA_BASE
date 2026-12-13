@@ -117,7 +117,7 @@
 
         {% if puede_gestionar_tecnicos_ot %}
 
-            <li>
+            <li class="cs-action">
                 <a
                     href="{% url 'admin:orden_trabajo_ordentrabajo_gestionar_tecnicos' original.pk %}"
                     class="viewsitelink"
@@ -134,7 +134,7 @@
 
         {% if puede_registrar_seguimiento_ot %}
 
-            <li>
+            <li class="cs-action">
                 <a
                     href="{% url 'admin:orden_trabajo_ordentrabajo_gestionar_seguimientos' original.pk %}"
                     class="viewsitelink"
@@ -151,7 +151,7 @@
 
         {% if puede_ver_archivos_ot %}
 
-            <li>
+            <li class="cs-action">
 
                 <a
                     href="{% url 'admin:orden_trabajo_ordentrabajo_gestionar_archivos' original.pk %}"
@@ -170,7 +170,7 @@
 
         {% if puede_registrar_recepcion_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_registrar_recepcion' original.pk %}"
@@ -222,7 +222,7 @@
 
         {% if puede_programar_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_programar' original.pk %}"
@@ -274,7 +274,7 @@
 
         {% if puede_registrar_envio_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_registrar_envio' original.pk %}"
@@ -326,7 +326,7 @@
 
         {% if puede_registrar_aceptacion_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_aceptar' original.pk %}"
@@ -378,7 +378,7 @@
 
         {% if puede_registrar_rechazo_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_rechazar' original.pk %}"
@@ -430,7 +430,7 @@
 
         {% if puede_iniciar_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_iniciar' original.pk %}"
@@ -482,7 +482,7 @@
 
         {% if puede_pausar_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_pausar' original.pk %}"
@@ -510,7 +510,7 @@
 
         {% if puede_reanudar_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_reanudar' original.pk %}"
@@ -538,7 +538,7 @@
 
         {% if puede_generar_instalacion_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_generar_instalacion' original.pk %}"
@@ -566,7 +566,7 @@
 
         {% if puede_finalizar_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_finalizar' original.pk %}"
@@ -618,7 +618,7 @@
 
         {% if puede_facturar_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_facturar' original.pk %}"
@@ -670,7 +670,7 @@
 
         {% if puede_cobrar_ot %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:orden_trabajo_ordentrabajo_cobrar' original.pk %}"

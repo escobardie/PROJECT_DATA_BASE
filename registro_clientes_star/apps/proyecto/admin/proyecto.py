@@ -74,6 +74,7 @@ from apps.usuarios.services.querysets import (
 
 from .inlines import ProyectoDetalleInline
 from .proyecto_archivo import ProyectoArchivoInline
+from unfold.admin import ModelAdmin
 
 # ======================================================
 # FORMULARIO - ADJUNTAR ARCHIVO
@@ -258,7 +259,7 @@ GOOGLE_DRIVE_OAUTH_CODE_VERIFIER_SESSION_KEY = (
 # ======================================================
 
 @admin.register(Proyecto)
-class ProyectoAdmin(admin.ModelAdmin):
+class ProyectoAdmin(ModelAdmin):
     """
     Administración de proyectos.
 

@@ -7,10 +7,11 @@ from .models import (
     CategoriaServicio,
     ServicioSistema,
 )
+from unfold.admin import ModelAdmin
 
 
 @admin.register(CategoriaServicio)
-class CategoriaServicioAdmin(admin.ModelAdmin):
+class CategoriaServicioAdmin(ModelAdmin):
     list_display = (
         "codigo",
         "nombre",
@@ -32,7 +33,7 @@ class CategoriaServicioAdmin(admin.ModelAdmin):
     )
 
 @admin.register(Servicio)
-class ServicioAdmin(admin.ModelAdmin):
+class ServicioAdmin(ModelAdmin):
     list_display = (
         "codigo",
         "nombre",
@@ -66,7 +67,7 @@ class ServicioAdmin(admin.ModelAdmin):
     )
 
 @admin.register(ServicioContratado)
-class ServicioContratadoAdmin(admin.ModelAdmin):
+class ServicioContratadoAdmin(ModelAdmin):
     list_display = (
         "codigo",
         "servicio",
@@ -121,7 +122,7 @@ class ServicioContratadoAdmin(admin.ModelAdmin):
         return obj.importe_final
 
 @admin.register(ServicioSistema)
-class ServicioSistemaAdmin(admin.ModelAdmin):
+class ServicioSistemaAdmin(ModelAdmin):
 
     list_display = (
         "servicio",

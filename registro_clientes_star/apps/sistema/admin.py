@@ -1,10 +1,11 @@
 from django.contrib import admin
 
 from .models import CategoriaSistema, Sistema
+from unfold.admin import ModelAdmin
 
 
 @admin.register(CategoriaSistema)
-class CategoriaSistemaAdmin(admin.ModelAdmin):
+class CategoriaSistemaAdmin(ModelAdmin):
 
     list_display = (
         "codigo",
@@ -26,7 +27,7 @@ class CategoriaSistemaAdmin(admin.ModelAdmin):
     )
 
 @admin.register(Sistema)
-class SistemaAdmin(admin.ModelAdmin):
+class SistemaAdmin(ModelAdmin):
 
     list_display = (
         "codigo",

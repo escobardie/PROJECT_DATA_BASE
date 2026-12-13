@@ -6,13 +6,14 @@ from .models import (
     Pago,
     NumeradorFactura,
 )
+from unfold.admin import ModelAdmin, TabularInline
 
 
 # ======================================================
 # INLINE DETALLES
 # ======================================================
 
-class DetalleFacturaInline(admin.TabularInline):
+class DetalleFacturaInline(TabularInline):
     model = DetalleFactura
 
     extra = 1
@@ -36,7 +37,7 @@ class DetalleFacturaInline(admin.TabularInline):
 # INLINE PAGOS
 # ======================================================
 
-class PagoInline(admin.TabularInline):
+class PagoInline(TabularInline):
     model = Pago
 
     extra = 0
@@ -55,7 +56,7 @@ class PagoInline(admin.TabularInline):
 # ======================================================
 
 @admin.register(NumeradorFactura)
-class NumeradorFacturaAdmin(admin.ModelAdmin):
+class NumeradorFacturaAdmin(ModelAdmin):
 
     list_display = (
         "punto_venta",
@@ -81,7 +82,7 @@ class NumeradorFacturaAdmin(admin.ModelAdmin):
 # ======================================================
 
 @admin.register(Factura)
-class FacturaAdmin(admin.ModelAdmin):
+class FacturaAdmin(ModelAdmin):
 
     # --------------------------------------------------
     # LISTADO
@@ -195,7 +196,7 @@ class FacturaAdmin(admin.ModelAdmin):
 # ======================================================
 
 @admin.register(DetalleFactura)
-class DetalleFacturaAdmin(admin.ModelAdmin):
+class DetalleFacturaAdmin(ModelAdmin):
 
     # ======================================================
     # LISTADO
@@ -269,7 +270,7 @@ class DetalleFacturaAdmin(admin.ModelAdmin):
 # ======================================================
 
 @admin.register(Pago)
-class PagoAdmin(admin.ModelAdmin):
+class PagoAdmin(ModelAdmin):
 
     list_display = (
         "codigo",

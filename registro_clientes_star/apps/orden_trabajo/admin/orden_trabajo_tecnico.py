@@ -6,13 +6,14 @@ from apps.orden_trabajo.models import OrdenTrabajoTecnico
 from apps.usuarios.permissions import (
     puede_ver_tecnico_ot,
 )
+from unfold.admin import ModelAdmin, TabularInline
 
 
 # ======================================================
 # INLINE
 # ======================================================
 
-class OrdenTrabajoTecnicoInline(admin.TabularInline):
+class OrdenTrabajoTecnicoInline(TabularInline):
     """
     Historial y estado actual del equipo técnico
     asignado a una orden de trabajo.
@@ -131,7 +132,7 @@ class OrdenTrabajoTecnicoInline(admin.TabularInline):
 # ======================================================
 
 @admin.register(OrdenTrabajoTecnico)
-class OrdenTrabajoTecnicoAdmin(admin.ModelAdmin):
+class OrdenTrabajoTecnicoAdmin(ModelAdmin):
     """
     Consulta administrativa del historial
     de asignaciones técnicas.

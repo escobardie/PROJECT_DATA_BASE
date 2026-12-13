@@ -9,6 +9,7 @@ from apps.orden_trabajo.models import (
 from apps.usuarios.permissions import (
     puede_ver_archivo_ot,
 )
+from unfold.admin import ModelAdmin, TabularInline
 
 
 # ======================================================
@@ -16,7 +17,7 @@ from apps.usuarios.permissions import (
 # ======================================================
 
 
-class OrdenTrabajoArchivoInline(admin.TabularInline):
+class OrdenTrabajoArchivoInline(TabularInline):
     """
     Historial documental asociado a una Orden de Trabajo.
 
@@ -200,7 +201,7 @@ class OrdenTrabajoArchivoInline(admin.TabularInline):
 
 
 @admin.register(OrdenTrabajoArchivo)
-class OrdenTrabajoArchivoAdmin(admin.ModelAdmin):
+class OrdenTrabajoArchivoAdmin(ModelAdmin):
     """
     Consulta administrativa de archivos asociados
     a Órdenes de Trabajo.

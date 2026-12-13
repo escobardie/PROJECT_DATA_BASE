@@ -2,9 +2,10 @@ from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
 from apps.instalacion.models import InstalacionDispositivo
+from unfold.admin import ModelAdmin, TabularInline
 
 
-class InstalacionDispositivoInline(admin.TabularInline):
+class InstalacionDispositivoInline(TabularInline):
     """
     Dispositivos físicos asociados a una instalación.
     """
@@ -35,7 +36,7 @@ class InstalacionDispositivoInline(admin.TabularInline):
 
 
 @admin.register(InstalacionDispositivo)
-class InstalacionDispositivoAdmin(admin.ModelAdmin):
+class InstalacionDispositivoAdmin(ModelAdmin):
     """
     Administración de dispositivos físicos instalados.
     """

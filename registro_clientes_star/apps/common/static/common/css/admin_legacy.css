@@ -1,0 +1,316 @@
+/* =========================================================
+   Compatibilidad de plantillas propias con django-unfold
+   ---------------------------------------------------------
+   Las vistas "gestionar_*" y los botones extra de los
+   formularios usan clases y variables del admin clásico de
+   Django. Este archivo las redefine con la paleta de Unfold
+   (incluido el modo oscuro) para que todo luzca uniforme.
+   ========================================================= */
+
+/* ---------- Variables del admin clásico ---------- */
+
+:root {
+    --hairline-color: var(--color-base-200);
+    --body-quiet-color: var(--color-base-500);
+    --darkened-bg: var(--color-base-50);
+    --body-fg: var(--color-base-700);
+    --body-bg: #fff;
+    --link-fg: var(--color-primary-600);
+    --error-fg: oklch(57.7% .245 27.325);
+}
+
+html.dark {
+    --hairline-color: var(--color-base-700);
+    --body-quiet-color: var(--color-base-400);
+    --darkened-bg: var(--color-base-800);
+    --body-fg: var(--color-base-200);
+    --body-bg: var(--color-base-900);
+    --link-fg: var(--color-primary-400);
+}
+
+/* ---------- Botones extra en la barra de acciones ---------- */
+/* <li class="cs-action"> con <a class="viewsitelink"> o <form><button class="button"> */
+
+li.cs-action {
+    display: flex;
+    list-style: none;
+    margin-inline-start: .375rem;
+}
+
+li.cs-action form {
+    display: flex !important;
+}
+
+/* ---------- Botones genéricos ---------- */
+
+#content a.button,
+#content button.button,
+#content input.button,
+#content input.default,
+#content .submit-row input[type="submit"],
+#content .submit-row button,
+a.viewsitelink,
+li.cs-action .button,
+.object-tools button.button,
+.object-tools a.button {
+    display: inline-flex;
+    align-items: center;
+    gap: .375rem;
+    padding: .5rem .875rem;
+    border: 1px solid var(--color-base-200);
+    border-radius: var(--border-radius, 6px);
+    background: #fff;
+    color: var(--color-base-700);
+    font-size: .875rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05);
+    transition: background-color .15s, border-color .15s, color .15s;
+}
+
+#content a.button:hover,
+#content button.button:hover,
+#content input.button:hover,
+a.viewsitelink:hover,
+li.cs-action .button:hover,
+.object-tools button.button:hover,
+.object-tools a.button:hover {
+    background: var(--color-base-50);
+    color: var(--color-primary-600);
+}
+
+html.dark #content a.button,
+html.dark #content button.button,
+html.dark #content input.button,
+html.dark a.viewsitelink,
+html.dark li.cs-action .button,
+html.dark .object-tools button.button,
+html.dark .object-tools a.button {
+    background: var(--color-base-800);
+    border-color: var(--color-base-700);
+    color: var(--color-base-200);
+}
+
+html.dark #content a.button:hover,
+html.dark #content button.button:hover,
+html.dark a.viewsitelink:hover,
+html.dark li.cs-action .button:hover {
+    background: var(--color-base-700);
+    color: var(--color-primary-400);
+}
+
+/* Botón principal (submit "default") */
+
+#content input.default,
+#content button.default,
+#content .submit-row input[type="submit"].default {
+    background: var(--color-primary-600);
+    border-color: var(--color-primary-700);
+    color: #fff;
+}
+
+#content input.default:hover,
+#content button.default:hover {
+    background: var(--color-primary-700);
+    color: #fff;
+}
+
+/* Botón de borrar */
+
+#content .button.deletelink,
+#content a.deletelink {
+    background: oklch(57.7% .245 27.325);
+    border-color: oklch(50.5% .213 27.518);
+    color: #fff;
+}
+
+#content .button.deletelink:hover,
+#content a.deletelink:hover {
+    background: oklch(50.5% .213 27.518);
+    color: #fff;
+}
+
+/* ---------- Tarjetas (.module) ---------- */
+
+#content .module {
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--hairline-color);
+    border-radius: var(--border-radius, 6px);
+    background: var(--body-bg);
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05);
+    overflow: hidden;
+}
+
+#content .module h2,
+#content .module caption {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--color-base-900);
+}
+
+html.dark #content .module h2,
+html.dark #content .module caption {
+    color: var(--color-base-100);
+}
+
+#content h1 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+}
+
+#content h2 {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+#content h3 {
+    font-size: .9375rem;
+    font-weight: 600;
+}
+
+#content p {
+    margin-bottom: .5rem;
+}
+
+#content label:not([class]) {
+    display: block;
+    margin-bottom: .375rem;
+    font-size: .875rem;
+    font-weight: 500;
+    color: var(--color-base-900);
+}
+
+html.dark #content label:not([class]) {
+    color: var(--color-base-200);
+}
+
+/* ---------- Campos de formulario sin estilo ---------- */
+/* Sólo afecta a campos renderizados sin clases (formularios
+   propios); los widgets de Unfold traen sus propias clases. */
+
+#content input:not([class]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="file"]),
+#content select:not([class]),
+#content textarea:not([class]) {
+    width: 100%;
+    max-width: 42rem;
+    padding: .5rem .75rem;
+    border: 1px solid var(--color-base-200);
+    border-radius: var(--border-radius, 6px);
+    background: #fff;
+    color: var(--color-base-900);
+    font-size: .875rem;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .05);
+}
+
+#content textarea:not([class]) {
+    min-height: 6rem;
+}
+
+#content input:not([class]):focus,
+#content select:not([class]):focus,
+#content textarea:not([class]):focus {
+    outline: 2px solid var(--color-primary-600);
+    outline-offset: -1px;
+}
+
+html.dark #content input:not([class]):not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="file"]),
+html.dark #content select:not([class]),
+html.dark #content textarea:not([class]) {
+    background: var(--color-base-900);
+    border-color: var(--color-base-700);
+    color: var(--color-base-100);
+}
+
+#content input[type="checkbox"]:not([class]),
+#content input[type="radio"]:not([class]) {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--color-primary-600);
+}
+
+#content input[type="file"]:not([class]) {
+    font-size: .875rem;
+}
+
+#content input[type="file"]:not([class])::file-selector-button {
+    margin-right: .75rem;
+    padding: .4rem .8rem;
+    border: 1px solid var(--color-base-200);
+    border-radius: var(--border-radius, 6px);
+    background: var(--color-base-50);
+    color: var(--color-base-700);
+    cursor: pointer;
+}
+
+/* ---------- Tablas propias ---------- */
+
+#content table.archivos-tabla,
+#content table.tecnicos-tabla {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .875rem;
+}
+
+#content table.archivos-tabla th,
+#content table.tecnicos-tabla th {
+    padding: .625rem .75rem;
+    background: var(--darkened-bg);
+    color: var(--body-quiet-color);
+    font-size: .75rem;
+    font-weight: 600;
+    text-align: left;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+}
+
+#content table.archivos-tabla td,
+#content table.tecnicos-tabla td {
+    padding: .625rem .75rem;
+    border-top: 1px solid var(--hairline-color);
+    vertical-align: middle;
+}
+
+/* ---------- Barra de envío y errores ---------- */
+
+#content .submit-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--hairline-color);
+    background: var(--darkened-bg);
+}
+
+#content ul.errorlist {
+    margin: .375rem 0;
+    padding: 0;
+    list-style: none;
+    color: var(--error-fg);
+    font-size: .8125rem;
+}
+
+#content ul.errorlist.nonfield {
+    padding: .75rem 1rem;
+    border: 1px solid oklch(80.8% .114 19.571);
+    border-radius: var(--border-radius, 6px);
+    background: oklch(97.1% .013 17.38);
+}
+
+html.dark #content ul.errorlist.nonfield {
+    border-color: oklch(44.4% .177 26.899);
+    background: oklch(25.8% .092 26.042 / .4);
+}
+
+#content a:not([class]) {
+    color: var(--link-fg);
+}
+
+#content a:not([class]):hover {
+    text-decoration: underline;
+}

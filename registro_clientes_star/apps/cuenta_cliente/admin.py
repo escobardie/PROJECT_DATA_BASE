@@ -1,10 +1,11 @@
 from django.contrib import admin
 
 from .models import CuentaCliente, Sucursal
+from unfold.admin import ModelAdmin
 
 
 @admin.register(CuentaCliente)
-class CuentaClienteAdmin(admin.ModelAdmin):
+class CuentaClienteAdmin(ModelAdmin):
     list_display = (
         "codigo",
         "tipo_cliente",
@@ -45,7 +46,7 @@ class CuentaClienteAdmin(admin.ModelAdmin):
     
 
 @admin.register(Sucursal)
-class SucursalAdmin(admin.ModelAdmin):
+class SucursalAdmin(ModelAdmin):
     list_display = (
         "codigo",
         "nombre",

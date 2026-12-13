@@ -1,18 +1,44 @@
 from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.admin import GroupAdmin, UserAdmin
+from django.contrib.auth.models import Group
 from django.utils.translation import gettext_lazy as _
+from unfold.admin import ModelAdmin
+from unfold.forms import (
+    AdminPasswordChangeForm,
+    UserChangeForm,
+    UserCreationForm,
+)
 
 from apps.usuarios.models import Usuario
 
 
+# ======================================================
+# GRUPOS (ROLES) CON ESTILO UNFOLD
+# ======================================================
+
+admin.site.unregister(Group)
+
+
+@admin.register(Group)
+class GrupoAdmin(GroupAdmin, ModelAdmin):
+    """
+    Administración de grupos (roles) con el tema Unfold.
+    """
+
+
 @admin.register(Usuario)
-class UsuarioAdmin(UserAdmin):
+class UsuarioAdmin(UserAdmin, ModelAdmin):
     """
     Administración de usuarios del sistema.
 
     El correo electrónico se utiliza como identificador
     para el inicio de sesión.
     """
+
+    # Formularios con estilo Unfold (mismo comportamiento que los de Django)
+    form = UserChangeForm
+    add_form = UserCreationForm
+    change_password_form = AdminPasswordChangeForm
 
     # ======================================================
     # LISTADO

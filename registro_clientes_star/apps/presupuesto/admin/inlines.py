@@ -2,9 +2,10 @@ from django.contrib import admin
 
 from apps.presupuesto.models import PresupuestoItem
 from django.utils.translation import gettext_lazy as _
+from unfold.admin import TabularInline
 
 
-class PresupuestoItemInline(admin.TabularInline):
+class PresupuestoItemInline(TabularInline):
     """
     Conceptos comerciales del presupuesto.
     """

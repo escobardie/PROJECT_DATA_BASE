@@ -19,9 +19,10 @@ from apps.usuarios.services.roles import (
     es_superadmin,
     es_usuario_cliente,
 )
+from unfold.admin import TabularInline
 
 
-class ProyectoDetalleInline(admin.TabularInline):
+class ProyectoDetalleInline(TabularInline):
     """
     Detalles comerciales y técnicos incluidos
     dentro de un proyecto.

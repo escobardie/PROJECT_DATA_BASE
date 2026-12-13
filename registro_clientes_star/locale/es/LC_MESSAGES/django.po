@@ -1,0 +1,178 @@
+# Traducciones al español de los textos de django-unfold
+# (unfold no incluye traducción al español).
+# Regenerar el .mo con:  python compile_locale.py
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: es\n"
+
+msgid "Add row"
+msgstr "Agregar fila"
+
+msgid "All applications"
+msgstr "Todas las aplicaciones"
+
+msgid "Apply Filters"
+msgstr "Aplicar filtros"
+
+msgid "Available shortcuts"
+msgstr "Atajos disponibles"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Changelist shortcuts"
+msgstr "Atajos del listado"
+
+msgid "Choose file to upload"
+msgstr "Elegir archivo para subir"
+
+msgid "Click to cancel"
+msgstr "Clic para cancelar"
+
+msgid "Click to download"
+msgstr "Clic para descargar"
+
+msgid "Command tool shortcuts"
+msgstr "Atajos del buscador de comandos"
+
+msgid "Create new record"
+msgstr "Crear nuevo registro"
+
+msgid "Dark"
+msgstr "Oscuro"
+
+msgid "Date"
+msgstr "Fecha"
+
+msgid "False"
+msgstr "No"
+
+msgid "Filters"
+msgstr "Filtros"
+
+msgid "General"
+msgstr "General"
+
+msgid "Global shortcuts"
+msgstr "Atajos generales"
+
+msgid "Go back"
+msgstr "Volver"
+
+msgid "Image preview"
+msgstr "Vista previa de imagen"
+
+msgid "Invalid filter has been entered."
+msgstr "Se ingresó un filtro inválido."
+
+msgid "Light"
+msgstr "Claro"
+
+msgid "Navigate"
+msgstr "Navegar"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "No data"
+msgstr "Sin datos"
+
+msgid "No results found"
+msgstr "No se encontraron resultados"
+
+msgid "Nothing matched your search"
+msgstr "Nada coincide con tu búsqueda"
+
+msgid "Open command tool"
+msgstr "Abrir buscador de comandos"
+
+msgid "Open selection"
+msgstr "Abrir selección"
+
+msgid "Open selection in new tab"
+msgstr "Abrir selección en una pestaña nueva"
+
+msgid "Open shortcuts list"
+msgstr "Ver lista de atajos"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Recent searches"
+msgstr "Búsquedas recientes"
+
+msgid "Record picture"
+msgstr "Imagen del registro"
+
+msgid "Reset filters"
+msgstr "Limpiar filtros"
+
+msgid "Return to site"
+msgstr "Volver al sitio"
+
+msgid "Run"
+msgstr "Ejecutar"
+
+msgid "Run the selected action"
+msgstr "Ejecutar la acción seleccionada"
+
+msgid "Search apps and models..."
+msgstr "Buscar módulos y modelos..."
+
+msgid "Select"
+msgstr "Seleccionar"
+
+msgid "Select action to run"
+msgstr "Elegí una acción para ejecutar"
+
+msgid "Select currency"
+msgstr "Seleccionar moneda"
+
+msgid "Select record"
+msgstr "Seleccionar registro"
+
+msgid "Select value"
+msgstr "Seleccionar valor"
+
+msgid "Submit"
+msgstr "Enviar"
+
+msgid "System"
+msgstr "Sistema"
+
+msgid "This item will be deleted."
+msgstr "Este elemento será eliminado."
+
+msgid "This page yielded into no results."
+msgstr "Esta página no tiene resultados."
+
+msgid "Toggle dark/light mode"
+msgstr "Cambiar modo claro/oscuro"
+
+msgid "Toggle filter"
+msgstr "Mostrar/ocultar filtro"
+
+msgid "Toggle password visibility"
+msgstr "Mostrar/ocultar contraseña"
+
+msgid "Toggle sidebar"
+msgstr "Mostrar/ocultar menú lateral"
+
+msgid "True"
+msgstr "Sí"
+
+msgid "Type to search"
+msgstr "Escribí para buscar"
+
+msgid "Welcome"
+msgstr "Bienvenido"
+
+msgid "Welcome back to"
+msgstr "Bienvenido a"
+
+msgid "You can not create nested object without parent"
+msgstr "No se puede crear un registro anidado sin su registro principal"
+
+msgid "You have been successfully logged out from the administration"
+msgstr "Cerraste sesión correctamente"

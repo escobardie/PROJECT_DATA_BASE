@@ -1,10 +1,11 @@
 from django.contrib import admin
 
 from .models import TipoDispositivo, Marca, ModeloDispositivo, Dispositivo
+from unfold.admin import ModelAdmin
 
 
 @admin.register(TipoDispositivo)
-class TipoDispositivoAdmin(admin.ModelAdmin):
+class TipoDispositivoAdmin(ModelAdmin):
     list_display = (
         "codigo",
         "nombre",
@@ -26,7 +27,7 @@ class TipoDispositivoAdmin(admin.ModelAdmin):
     )
 
 @admin.register(Marca)
-class MarcaAdmin(admin.ModelAdmin):
+class MarcaAdmin(ModelAdmin):
     list_display = (
         "codigo",
         "nombre",
@@ -49,7 +50,7 @@ class MarcaAdmin(admin.ModelAdmin):
     )
 
 @admin.register(ModeloDispositivo)
-class ModeloDispositivoAdmin(admin.ModelAdmin):
+class ModeloDispositivoAdmin(ModelAdmin):
 
     list_display = (
         "codigo",
@@ -82,7 +83,7 @@ class ModeloDispositivoAdmin(admin.ModelAdmin):
     )
 
 @admin.register(Dispositivo)
-class DispositivoAdmin(admin.ModelAdmin):
+class DispositivoAdmin(ModelAdmin):
 
     list_display = (
         "codigo",

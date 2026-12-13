@@ -54,6 +54,8 @@ cover/
 # Translations
 *.mo
 *.pot
+# Las traducciones compiladas del proyecto sí se versionan
+!registro_clientes_star/locale/**/*.mo
 
 # Django stuff:
 *.log

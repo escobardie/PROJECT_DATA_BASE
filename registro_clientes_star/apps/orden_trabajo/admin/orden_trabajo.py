@@ -82,6 +82,7 @@ from .orden_trabajo_seguimiento import (
 from .orden_trabajo_tecnico import (
     OrdenTrabajoTecnicoInline,
 )
+from unfold.admin import ModelAdmin
 
 
 # ======================================================
@@ -415,7 +416,7 @@ class RetirarArchivoOTForm(forms.Form):
 
 
 @admin.register(OrdenTrabajo)
-class OrdenTrabajoAdmin(admin.ModelAdmin):
+class OrdenTrabajoAdmin(ModelAdmin):
     """
     Administración de órdenes de trabajo.
 

@@ -2,10 +2,11 @@ from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
 from apps.presupuesto.models import PresupuestoItem
+from unfold.admin import ModelAdmin
 
 
 @admin.register(PresupuestoItem)
-class PresupuestoItemAdmin(admin.ModelAdmin):
+class PresupuestoItemAdmin(ModelAdmin):
     """
     Administración de los conceptos comerciales de los presupuestos.
     """

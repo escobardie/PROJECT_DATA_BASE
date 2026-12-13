@@ -30,10 +30,11 @@ from apps.usuarios.services.roles import (
     es_superadmin,
     es_usuario_cliente,
 )
+from unfold.admin import ModelAdmin
 
 
 @admin.register(ProyectoDetalle)
-class ProyectoDetalleAdmin(admin.ModelAdmin):
+class ProyectoDetalleAdmin(ModelAdmin):
     """
     Administración de los detalles comerciales
     y técnicos de los proyectos.

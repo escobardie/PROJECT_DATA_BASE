@@ -4,10 +4,11 @@ from django.contrib import admin
 from django.contrib import admin
 
 from .models import Proyecto, DetalleProyecto
+from unfold.admin import ModelAdmin
 
 
 @admin.register(Proyecto)
-class ProyectoAdmin(admin.ModelAdmin):
+class ProyectoAdmin(ModelAdmin):
     list_display = (
         "codigo",
         "nombre",
@@ -45,7 +46,7 @@ class ProyectoAdmin(admin.ModelAdmin):
     )
 
 @admin.register(DetalleProyecto)
-class DetalleProyectoAdmin(admin.ModelAdmin):
+class DetalleProyectoAdmin(ModelAdmin):
 
     list_display = (
         "codigo",

@@ -5,9 +5,10 @@ from apps.catalogo.models import (
     CategoriaCatalogo,
     ItemCatalogo,
 )
+from unfold.admin import ModelAdmin, TabularInline
 
 
-class ItemCatalogoInline(admin.TabularInline):
+class ItemCatalogoInline(TabularInline):
     """
     Ítems pertenecientes a una categoría del catálogo.
     """
@@ -36,7 +37,7 @@ class ItemCatalogoInline(admin.TabularInline):
 
 
 @admin.register(CategoriaCatalogo)
-class CategoriaCatalogoAdmin(admin.ModelAdmin):
+class CategoriaCatalogoAdmin(ModelAdmin):
     """
     Administración de categorías del catálogo general.
     """

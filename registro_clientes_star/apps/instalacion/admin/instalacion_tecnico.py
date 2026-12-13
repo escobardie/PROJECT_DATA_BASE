@@ -2,9 +2,10 @@ from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
 from apps.instalacion.models import InstalacionTecnico
+from unfold.admin import ModelAdmin, TabularInline
 
 
-class InstalacionTecnicoInline(admin.TabularInline):
+class InstalacionTecnicoInline(TabularInline):
     """
     Técnicos asignados a una instalación.
     """
@@ -32,7 +33,7 @@ class InstalacionTecnicoInline(admin.TabularInline):
 
 
 @admin.register(InstalacionTecnico)
-class InstalacionTecnicoAdmin(admin.ModelAdmin):
+class InstalacionTecnicoAdmin(ModelAdmin):
     """
     Administración de técnicos asignados a instalaciones.
     """

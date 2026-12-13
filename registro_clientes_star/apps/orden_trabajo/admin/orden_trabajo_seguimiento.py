@@ -8,6 +8,7 @@ from apps.orden_trabajo.models import (
 from apps.usuarios.permissions import (
     puede_ver_seguimiento_ot,
 )
+from unfold.admin import ModelAdmin, TabularInline
 
 
 # ======================================================
@@ -15,7 +16,7 @@ from apps.usuarios.permissions import (
 # ======================================================
 
 
-class OrdenTrabajoSeguimientoInline(admin.TabularInline):
+class OrdenTrabajoSeguimientoInline(TabularInline):
     """
     Historial de seguimientos de una Orden de Trabajo.
 
@@ -130,7 +131,7 @@ class OrdenTrabajoSeguimientoInline(admin.TabularInline):
 
 
 @admin.register(OrdenTrabajoSeguimiento)
-class OrdenTrabajoSeguimientoAdmin(admin.ModelAdmin):
+class OrdenTrabajoSeguimientoAdmin(ModelAdmin):
     """
     Consulta administrativa de seguimientos.
 

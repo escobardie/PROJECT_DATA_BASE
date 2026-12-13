@@ -7,6 +7,7 @@ from .models import (
     PresupuestoTelecom,
     DetallePresupuestoTelecom,
 )
+from unfold.admin import ModelAdmin, TabularInline
 
 
 # ======================================================
@@ -14,7 +15,7 @@ from .models import (
 # ======================================================
 
 @admin.register(ZonaTelecom)
-class ZonaTelecomAdmin(admin.ModelAdmin):
+class ZonaTelecomAdmin(ModelAdmin):
 
     list_display = (
         "codigo",
@@ -51,7 +52,7 @@ class ZonaTelecomAdmin(admin.ModelAdmin):
 # ======================================================
 
 @admin.register(ConceptoTelecom)
-class ConceptoTelecomAdmin(admin.ModelAdmin):
+class ConceptoTelecomAdmin(ModelAdmin):
 
     list_display = (
         "codigo",
@@ -89,7 +90,7 @@ class ConceptoTelecomAdmin(admin.ModelAdmin):
 # ======================================================
 
 @admin.register(RecargoTelecom)
-class RecargoTelecomAdmin(admin.ModelAdmin):
+class RecargoTelecomAdmin(ModelAdmin):
 
     list_display = (
         "codigo",
@@ -119,7 +120,7 @@ class RecargoTelecomAdmin(admin.ModelAdmin):
 # INLINE DETALLE
 # ======================================================
 
-class DetallePresupuestoTelecomInline(admin.TabularInline):
+class DetallePresupuestoTelecomInline(TabularInline):
     model = DetallePresupuestoTelecom
 
     extra = 1
@@ -147,7 +148,7 @@ class DetallePresupuestoTelecomInline(admin.TabularInline):
 # ======================================================
 
 # @admin.register(PresupuestoTelecom)
-# class PresupuestoTelecomAdmin(admin.ModelAdmin):
+# class PresupuestoTelecomAdmin(ModelAdmin):
 
 #     list_display = (
 #         "codigo",
@@ -203,7 +204,7 @@ class DetallePresupuestoTelecomInline(admin.TabularInline):
 #         return obj.total_mano_obra_ajustado
 
 @admin.register(PresupuestoTelecom)
-class PresupuestoTelecomAdmin(admin.ModelAdmin):
+class PresupuestoTelecomAdmin(ModelAdmin):
 
     # ======================================================
     # LISTADO
@@ -419,7 +420,7 @@ class PresupuestoTelecomAdmin(admin.ModelAdmin):
 # ======================================================
 
 @admin.register(DetallePresupuestoTelecom)
-class DetallePresupuestoTelecomAdmin(admin.ModelAdmin):
+class DetallePresupuestoTelecomAdmin(ModelAdmin):
 
     list_display = (
         "presupuesto",

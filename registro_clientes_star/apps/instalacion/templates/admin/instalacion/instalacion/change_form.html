@@ -149,7 +149,7 @@
 
         {% if puede_programar_instalacion %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:instalacion_instalacion_programar' original.pk %}"
@@ -211,7 +211,7 @@
 
         {% if puede_iniciar_instalacion %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:instalacion_instalacion_iniciar' original.pk %}"
@@ -274,7 +274,7 @@
 
         {% if puede_finalizar_instalacion %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:instalacion_instalacion_finalizar' original.pk %}"
@@ -337,7 +337,7 @@
 
         {% if puede_cancelar_instalacion %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:instalacion_instalacion_cancelar' original.pk %}"
@@ -365,7 +365,7 @@
 
         {% if puede_registrar_conformidad %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:instalacion_instalacion_registrar_conformidad' original.pk %}"
@@ -460,7 +460,7 @@
 
         {% if puede_importar_dispositivos_proyecto %}
 
-            <li>
+            <li class="cs-action">
                 <form
                     method="post"
                     action="{% url 'admin:instalacion_instalacion_importar_dispositivos_proyecto' original.pk %}"

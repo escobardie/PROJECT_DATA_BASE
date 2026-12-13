@@ -38,10 +38,11 @@ from .instalacion_dispositivo import (
 from .instalacion_tecnico import (
     InstalacionTecnicoInline,
 )
+from unfold.admin import ModelAdmin
 
 
 @admin.register(Instalacion)
-class InstalacionAdmin(admin.ModelAdmin):
+class InstalacionAdmin(ModelAdmin):
     """
     Administración de instalaciones.
 

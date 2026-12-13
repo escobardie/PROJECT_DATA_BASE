@@ -7,6 +7,7 @@ from apps.proyecto.models import ProyectoArchivo
 from apps.usuarios.permissions import (
     puede_ver_archivo_proyecto,
 )
+from unfold.admin import ModelAdmin, TabularInline
 
 
 # ======================================================
@@ -14,7 +15,7 @@ from apps.usuarios.permissions import (
 # ======================================================
 
 
-class ProyectoArchivoInline(admin.TabularInline):
+class ProyectoArchivoInline(TabularInline):
     """
     Historial documental asociado a un Proyecto.
 
@@ -213,7 +214,7 @@ class ProyectoArchivoInline(admin.TabularInline):
 
 
 @admin.register(ProyectoArchivo)
-class ProyectoArchivoAdmin(admin.ModelAdmin):
+class ProyectoArchivoAdmin(ModelAdmin):
     """
     Administración de consulta del historial
     documental de Proyectos.
