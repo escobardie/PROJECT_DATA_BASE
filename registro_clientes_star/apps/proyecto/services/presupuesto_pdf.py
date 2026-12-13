@@ -6,24 +6,58 @@ Sólo muestra precios de venta: nunca costos ni márgenes.
 
 from decimal import Decimal
 
-from django.conf import settings
 from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.common.pdf import (
     Columna,
     DocumentoPresupuesto,
+    aplicar_opciones,
     formatear_cantidad,
     formatear_importe,
     generar_presupuesto_pdf,
 )
-from apps.common.presupuesto_cliente import datos_cliente
+from apps.common.presupuesto_cliente import nombre_cliente, sitio
+from apps.common.presupuesto_opciones import opciones_por_defecto
 from apps.proyecto.services.totales import calcular_importes_detalle
 
 CERO = Decimal("0")
 
+MONEDA_EN_TEXTO = {
+    "ARS": "pesos argentinos",
+    "USD": "dólares estadounidenses",
+}
 
-def armar_documento_proyecto(proyecto) -> DocumentoPresupuesto:
+
+def contexto_presupuesto(proyecto) -> dict:
+    """
+    Textos sugeridos para "Preparar presupuesto".
+    """
+
+    sucursal = proyecto.sucursal
+
+    return {
+        "fecha": (
+            timezone.localdate(proyecto.fecha_envio_cliente)
+            if proyecto.fecha_envio_cliente
+            else timezone.localdate()
+        ),
+        "titulo": proyecto.nombre,
+        "sitio": "\n".join([
+            f"**Cliente:** {nombre_cliente(sucursal.cuenta_cliente)}",
+            f"**Sucursal:** {sucursal.nombre}",
+            f"**Ubicación:** {sitio('', sucursal)}",
+        ]),
+        "descripcion": proyecto.descripcion or "",
+        "observaciones": proyecto.observaciones or "",
+        "moneda": MONEDA_EN_TEXTO.get(
+            proyecto.moneda,
+            proyecto.get_moneda_display() if proyecto.moneda else "",
+        ),
+    }
+
+
+def armar_documento_proyecto(proyecto, opciones=None) -> DocumentoPresupuesto:
     detalles = list(
         proyecto.detalles
         .filter(is_active=True)
@@ -44,13 +78,13 @@ def armar_documento_proyecto(proyecto) -> DocumentoPresupuesto:
         Columna("Descripción", 5),
         Columna("Cant.", 0.9, numerica=True),
         Columna("Unidad", 1.1),
-        Columna("P. unitario", 1.5, numerica=True),
+        Columna("P. unitario", 1.5, numerica=True, es_precio=True),
     ]
     if hay_descuentos:
-        columnas.append(Columna("Descuento", 1.3, numerica=True))
+        columnas.append(Columna("Descuento", 1.3, numerica=True, es_precio=True))
     if hay_impuestos:
-        columnas.append(Columna("Impuestos", 1.3, numerica=True))
-    columnas.append(Columna("Importe", 1.6, numerica=True))
+        columnas.append(Columna("Impuestos", 1.3, numerica=True, es_precio=True))
+    columnas.append(Columna("Importe", 1.6, numerica=True, es_precio=True))
 
     filas = []
     subtotal = descuentos = impuestos = CERO
@@ -86,32 +120,26 @@ def armar_documento_proyecto(proyecto) -> DocumentoPresupuesto:
         (f"Total {moneda}".strip(), formatear_importe(subtotal - descuentos + impuestos))
     )
 
-    referencia = [
-        ("Proyecto", proyecto.nombre),
-        ("Responsable", proyecto.responsable.get_full_name() if proyecto.responsable_id else ""),
-        ("Moneda", proyecto.get_moneda_display() if proyecto.moneda else ""),
-    ]
-
-    return DocumentoPresupuesto(
-        titulo="Presupuesto",
+    documento = DocumentoPresupuesto(
         codigo=proyecto.codigo,
-        fecha=proyecto.fecha_envio_cliente or timezone.localdate(),
-        cliente=datos_cliente(proyecto.sucursal),
-        referencia=referencia,
+        fecha=timezone.localdate(),
         columnas=columnas,
         filas=filas,
         totales=totales,
-        observaciones=proyecto.descripcion or "",
-        validez_dias=getattr(settings, "PRESUPUESTO_VALIDEZ_DIAS", None),
         nombre_archivo=f"presupuesto-{slugify(proyecto.codigo)}.pdf",
     )
 
+    if opciones is None:
+        opciones = opciones_por_defecto(contexto_presupuesto(proyecto))
 
-def generar_pdf_proyecto(proyecto):
+    return aplicar_opciones(documento, opciones)
+
+
+def generar_pdf_proyecto(proyecto, opciones=None):
     """
     Devuelve (bytes del PDF, nombre de archivo sugerido).
     """
 
-    documento = armar_documento_proyecto(proyecto)
+    documento = armar_documento_proyecto(proyecto, opciones)
 
     return generar_presupuesto_pdf(documento), documento.nombre_archivo

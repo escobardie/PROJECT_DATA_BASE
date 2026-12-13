@@ -120,11 +120,9 @@
 
             <li class="cs-action">
                 <a
-                    href="{% url 'admin:proyecto_proyecto_presupuesto_pdf' original.pk %}"
+                    href="{% url 'admin:proyecto_proyecto_presupuesto_pdf_preparar' original.pk %}"
                     class="viewsitelink"
-                    target="_blank"
-                    rel="noopener"
-                    title="{% translate 'Abre el presupuesto en PDF (guardá antes los cambios de la planilla)' %}"
+                    title="{% translate 'Elegí qué mostrar y generá el PDF (guardá antes los cambios de la planilla)' %}"
                 >
                     {% translate "Presupuesto PDF" %}
                 </a>

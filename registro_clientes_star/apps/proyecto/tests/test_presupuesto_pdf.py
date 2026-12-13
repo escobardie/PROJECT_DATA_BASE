@@ -45,13 +45,57 @@ class DocumentoProyectoTests(TestCase):
         self.assertNotIn("Descuento", titulos)
         self.assertNotIn("Impuestos", titulos)
 
-    def test_datos_del_cliente(self):
-        """El bloque del cliente lleva la razón social y la sucursal."""
+    def test_encabezado_como_el_modelo(self):
+        """
+        Por defecto: título = nombre del proyecto; en "SITIO -
+        UBICACIÓN" van el cliente, la sucursal y su dirección.
+        """
         doc = armar_documento_proyecto(self.proyecto)
-        cliente = dict(doc.cliente)
+        sucursal = self.proyecto.sucursal
 
-        self.assertEqual(cliente["Razón social"], self.proyecto.sucursal.cuenta_cliente.razon_social)
-        self.assertEqual(cliente["Sucursal"], self.proyecto.sucursal.nombre)
+        self.assertEqual(doc.titulo, self.proyecto.nombre)
+        self.assertIn(sucursal.cuenta_cliente.razon_social, doc.sitio)
+        self.assertIn(sucursal.nombre, doc.sitio)
+        self.assertIn("Calle Falsa 123 – Resistencia, Chaco.", doc.sitio)
+
+    def test_aclaraciones_por_defecto_con_la_moneda(self):
+        """Salen las aclaraciones marcadas por defecto, con la moneda en texto."""
+        doc = armar_documento_proyecto(self.proyecto)
+        textos = dict(doc.aclaraciones)
+
+        self.assertIn("IVA", textos)
+        self.assertIn("pesos argentinos", textos["Moneda"])
+
+    def test_opciones_elegidas(self):
+        """Lo elegido al preparar el presupuesto llega al documento."""
+        from apps.common.presupuesto_opciones import opciones_por_defecto
+        from apps.proyecto.services.presupuesto_pdf import contexto_presupuesto
+
+        opciones = opciones_por_defecto(contexto_presupuesto(self.proyecto))
+        opciones.update(titulo="Otro título", mostrar_precios=False)
+        for a in opciones["aclaraciones"]:
+            a["incluir"] = a["titulo"] == "IVA"
+
+        doc = armar_documento_proyecto(self.proyecto, opciones)
+
+        self.assertEqual(doc.titulo, "Otro título")
+        self.assertFalse(doc.mostrar_precios)
+        self.assertEqual([t for t, _ in doc.aclaraciones], ["IVA"])
+
+    def test_bloque_de_empresa_editable(self):
+        """El bloque debajo de "PRESUPUESTO" sale de las opciones."""
+        from apps.common.presupuesto_opciones import opciones_por_defecto
+        from apps.proyecto.services.presupuesto_pdf import contexto_presupuesto
+
+        opciones = opciones_por_defecto(contexto_presupuesto(self.proyecto))
+        self.assertIn("Star Servicios Empresarios", opciones["empresa"])
+        self.assertIn("Cuit: 30-66971340-8", opciones["datos_fiscales"])
+
+        opciones.update(empresa="Otra empresa\nOtra dirección", datos_fiscales="Cuit: 1")
+        doc = armar_documento_proyecto(self.proyecto, opciones)
+
+        self.assertEqual(doc.empresa, "Otra empresa\nOtra dirección")
+        self.assertEqual(doc.datos_fiscales, "Cuit: 1")
 
 
 class VistaPresupuestoPdfTests(TestCase):
@@ -99,3 +143,120 @@ class VistaPresupuestoPdfTests(TestCase):
         self.assertEqual(
             self.client.get(self.url_pdf, HTTP_HOST="localhost").status_code, 403
         )
+
+
+class PrepararPresupuestoTests(TestCase):
+    """Antes de generar el PDF se elige qué mostrar y se guarda."""
+
+    @classmethod
+    def setUpTestData(cls):
+        t.crear_roles()
+        cls.admin = t.crear_usuario(superusuario=True)
+        cls.tecnico = t.crear_usuario(rol=t.ROL_TECNICOS)
+        cls.proyecto = t.crear_proyecto(moneda="ARS")
+        t.crear_detalle(proyecto=cls.proyecto)
+        ot = t.crear_orden_trabajo(proyecto=cls.proyecto)
+        OrdenTrabajoTecnico.objects.create(orden_trabajo=ot, tecnico=cls.tecnico)
+
+        cls.url = reverse(
+            "admin:proyecto_proyecto_presupuesto_pdf_preparar", args=[cls.proyecto.pk]
+        )
+
+    def _datos(self, **cambios):
+        """POST con los valores que muestra la pantalla, más ``cambios``."""
+        from apps.common.presupuesto_opciones import formularios, opciones_por_defecto
+        from apps.proyecto.services.presupuesto_pdf import contexto_presupuesto
+
+        form, formset = formularios(opciones_por_defecto(contexto_presupuesto(self.proyecto)))
+        datos = {}
+
+        for f in [form, *formset.forms]:
+            for campo in f:
+                valor = campo.value()
+                if isinstance(valor, bool):
+                    if valor:
+                        datos[campo.html_name] = "on"
+                elif valor is not None:
+                    datos[campo.html_name] = str(valor)
+
+        datos.update({
+            "aclaraciones-TOTAL_FORMS": str(formset.total_form_count()),
+            "aclaraciones-INITIAL_FORMS": "0",
+        })
+        datos.update(cambios)
+
+        return {k: v for k, v in datos.items() if v is not None}
+
+    def test_muestra_el_formulario(self):
+        """La pantalla trae los textos sugeridos y las aclaraciones."""
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.get(self.url, HTTP_HOST="localhost")
+
+        self.assertContains(respuesta, self.proyecto.nombre)
+        self.assertContains(respuesta, "Higiene y Seguridad")
+        self.assertContains(respuesta, "Vista previa")
+
+    def test_vista_previa_no_guarda(self):
+        """La vista previa devuelve el PDF sin guardar nada."""
+        from apps.common.models import ConfiguracionPresupuestoPDF
+
+        self.client.force_login(self.admin)
+
+        respuesta = self.client.post(
+            self.url, self._datos(accion="vista_previa"), HTTP_HOST="localhost"
+        )
+
+        self.assertEqual(respuesta["Content-Type"], "application/pdf")
+        self.assertFalse(ConfiguracionPresupuestoPDF.objects.exists())
+
+    def test_guardar_y_el_pdf_usa_lo_guardado(self):
+        """Lo guardado se usa cada vez que se genera el PDF."""
+        from apps.common.models import ConfiguracionPresupuestoPDF
+        from apps.common.presupuesto_opciones import cargar_opciones
+        from apps.proyecto.services.presupuesto_pdf import contexto_presupuesto
+
+        self.client.force_login(self.admin)
+
+        datos = self._datos(accion="guardar_y_ver", titulo="Título a mano", mostrar_precios=None)
+        datos.pop("aclaraciones-0-incluir", None)   # destilda IVA
+        datos.update({"aclaraciones-6-incluir": "on", "aclaraciones-6-titulo": "Garantía",
+                      "aclaraciones-6-texto": "Doce meses."})
+
+        respuesta = self.client.post(self.url, datos, HTTP_HOST="localhost")
+
+        self.assertRedirects(
+            respuesta,
+            reverse("admin:proyecto_proyecto_presupuesto_pdf", args=[self.proyecto.pk]),
+            fetch_redirect_response=False,
+        )
+        config = ConfiguracionPresupuestoPDF.objects.get()
+        self.assertEqual(config.actualizado_por, self.admin)
+
+        opciones = cargar_opciones(self.proyecto, contexto_presupuesto(self.proyecto))
+        incluidas = [a["titulo"] for a in opciones["aclaraciones"] if a["incluir"]]
+        self.assertEqual(opciones["titulo"], "Título a mano")
+        self.assertFalse(opciones["mostrar_precios"])
+        self.assertNotIn("IVA", incluidas)
+        self.assertIn("Garantía", incluidas)
+
+        pdf = self.client.get(respuesta["Location"], HTTP_HOST="localhost")
+        self.assertTrue(pdf.content.startswith(b"%PDF"))
+
+    def test_aclaracion_tildada_sin_texto_es_error(self):
+        """No se puede incluir una aclaración vacía."""
+        self.client.force_login(self.admin)
+
+        datos = self._datos(accion="guardar")
+        datos["aclaraciones-6-incluir"] = "on"
+
+        respuesta = self.client.post(self.url, datos, HTTP_HOST="localhost")
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTrue(respuesta.context["formset"].errors[6])
+
+    def test_tecnico_no_puede_prepararlo(self):
+        """Sin permiso de importes, la pantalla da 403."""
+        self.client.force_login(self.tecnico)
+
+        self.assertEqual(self.client.get(self.url, HTTP_HOST="localhost").status_code, 403)

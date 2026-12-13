@@ -1,0 +1,174 @@
+{% extends "admin/base_site.html" %}
+{% load i18n admin_urls %}
+
+{# ====================================================== #}
+{# PREPARAR PRESUPUESTO: qué se muestra en el PDF         #}
+{# ====================================================== #}
+
+{% block extrahead %}
+    {{ block.super }}
+    <style>
+        .pp { max-width: 1100px; display: grid; gap: 20px; }
+        .pp-card {
+            border: 1px solid var(--color-base-200, #e5e7eb);
+            border-radius: 8px;
+            background: var(--color-base-50, #fff);
+            padding: 18px 20px;
+        }
+        html.dark .pp-card { background: var(--color-base-900, #111827); border-color: var(--color-base-700, #374151); }
+        .pp-card h2 { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
+        .pp-card .pp-ayuda { margin: 0 0 14px; font-size: 13px; opacity: .7; }
+        .pp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; }
+        .pp-grid .pp-ancho { grid-column: 1 / -1; }
+        .pp label.pp-label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+        .pp input[type=text], .pp input[type=date], .pp textarea {
+            width: 100%; box-sizing: border-box; padding: 7px 10px; font-size: 14px;
+            border: 1px solid var(--color-base-300, #d1d5db); border-radius: 6px;
+            background: transparent; color: inherit; font-family: inherit;
+        }
+        .pp textarea { resize: vertical; }
+        .pp .pp-help { font-size: 12px; opacity: .65; margin-top: 3px; }
+        .pp .errorlist { color: #dc2626; font-size: 12px; margin: 4px 0 0; padding: 0; list-style: none; }
+        .pp-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 18px; }
+        .pp-check { display: flex; gap: 8px; align-items: center; font-size: 14px; cursor: pointer; }
+        .pp-check input { width: 16px; height: 16px; }
+        .pp-acl { display: grid; grid-template-columns: 28px 220px 1fr; gap: 8px 12px; align-items: start;
+                  padding: 10px 0; border-top: 1px solid var(--color-base-200, #e5e7eb); }
+        html.dark .pp-acl { border-color: var(--color-base-700, #374151); }
+        .pp-acl:first-of-type { border-top: 0; }
+        .pp-acl input[type=checkbox] { width: 16px; height: 16px; margin-top: 9px; }
+        .pp-acl.pp-apagada .pp-acl-campos { opacity: .45; }
+        .pp-acl-nueva { font-size: 12px; opacity: .6; grid-column: 2 / -1; margin-top: -4px; }
+        .pp-acciones { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .pp-btn {
+            display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px;
+            font-size: 14px; font-weight: 600; cursor: pointer; border: 1px solid transparent; text-decoration: none;
+        }
+        .pp-btn-primario { background: var(--color-primary-600, #2563eb); color: #fff; }
+        .pp-btn-secundario { background: transparent; color: inherit; border-color: var(--color-base-300, #d1d5db); }
+        .pp-btn-texto { background: none; border: 0; color: inherit; opacity: .7; padding: 8px 6px; }
+        .pp-aviso { font-size: 13px; opacity: .75; }
+        @media (max-width: 800px) {
+            .pp-grid { grid-template-columns: 1fr; }
+            .pp-acl { grid-template-columns: 28px 1fr; }
+            .pp-acl .pp-acl-texto { grid-column: 2; }
+        }
+    </style>
+{% endblock %}
+
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+        &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+        &rsaquo; <a href="{{ url_ficha }}">{{ original }}</a>
+        &rsaquo; Preparar presupuesto
+    </div>
+{% endblock %}
+
+{% block content %}
+<form method="post" class="pp" id="form-presupuesto">
+    {% csrf_token %}
+
+    {% if form.non_field_errors or formset.non_form_errors %}
+        <div class="pp-card"><ul class="errorlist">{{ form.non_field_errors }}{{ formset.non_form_errors }}</ul></div>
+    {% endif %}
+
+    {# ---------- Encabezado ---------- #}
+    <section class="pp-card">
+        <h2>Encabezado</h2>
+        <p class="pp-ayuda">Lo que se imprime debajo de “PRESUPUESTO”. Podés corregir cualquier texto.</p>
+        <div class="pp-grid">
+            {% for campo in form %}{% if campo.name == "empresa" or campo.name == "datos_fiscales" %}
+                <div>
+                    <label class="pp-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                    {{ campo }}
+                    {% if campo.help_text %}<div class="pp-help">{{ campo.help_text }}</div>{% endif %}
+                    {{ campo.errors }}
+                </div>
+            {% endif %}{% endfor %}
+            {% for campo in form %}{% if campo.name == "fecha" or campo.name == "titulo" %}
+                <div>
+                    <label class="pp-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                    {{ campo }}{{ campo.errors }}
+                </div>
+            {% endif %}{% endfor %}
+            {% for campo in form %}{% if campo.name == "sitio" or campo.name == "descripcion" %}
+                <div class="pp-ancho">
+                    <label class="pp-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                    {{ campo }}
+                    {% if campo.help_text %}<div class="pp-help">{{ campo.help_text }}</div>{% endif %}
+                    {{ campo.errors }}
+                </div>
+            {% endif %}{% endfor %}
+        </div>
+    </section>
+
+    {# ---------- Secciones ---------- #}
+    <section class="pp-card">
+        <h2>Qué mostrar</h2>
+        <p class="pp-ayuda">Destildá lo que no querés que aparezca en el PDF.</p>
+        <div class="pp-checks">
+            {% for campo in form.campos_secciones %}
+                <label class="pp-check">{{ campo }} {{ campo.label }}</label>
+            {% endfor %}
+        </div>
+        <div class="pp-grid" style="margin-top:16px">
+            <div class="pp-ancho">
+                <label class="pp-label" for="{{ form.observaciones.id_for_label }}">{{ form.observaciones.label }}</label>
+                {{ form.observaciones }}{{ form.observaciones.errors }}
+            </div>
+        </div>
+    </section>
+
+    {# ---------- Aclaraciones comerciales ---------- #}
+    <section class="pp-card">
+        <h2>Aclaraciones comerciales</h2>
+        <p class="pp-ayuda">
+            Tildá las que van en este presupuesto y ajustá el texto si hace falta.
+            Lo que escribas <strong>**entre dobles asteriscos**</strong> sale en negrita.
+            Los dos renglones vacíos del final sirven para agregar aclaraciones propias.
+        </p>
+        {{ formset.management_form }}
+        {% for f in formset %}
+            <div class="pp-acl{% if not f.incluir.value %} pp-apagada{% endif %}">
+                {{ f.incluir }}
+                <div class="pp-acl-campos">{{ f.titulo }}</div>
+                <div class="pp-acl-campos pp-acl-texto">{{ f.texto }}{{ f.non_field_errors }}</div>
+                {% if not f.initial %}<div class="pp-acl-nueva">Aclaración nueva (opcional)</div>{% endif %}
+            </div>
+        {% endfor %}
+        <p class="pp-help" style="margin-top:10px">
+            El catálogo de aclaraciones se administra en
+            <a href="{% url 'admin:common_aclaracionpresupuesto_changelist' %}">Aclaraciones comerciales</a>.
+        </p>
+    </section>
+
+    {# ---------- Acciones ---------- #}
+    <section class="pp-card pp-acciones">
+        <button type="submit" name="accion" value="vista_previa" class="pp-btn pp-btn-secundario"
+                formtarget="_blank">Vista previa</button>
+        {% if puede_guardar %}
+            <button type="submit" name="accion" value="guardar_y_ver" class="pp-btn pp-btn-primario"
+                    formtarget="_blank">Guardar y ver PDF</button>
+            <button type="submit" name="accion" value="guardar" class="pp-btn pp-btn-secundario">Guardar</button>
+            {% if tiene_configuracion %}
+                <button type="submit" name="accion" value="restablecer" class="pp-btn pp-btn-texto"
+                        onclick="return confirm('¿Volver a los textos y opciones sugeridos? Se pierden los cambios guardados.');">
+                    Restablecer sugeridos</button>
+            {% endif %}
+        {% else %}
+            <span class="pp-aviso">Podés ver la vista previa, pero no tenés permiso para guardar cambios.</span>
+        {% endif %}
+        <a href="{{ url_ficha }}" class="pp-btn pp-btn-texto">Volver a la ficha</a>
+    </section>
+</form>
+
+<script>
+    // Atenúa las aclaraciones destildadas.
+    document.querySelectorAll('.pp-acl input[type=checkbox]').forEach(function (c) {
+        c.addEventListener('change', function () {
+            c.closest('.pp-acl').classList.toggle('pp-apagada', !c.checked);
+        });
+    });
+</script>
+{% endblock %}

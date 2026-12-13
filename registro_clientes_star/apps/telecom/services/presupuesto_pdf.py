@@ -8,7 +8,6 @@ eso el documento cierra con dos totales, uno por moneda.
 
 from decimal import Decimal
 
-from django.conf import settings
 from django.utils import timezone
 from django.utils.text import slugify
 
@@ -16,11 +15,13 @@ from apps.common.choices import TipoConceptoTelecomChoices
 from apps.common.pdf import (
     Columna,
     DocumentoPresupuesto,
+    aplicar_opciones,
     formatear_cantidad,
     formatear_importe,
     generar_presupuesto_pdf,
 )
-from apps.common.presupuesto_cliente import datos_cliente
+from apps.common.presupuesto_cliente import nombre_cliente, sitio
+from apps.common.presupuesto_opciones import opciones_por_defecto
 
 CERO = Decimal("0")
 UNO = Decimal("1")
@@ -30,19 +31,43 @@ def _factor(valor):
     return formatear_importe(valor or UNO)
 
 
-def armar_documento_telecom(presupuesto) -> DocumentoPresupuesto:
+def contexto_presupuesto(presupuesto) -> dict:
+    """
+    Textos sugeridos para "Preparar presupuesto".
+    """
+
+    sucursal = presupuesto.sucursal
+    lineas = [
+        f"**Cliente:** {nombre_cliente(sucursal.cuenta_cliente)}",
+        f"**Sucursal:** {sucursal.nombre}",
+        f"**Sitio:** {sitio(presupuesto.sitio_obra, sucursal)}",
+    ]
+    if presupuesto.codigo_wo:
+        lineas.append(f"**Código WO:** {presupuesto.codigo_wo}")
+
+    return {
+        "fecha": presupuesto.fecha_solicitud or timezone.localdate(),
+        "titulo": presupuesto.get_tipo_trabajo_display(),
+        "sitio": "\n".join(lineas),
+        "descripcion": "",
+        "observaciones": presupuesto.observaciones or "",
+        "moneda": "pesos argentinos (mano de obra) y dólares estadounidenses (materiales)",
+    }
+
+
+def armar_documento_telecom(presupuesto, opciones=None) -> DocumentoPresupuesto:
     detalles = list(
         presupuesto.detalles.select_related("concepto").order_by("tipo", "pk")
     )
 
     columnas = [
         Columna("#", 0.5, numerica=True),
-        Columna("Concepto", 5),
-        Columna("Tipo", 1.6),
-        Columna("Cant.", 0.9, numerica=True),
+        Columna("Concepto", 4.5),
+        Columna("Tipo", 2.1),
+        Columna("Cant.", 1.0, numerica=True),
         Columna("Mon.", 1.0),
-        Columna("P. unitario", 1.6, numerica=True),
-        Columna("Importe", 1.7, numerica=True),
+        Columna("P. unitario", 1.6, numerica=True, es_precio=True),
+        Columna("Importe", 1.7, numerica=True, es_precio=True),
     ]
 
     filas = []
@@ -84,25 +109,9 @@ def armar_documento_telecom(presupuesto) -> DocumentoPresupuesto:
         ("Total materiales USD", formatear_importe(materiales)),
     ]
 
-    referencia = [
-        ("Código WO", presupuesto.codigo_wo),
-        ("Sitio de obra", presupuesto.sitio_obra),
-        ("Tipo de trabajo", presupuesto.get_tipo_trabajo_display()),
-        ("Zona", str(presupuesto.zona) if presupuesto.zona_id else ""),
-        ("Recargo", presupuesto.recargo.get_tipo_display() if presupuesto.recargo_id else ""),
-        (
-            "Distancia",
-            f"{formatear_cantidad(presupuesto.distancia_km)} km"
-            if presupuesto.distancia_km else "",
-        ),
-    ]
-
-    return DocumentoPresupuesto(
-        titulo="Presupuesto",
+    documento = DocumentoPresupuesto(
         codigo=presupuesto.codigo,
-        fecha=presupuesto.fecha_solicitud or timezone.localdate(),
-        cliente=datos_cliente(presupuesto.sucursal),
-        referencia=referencia,
+        fecha=timezone.localdate(),
         columnas=columnas,
         filas=filas,
         totales=totales,
@@ -111,17 +120,20 @@ def armar_documento_telecom(presupuesto) -> DocumentoPresupuesto:
             "La mano de obra se cotiza en pesos argentinos y los "
             "materiales en dólares estadounidenses.",
         ],
-        observaciones=presupuesto.observaciones or "",
-        validez_dias=getattr(settings, "PRESUPUESTO_VALIDEZ_DIAS", None),
         nombre_archivo=f"presupuesto-{slugify(presupuesto.codigo)}.pdf",
     )
 
+    if opciones is None:
+        opciones = opciones_por_defecto(contexto_presupuesto(presupuesto))
 
-def generar_pdf_telecom(presupuesto):
+    return aplicar_opciones(documento, opciones)
+
+
+def generar_pdf_telecom(presupuesto, opciones=None):
     """
     Devuelve (bytes del PDF, nombre de archivo sugerido).
     """
 
-    documento = armar_documento_telecom(presupuesto)
+    documento = armar_documento_telecom(presupuesto, opciones)
 
     return generar_presupuesto_pdf(documento), documento.nombre_archivo

@@ -430,6 +430,12 @@ USUARIOS_LECTURA = (
 
 CONFIGURACION_ROLES: dict[str, tuple[PermisoModelo, ...]] = {
     ROL_GERENCIA: (
+        # Catálogo de aclaraciones de los presupuestos en PDF.
+        permiso(
+            "common",
+            "aclaracionpresupuesto",
+            GESTION_COMPLETA,
+        ),
         *CUENTAS_GESTION,
         *PROYECTOS_GESTION,
         *ORDENES_GESTION,

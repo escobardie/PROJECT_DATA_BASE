@@ -30,6 +30,14 @@ class FormatoTests(SimpleTestCase):
         """None se imprime como 0,00."""
         self.assertEqual(formatear_importe(None), "0,00")
 
+    def test_fecha_como_el_modelo(self):
+        """Las fechas se escriben como en el modelo: 16/11/2026."""
+        from datetime import date
+
+        from apps.common.pdf import formatear_fecha
+
+        self.assertEqual(formatear_fecha(date(2026, 11, 16)), "16/11/2026")
+
     def test_cantidad_sin_ceros_de_mas(self):
         """Las cantidades no muestran decimales innecesarios."""
         self.assertEqual(formatear_cantidad(Decimal("2.000")), "2")
@@ -45,7 +53,9 @@ class GenerarPdfTests(SimpleTestCase):
             titulo="Presupuesto",
             codigo="PRY-000001",
             fecha=None,
-            cliente=[("Cliente", "ACME <S.A.> & Cía")],
+            sitio="**Cliente:** ACME <S.A.> & Cía\nRuta 16 km 17 – Resistencia, Chaco.",
+            descripcion="Provisión **e instalación** <de> cámaras",
+            aclaraciones=[("IVA", "21%."), ("Moneda", "En **pesos <argentinos>**.")],
             columnas=[Columna("Descripción", 4), Columna("Importe", 1, numerica=True)],
             filas=[["Cámara <b>domo</b> & soporte", "100,00"]],
             totales=[("Total ARS", "100,00")],
@@ -68,8 +78,78 @@ class GenerarPdfTests(SimpleTestCase):
 
         self.assertGreater(contenido.count(b"/Type /Page\n"), 1)
 
+    def test_lleva_el_membrete_y_el_pie_institucional(self):
+        """Cada página lleva la imagen del membrete y el pie de la empresa."""
+        from apps.common.pdf import MEMBRETE
+
+        self.assertTrue(MEMBRETE.is_file())
+
+        contenido = generar_presupuesto_pdf(self._documento())
+
+        self.assertIn(b"/Subtype /Image", contenido)
+
     def test_sin_filas(self):
         """Un presupuesto sin ítems también se genera."""
         contenido = generar_presupuesto_pdf(self._documento(filas=[]))
 
         self.assertTrue(contenido.startswith(b"%PDF"))
+
+    def test_sin_precios_ni_items(self):
+        """Las secciones opcionales se pueden apagar."""
+        contenido = generar_presupuesto_pdf(self._documento(
+            mostrar_precios=False, mostrar_items=False,
+            mostrar_totales=False, aclaraciones=[],
+        ))
+
+        self.assertTrue(contenido.startswith(b"%PDF"))
+
+
+class AclaracionesTextoTests(SimpleTestCase):
+    """El texto de las aclaraciones se escapa y admite **negrita**."""
+
+    def test_negrita_y_escape(self):
+        from apps.common.pdf import _texto
+
+        self.assertEqual(
+            _texto("Plazo **10 días** <hábiles> & más", negritas=True),
+            "Plazo <b>10 días</b> &lt;hábiles&gt; &amp; más",
+        )
+
+    def test_sin_negritas_deja_los_asteriscos(self):
+        from apps.common.pdf import _texto
+
+        self.assertEqual(_texto("**x**"), "**x**")
+
+
+class ColumnasDePrecioTests(SimpleTestCase):
+    """Sin precios se ocultan sólo las columnas marcadas como precio."""
+
+    def test_oculta_columnas_de_precio(self):
+        from apps.common.pdf import _columnas_visibles
+
+        doc = DocumentoPresupuesto(
+            codigo="X", fecha=None, filas=[], totales=[],
+            columnas=[Columna("Desc", 4), Columna("Cant.", 1), Columna("Importe", 1, es_precio=True)],
+            mostrar_precios=False,
+        )
+
+        self.assertEqual(_columnas_visibles(doc), [0, 1])
+
+
+class FuenteTests(SimpleTestCase):
+    """El PDF usa Calibri (o su reemplazo) con un mínimo de 10 pt."""
+
+    def test_tamanio_minimo(self):
+        from apps.common.pdf import TAMANIO_MINIMO, _estilos
+
+        self.assertTrue(all(e.fontSize >= TAMANIO_MINIMO for e in _estilos().values()))
+
+    def test_familia_registrada(self):
+        from reportlab.pdfbase import pdfmetrics
+
+        from apps.common.pdf import fuentes
+
+        normal, negrita = fuentes()
+
+        self.assertIn(normal, ("Calibri", "Carlito", "Helvetica"))
+        pdfmetrics.getFont(negrita)   # no lanza: está registrada

@@ -212,7 +212,7 @@ else:
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-LOGIN_REDIRECT_URL = '/'
+LOGIN_REDIRECT_URL = '/admin/'
 
 
 
@@ -253,30 +253,30 @@ FIELD_ENCRYPTION_KEY = config('FIELD_ENCRYPTION_KEY', default='')
 # ======================================================
 # DATOS DE LA EMPRESA (presupuestos en PDF)
 # ======================================================
-# Se imprimen en el encabezado de los presupuestos. El logo es
-# opcional: un PNG o JPG en la ruta indicada (por defecto
-# media/empresa/logo.png).
+# Se imprimen en el encabezado y el pie del modelo institucional
+# 0000_PRESUPUESTO. El membrete (logos e ISO) y el logo del pie
+# son imágenes en apps/common/static/common/img/.
+# Las aclaraciones comerciales se administran en el admin.
 
 EMPRESA = {
-    'nombre': config('EMPRESA_NOMBRE', default='Star'),
-    'cuit': config('EMPRESA_CUIT', default=''),
-    'direccion': config('EMPRESA_DIRECCION', default=''),
-    'telefono': config('EMPRESA_TELEFONO', default=''),
-    'email': config('EMPRESA_EMAIL', default=''),
-    'web': config('EMPRESA_WEB', default=''),
-    'logo': config('EMPRESA_LOGO', default=str(MEDIA_ROOT / 'empresa' / 'logo.png')),
-    'condiciones_presupuesto': config(
-        'EMPRESA_CONDICIONES_PRESUPUESTO',
-        default=(
-            'Precios expresados en la moneda indicada. '
-            'Forma de pago y plazos de entrega a convenir. '
-            'El presupuesto queda sujeto a confirmación de disponibilidad.'
-        ),
+    'nombre_comercial': config('EMPRESA_NOMBRE_COMERCIAL', default='Star Servicios Empresarios'),
+    'razon_social': config('EMPRESA_RAZON_SOCIAL', default='STAR Servicios Empresarios S.A.'),
+    'direccion_corta': config(
+        'EMPRESA_DIRECCION_CORTA', default='Av. Sarmiento 1301 – Resistencia – Chaco',
     ),
+    'direccion': config(
+        'EMPRESA_DIRECCION', default='Casa Central – Av. Sarmiento 1301 – Resistencia Chaco',
+    ),
+    'telefono': config('EMPRESA_TELEFONO', default='Tel. 0810 555 7827'),
+    'web': config('EMPRESA_WEB', default='www.starsa.com.ar'),
+    'cuit': config('EMPRESA_CUIT', default='30-66971340-8'),
+    'convenio_multilateral': config('EMPRESA_CONVENIO_MULTILATERAL', default='30-66971340-8'),
+    'inicio_actividad': config('EMPRESA_INICIO_ACTIVIDAD', default='01/11/95'),
 }
 
-# Días de validez que se informan en el presupuesto.
-PRESUPUESTO_VALIDEZ_DIAS = config('PRESUPUESTO_VALIDEZ_DIAS', default=15, cast=int)
+# Carpeta con calibri.ttf / calibrib.ttf para los PDF (opcional:
+# en Windows se toman del sistema; si no hay, se usa Carlito o Helvetica).
+PRESUPUESTO_FUENTES_DIR = config('PRESUPUESTO_FUENTES_DIR', default='')
 
 
 # ======================================================
@@ -296,6 +296,9 @@ LOGGING = {
     },
     'root': {'handlers': ['consola'], 'level': 'WARNING'},
     'loggers': {
+        # Reemplaza el manejador propio de Django para no duplicar
+        # cada mensaje (el suyo y el de 'root').
+        'django': {'handlers': ['consola'], 'level': 'INFO', 'propagate': False},
         'django.security': {'handlers': ['consola'], 'level': 'WARNING', 'propagate': False},
     },
 }

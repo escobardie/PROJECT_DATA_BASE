@@ -9,7 +9,6 @@ from django.db.models import Count
 from django.http import (
     FileResponse,
     Http404,
-    HttpResponse,
     HttpResponseNotAllowed,
     HttpResponseRedirect,
 )
@@ -77,6 +76,7 @@ from .inlines import ProyectoDetalleInline
 from .proyecto_archivo import ProyectoArchivoInline
 from unfold.admin import ModelAdmin
 from apps.common.admin_layout import FichaAdminMixin
+from apps.common.presupuesto_admin import PresupuestoPDFAdminMixin
 
 # ======================================================
 # FORMULARIO - ADJUNTAR ARCHIVO
@@ -261,7 +261,7 @@ GOOGLE_DRIVE_OAUTH_CODE_VERIFIER_SESSION_KEY = (
 # ======================================================
 
 @admin.register(Proyecto)
-class ProyectoAdmin(FichaAdminMixin, ModelAdmin):
+class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
     """
     Administración de proyectos.
 
@@ -867,18 +867,6 @@ class ProyectoAdmin(FichaAdminMixin, ModelAdmin):
             ),
 
             # ==================================================
-            # PRESUPUESTO EN PDF
-            # ==================================================
-
-            path(
-                "<path:object_id>/presupuesto-pdf/",
-                self.admin_site.admin_view(
-                    self.presupuesto_pdf_view
-                ),
-                name="proyecto_proyecto_presupuesto_pdf",
-            ),
-
-            # ==================================================
             # ARCHIVOS
             # ==================================================
 
@@ -1120,29 +1108,24 @@ class ProyectoAdmin(FichaAdminMixin, ModelAdmin):
             level=messages.ERROR,
         )
 
-    def presupuesto_pdf_view(self, request, object_id):
-        """
-        Descarga el presupuesto del proyecto en PDF para
-        enviar al cliente (sólo precios de venta).
-        """
+    # ======================================================
+    # PRESUPUESTO EN PDF (ver common/presupuesto_admin.py)
+    # ======================================================
 
+    def presupuesto_pdf_contexto(self, obj):
+        from apps.proyecto.services.presupuesto_pdf import contexto_presupuesto
+
+        return contexto_presupuesto(obj)
+
+    def presupuesto_pdf_generar(self, obj, opciones):
         from apps.proyecto.services.presupuesto_pdf import generar_pdf_proyecto
 
-        proyecto = self._obtener_proyecto(request, object_id)
+        return generar_pdf_proyecto(obj, opciones)
 
-        if proyecto is None:
-            raise Http404
+    def puede_ver_presupuesto_pdf(self, request, obj):
+        # Lleva precios: sólo quien puede ver los importes del proyecto.
+        return puede_ver_costos_del_proyecto(request.user, obj)
 
-        if not puede_ver_costos_del_proyecto(request.user, proyecto):
-            raise PermissionDenied
-
-        contenido, nombre = generar_pdf_proyecto(proyecto)
-
-        respuesta = HttpResponse(contenido, content_type="application/pdf")
-        # inline: se abre en el navegador, desde donde se puede descargar.
-        respuesta["Content-Disposition"] = f'inline; filename="{nombre}"'
-
-        return respuesta
 
     def _obtener_proyecto(
         self,

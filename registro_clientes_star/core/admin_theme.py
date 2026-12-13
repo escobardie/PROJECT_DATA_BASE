@@ -41,6 +41,7 @@ MENU = (
         False,
         (
             ("telecom", "presupuestotelecom", _("Presupuestos telecom"), "request_quote"),
+            ("common", "aclaracionpresupuesto", _("Aclaraciones de presupuesto"), "fact_check"),
             ("servicio", "serviciocontratado", _("Servicios contratados"), "handshake"),
             ("facturacion", "factura", _("Facturas"), "receipt_long"),
             ("facturacion", "pago", _("Pagos"), "payments"),

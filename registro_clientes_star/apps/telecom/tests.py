@@ -429,6 +429,16 @@ class PresupuestoTelecomPdfTests(TestCase):
             "admin:telecom_presupuestotelecom_presupuesto_pdf", args=[cls.presupuesto.pk]
         )
 
+    def test_cliente_con_sucursal_sin_zona_ni_distancia(self):
+        """Debajo del encabezado van cliente, sucursal y sitio; no zona ni distancia."""
+        from apps.telecom.services.presupuesto_pdf import contexto_presupuesto
+
+        texto = contexto_presupuesto(self.presupuesto)["sitio"]
+
+        self.assertIn(f"**Sucursal:** {self.presupuesto.sucursal.nombre}", texto)
+        self.assertNotIn("Zona", texto)
+        self.assertNotIn("Distancia", texto)
+
     def test_totales_por_moneda_con_factores(self):
         """Mano de obra 2.000 × 1,5 × 1,2 = 3.600 ARS; materiales 100 USD."""
         from apps.telecom.services.presupuesto_pdf import armar_documento_telecom

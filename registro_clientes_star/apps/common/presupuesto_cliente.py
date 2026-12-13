@@ -1,26 +1,10 @@
 """
-Datos del cliente y de la sucursal tal como se imprimen
-en los presupuestos en PDF (Proyecto y Telecom).
+Cliente y sitio tal como se imprimen en los presupuestos en PDF
+(Proyecto y Telecom), con el formato del modelo STAR BASE:
+
+    Cliente: AIR LIQUIDE ARG SA.
+    Sitio: RN 16 - Nicolas Avellaneda - km 17 – Resistencia, Chaco.
 """
-
-
-def _direccion(obj):
-    partes = [
-        " ".join(p for p in (obj.direccion, obj.numero) if p),
-        f"Piso {obj.piso}" if getattr(obj, "piso", "") else "",
-        f"Dto. {obj.departamento}" if getattr(obj, "departamento", "") else "",
-    ]
-    calle = ", ".join(p for p in partes if p)
-    localidad = ", ".join(
-        p for p in (
-            obj.ciudad,
-            obj.get_provincia_display() if hasattr(obj, "get_provincia_display") else obj.provincia,
-        ) if p
-    )
-    if obj.codigo_postal:
-        localidad = f"({obj.codigo_postal}) {localidad}"
-
-    return " — ".join(p for p in (calle, localidad) if p)
 
 
 def nombre_cliente(cliente):
@@ -30,18 +14,36 @@ def nombre_cliente(cliente):
     return ", ".join(p for p in (cliente.apellido, cliente.nombre) if p)
 
 
-def datos_cliente(sucursal):
-    """
-    Lista de (etiqueta, valor) para el bloque "Cliente".
-    """
+def _provincia(obj):
+    if hasattr(obj, "get_provincia_display"):
+        return obj.get_provincia_display()
 
-    cliente = sucursal.cuenta_cliente
+    return obj.provincia or ""
 
-    return [
-        ("Razón social" if cliente.razon_social else "Cliente", nombre_cliente(cliente)),
-        ("CUIT" if cliente.cuit else "DNI", cliente.cuit or cliente.dni),
-        ("Sucursal", sucursal.nombre),
-        ("Dirección", _direccion(sucursal)),
-        ("Teléfono", sucursal.telefono or cliente.telefono or cliente.celular),
-        ("Email", sucursal.email or cliente.email),
+
+def localidad(obj):
+    """ "Resistencia, Chaco" """
+
+    return ", ".join(p for p in (obj.ciudad, _provincia(obj)) if p)
+
+
+def calle(obj):
+    partes = [
+        " ".join(p for p in (obj.direccion, obj.numero) if p),
+        f"Piso {obj.piso}" if getattr(obj, "piso", "") else "",
+        f"Dto. {obj.departamento}" if getattr(obj, "departamento", "") else "",
     ]
+
+    return ", ".join(p for p in partes if p)
+
+
+def sitio(lugar, sucursal):
+    """
+    "<lugar> – <ciudad>, <provincia>."; si no hay lugar propio se
+    usa la dirección de la sucursal.
+    """
+
+    lugar = lugar or calle(sucursal)
+    texto = " – ".join(p for p in (lugar, localidad(sucursal)) if p)
+
+    return f"{texto}." if texto and not texto.endswith(".") else texto

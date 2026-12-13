@@ -1,7 +1,4 @@
 from django.contrib import admin
-from django.core.exceptions import PermissionDenied
-from django.http import Http404, HttpResponse
-from django.urls import path
 
 from .models import (
     ZonaTelecom,
@@ -12,6 +9,7 @@ from .models import (
 )
 from unfold.admin import ModelAdmin, TabularInline
 from apps.common.admin_layout import FichaAdminMixin
+from apps.common.presupuesto_admin import PresupuestoPDFAdminMixin
 
 from apps.common.autocompletar import AutocompletarAdminMixin
 
@@ -173,7 +171,9 @@ class DetallePresupuestoTelecomInline(AutocompletarAdminMixin, TabularInline):
 # ======================================================
 
 @admin.register(PresupuestoTelecom)
-class PresupuestoTelecomAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin):
+class PresupuestoTelecomAdmin(
+    PresupuestoPDFAdminMixin, FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin
+):
 
     # Diseño: ficha + pestañas (ver common/admin_layout.py).
     ficha_secciones = 1
@@ -188,35 +188,15 @@ class PresupuestoTelecomAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdm
     # PRESUPUESTO EN PDF
     # ======================================================
 
-    def get_urls(self):
-        return [
-            path(
-                "<path:object_id>/presupuesto-pdf/",
-                self.admin_site.admin_view(self.presupuesto_pdf_view),
-                name="telecom_presupuestotelecom_presupuesto_pdf",
-            ),
-            *super().get_urls(),
-        ]
+    def presupuesto_pdf_contexto(self, obj):
+        from apps.telecom.services.presupuesto_pdf import contexto_presupuesto
 
-    def presupuesto_pdf_view(self, request, object_id):
-        """Abre el presupuesto en PDF para enviar al cliente."""
+        return contexto_presupuesto(obj)
 
+    def presupuesto_pdf_generar(self, obj, opciones):
         from apps.telecom.services.presupuesto_pdf import generar_pdf_telecom
 
-        presupuesto = self.get_object(request, object_id)
-
-        if presupuesto is None:
-            raise Http404
-
-        if not self.has_view_permission(request, presupuesto):
-            raise PermissionDenied
-
-        contenido, nombre = generar_pdf_telecom(presupuesto)
-
-        respuesta = HttpResponse(contenido, content_type="application/pdf")
-        respuesta["Content-Disposition"] = f'inline; filename="{nombre}"'
-
-        return respuesta
+        return generar_pdf_telecom(obj, opciones)
 
 
     # ======================================================
