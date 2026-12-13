@@ -3,14 +3,21 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.dispositivo.models import Dispositivo
 from unfold.admin import ModelAdmin
+from apps.common.admin_layout import FichaAdminMixin
+
+from apps.common.autocompletar import AutocompletarAdminMixin
 
 
 @admin.register(Dispositivo)
-class DispositivoAdmin(ModelAdmin):
+class DispositivoAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin):
     """
     Fichas técnicas de dispositivos. El precio y el
     costo se administran en su ítem de catálogo.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 2
+
 
     # ======================================================
     # LISTADO
@@ -65,6 +72,15 @@ class DispositivoAdmin(ModelAdmin):
         "modelo",
         "item_catalogo",
     )
+
+    # Al elegir el ítem se muestran su precio, costo y margen.
+    autocompletar = {
+        "item_catalogo": {
+            "precio_venta": "precio_venta",
+            "costo": "costo",
+            "margen": "margen_bruto",
+        },
+    }
 
     list_select_related = (
         "modelo",

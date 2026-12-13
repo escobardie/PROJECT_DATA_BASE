@@ -75,6 +75,7 @@ from apps.usuarios.services.querysets import (
 from .inlines import ProyectoDetalleInline
 from .proyecto_archivo import ProyectoArchivoInline
 from unfold.admin import ModelAdmin
+from apps.common.admin_layout import FichaAdminMixin
 
 # ======================================================
 # FORMULARIO - ADJUNTAR ARCHIVO
@@ -259,7 +260,7 @@ GOOGLE_DRIVE_OAUTH_CODE_VERIFIER_SESSION_KEY = (
 # ======================================================
 
 @admin.register(Proyecto)
-class ProyectoAdmin(ModelAdmin):
+class ProyectoAdmin(FichaAdminMixin, ModelAdmin):
     """
     Administración de proyectos.
 
@@ -306,6 +307,14 @@ class ProyectoAdmin(ModelAdmin):
     Los estados y usuarios que registran cada hito
     son gestionados exclusivamente mediante services.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 1
+    planilla_inline = "detalles"
+    planilla_resumen_template = (
+        "admin/proyecto/proyecto/resumen_planilla.html"
+    )
+
 
     # ======================================================
     # TEMPLATE
@@ -451,102 +460,61 @@ class ProyectoAdmin(ModelAdmin):
     # FORMULARIO
     # ======================================================
 
+    # La ficha queda arriba y compacta; debajo va la planilla
+    # de ítems con su resumen (ver change_form.html) y el
+    # seguimiento comercial en pestañas.
     fieldsets = (
         (
-            _("Información general"),
+            _("Datos del proyecto"),
             {
                 "fields": (
-                    "codigo",
-                    "sucursal",
+                    (
+                        "codigo",
+                        "sucursal",
+                    ),
                     "nombre",
+                    (
+                        "responsable",
+                        "moneda",
+                    ),
+                    (
+                        "prioridad",
+                        "estado",
+                        "respuesta_cliente",
+                    ),
                     "descripcion",
                 ),
             },
         ),
 
         (
-            _("Clasificación"),
+            _("Seguimiento comercial"),
             {
-                "fields": (
-                    (
-                        "prioridad",
-                        "estado",
-                    ),
+                "classes": (
+                    "tab",
                 ),
-            },
-        ),
-
-        (
-            _("Condiciones comerciales"),
-            {
-                "fields": (
-                    "moneda",
-                ),
-            },
-        ),
-
-        (
-            _("Recepción de la solicitud"),
-            {
                 "fields": (
                     (
                         "fecha_recepcion_solicitud",
                         "usuario_recepcion_solicitud",
                     ),
-                ),
-                "description": _(
-                    "Registra cuándo fue recibida la solicitud "
-                    "que originó el proyecto."
-                ),
-            },
-        ),
-
-        (
-            _("Planificación"),
-            {
-                "fields": (
-                    "responsable",
                     (
                         "fecha_creacion",
                         "fecha_planificada",
                     ),
-                ),
-                "description": _(
-                    "Responsable y fecha prevista para "
-                    "la planificación del proyecto."
-                ),
-            },
-        ),
-
-        (
-            _("Envío al cliente"),
-            {
-                "fields": (
                     (
                         "fecha_envio_cliente",
                         "usuario_envio_cliente",
                     ),
-                ),
-                "description": _(
-                    "Registra el envío formal del proyecto "
-                    "al cliente para su evaluación."
-                ),
-            },
-        ),
-
-        (
-            _("Respuesta del cliente"),
-            {
-                "fields": (
-                    "respuesta_cliente",
                     (
                         "fecha_respuesta_cliente",
                         "usuario_respuesta_cliente",
                     ),
                 ),
                 "description": _(
-                    "Registra si el cliente aceptó o rechazó "
-                    "el proyecto enviado."
+                    "Recepción de la solicitud, planificación, "
+                    "envío al cliente y su respuesta. Los hitos "
+                    "se registran con los botones superiores."
                 ),
             },
         ),
@@ -554,6 +522,9 @@ class ProyectoAdmin(ModelAdmin):
         (
             _("Ejecución"),
             {
+                "classes": (
+                    "tab",
+                ),
                 "fields": (
                     (
                         "fecha_inicio",
@@ -566,24 +537,11 @@ class ProyectoAdmin(ModelAdmin):
         (
             _("Observaciones"),
             {
+                "classes": (
+                    "tab",
+                ),
                 "fields": (
                     "observaciones",
-                ),
-            },
-        ),
-
-        (
-            _("Resumen económico"),
-            {
-                "fields": (
-                    (
-                        "subtotal",
-                        "descuento_total",
-                    ),
-                    (
-                        "impuestos",
-                        "total",
-                    ),
                 ),
             },
         ),
@@ -592,7 +550,7 @@ class ProyectoAdmin(ModelAdmin):
             _("Auditoría"),
             {
                 "classes": (
-                    "collapse",
+                    "tab",
                 ),
                 "fields": (
                     "created_at",
@@ -2003,6 +1961,21 @@ class ProyectoAdmin(ModelAdmin):
                 request,
                 object_id,
             )
+
+        # Resumen comercial de la planilla (sólo con permiso
+        # para ver importes y costos).
+        extra_context["resumen_planilla"] = {
+            "visible": (
+                puede_ver_costos_del_proyecto(request.user, proyecto)
+                if proyecto
+                else puede_ver_costos_proyecto(request.user)
+            ),
+            "moneda": (
+                proyecto.get_moneda_display()
+                if proyecto
+                else ""
+            ),
+        }
 
         if proyecto:
             extra_context.update(

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flujo de trabajo Star</title>
+<meta name="claude:search" content="Guía tipo instructivo con diagrama de flujo del sistema de gestión de clientes: cómo un pedido pasa de proyecto a orden de trabajo, instalación, facturación y cobro. Muestra carriles por área, los estados de cada etapa y qué se necesita para avanzar. Incluye errores comunes y el flujo de trabajo con Git del código.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--slate:light-dark(#5a6673,#9aa6b2);--line:light-dark(#d9dee3,#2a323a);--soft:light-dark(#f3f5f7,#171d23);--y:#ffd84a;--yink:#101418;--node:light-dark(#ffffff,#171d23)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 14px;font-weight:800}
+h3{font-size:19px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;max-width:62ch}
+.muted{color:var(--slate);font-size:14px}
+.key{background:var(--y);color:var(--yink)}
+.key p{max-width:none}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-weight:700;font-size:15px}
+.chain span{background:#fff;color:#101418;border-radius:6px;padding:4px 10px}
+.chain i{font-style:normal;opacity:.6}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;border-bottom:1px solid var(--line);padding:12px max(5vw,16px);font-weight:600;font-size:15px}
+nav a{color:var(--ink);text-decoration:none;padding:6px 0}
+nav a:hover{text-decoration:underline}
+.scroll{overflow-x:auto}
+figure{margin:0}
+.dia{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--soft)}
+.dia svg{display:block;width:100%;min-width:760px;height:auto;color:var(--ink)}
+figcaption{margin-top:10px}
+.svg-node{fill:var(--node);stroke:currentColor;stroke-width:1.4}
+.svg-key{fill:var(--y);stroke:#101418;stroke-width:1.4}
+.svg-off{fill:var(--soft);stroke:var(--slate);stroke-width:1.2;stroke-dasharray:5 4}
+.t{font:700 13px Manrope,sans-serif;fill:currentColor}
+.ts{font:500 11.5px Manrope,sans-serif;fill:var(--slate)}
+.tk{font:700 13px Manrope,sans-serif;fill:#101418}
+.lane{font:800 14px Manrope,sans-serif;fill:currentColor}
+.ln{stroke:currentColor;stroke-width:1.4;fill:none}
+.al{font:600 11.5px Manrope,sans-serif;fill:var(--slate)}
+.phases{display:grid;gap:28px}
+.ph{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:24px;border-top:2px solid var(--ink);padding-top:18px}
+.ph .who{font-size:14px;color:var(--slate)}
+.ph .who b{display:block;font-size:22px;color:var(--ink);line-height:1.15;margin-bottom:6px}
+ol{margin:0 0 12px;padding-left:22px}
+ol li{margin-bottom:6px;max-width:72ch}
+.gate{background:var(--soft);border-left:4px solid var(--y);padding:10px 14px;border-radius:4px;font-size:15px}
+.gate b{display:block;margin-bottom:2px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+.states{display:grid;gap:18px}
+.st h3{margin-bottom:8px}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.steps span{border:1.5px solid var(--ink);border-radius:999px;padding:3px 12px;font-size:14px;font-weight:600}
+.steps span.end{background:var(--y);color:#101418;border-color:#101418}
+.steps span.off{border-style:dashed;color:var(--slate);border-color:var(--slate)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--slate);font-weight:700}
+pre{background:var(--soft);border-radius:8px;padding:14px;margin:0 0 12px;font:14px/1.5 ui-monospace,Consolas,monospace;overflow-x:auto}
+.cmd{position:relative}
+.cmd button{position:absolute;top:8px;right:8px;font:600 13px Manrope,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 10px;min-height:32px;cursor:pointer}
+.cmd button:focus-visible,nav a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.note{border:2px solid var(--ink);border-radius:8px;padding:14px 16px}
+@media(max-width:700px){.ph{grid-template-columns:minmax(0,1fr);gap:8px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--slate)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band key">
+  <div class="wrap">
+    <h1>Cómo fluye el trabajo en el sistema</h1>
+    <p class="lead">Todo pedido recorre la misma cadena y cada etapa se habilita solo cuando la anterior quedó completa. El sistema no deja saltear pasos: si falta un dato, muestra el error y no avanza.</p>
+    <div class="chain"><span>Cliente</span><i>→</i><span>Proyecto aprobado</span><i>→</i><span>Orden de trabajo</span><i>→</i><span>Instalación</span><i>→</i><span>OT finalizada</span><i>→</i><span>Facturación y cobro</span></div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Secciones">
+  <a href="#diagrama">Diagrama</a><a href="#instructivo">Instructivo</a><a href="#estados">Estados</a><a href="#errores">Errores comunes</a><a href="#git">Trabajo con Git</a>
+</nav>
+
+<section class="band" id="diagrama">
+<div class="wrap">
+<h2>Diagrama de flujo por área</h2>
+<figure>
+<div class="dia">
+<svg viewBox="0 0 960 1330" role="img" aria-label="Flujo en cuatro carriles: Comercial crea y aprueba el proyecto, Operaciones genera y ejecuta la orden de trabajo, Campo realiza la instalación, y luego se cierran la OT, el proyecto, la facturación y el cobro.">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g stroke="var(--line)" stroke-width="1">
+<line x1="240" y1="10" x2="240" y2="1320"/><line x1="480" y1="10" x2="480" y2="1320"/><line x1="720" y1="10" x2="720" y2="1320"/>
+</g>
+<text class="lane" x="120" y="34" text-anchor="middle">Comercial · Proyecto</text>
+<text class="lane" x="360" y="34" text-anchor="middle">Operaciones · OT</text>
+<text class="lane" x="600" y="34" text-anchor="middle">Campo · Instalación</text>
+<text class="lane" x="840" y="34" text-anchor="middle">Administración</text>
+<line x1="10" y1="50" x2="950" y2="50" stroke="currentColor" stroke-width="1.4"/>
+<g id="nodes"></g>
+<g id="edges"></g>
+</svg>
+</div>
+<figcaption class="muted">Los recuadros amarillos son los hitos que habilitan la etapa siguiente. Las líneas punteadas son caminos alternativos o de salida.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="instructivo" style="padding-top:0">
+<div class="wrap">
+<h2>Instructivo paso a paso</h2>
+<p class="muted">Todo se opera desde el panel de administración. Cada acción queda registrada con fecha y usuario.</p>
+<div class="phases">
+
+<article class="ph">
+  <div class="who"><b>0. Datos base</b>Se cargan una vez y se reutilizan</div>
+  <div>
+    <ol>
+      <li>Dar de alta la <b>cuenta de cliente</b> (persona física o empresa) y sus <b>sucursales</b>. Cada trabajo se hace sobre una sucursal.</li>
+      <li>Mantener el <b>catálogo</b>: categorías e ítems (dispositivo, material, insumo, mano de obra, servicio, licencia, viático).</li>
+      <li>Mantener <b>dispositivos</b>: marcas, tipos y modelos. Para Telecom: zonas, conceptos y recargos.</li>
+    </ol>
+  </div>
+</article>
+
+<article class="ph">
+  <div class="who"><b>1. Proyecto</b>Comercial · rol Creadores de proyecto / Gerencia</div>
+  <div>
+    <ol>
+      <li>Crear el proyecto para la sucursal. Arranca en <b>Borrador</b>.</li>
+      <li>Registrar la <b>recepción de la solicitud</b> (fecha y quién la recibió). Solo se puede mientras está en borrador.</li>
+      <li>Cargar los <b>detalles</b> desde el catálogo. Los importes y totales se calculan solos.</li>
+      <li>Adjuntar archivos (planos, presupuestos). Se guardan en la carpeta del proyecto en Google Drive.</li>
+      <li><b>Planificar</b> el proyecto → pasa a <b>Planificado</b>.</li>
+      <li>Registrar el <b>envío al cliente</b> → pasa a <b>Pendiente de aprobación</b>.</li>
+      <li>Registrar la respuesta: si acepta → <b>Aprobado</b>; si rechaza, queda marcado como rechazado y no avanza.</li>
+    </ol>
+    <div class="gate"><b>Para pasar a la OT necesitás</b>Proyecto aprobado, al menos un detalle activo, y registrados el envío y la aceptación del cliente.</div>
+  </div>
+</article>
+
+<article class="ph">
+  <div class="who"><b>2. Orden de trabajo</b>Operaciones · Gerencia</div>
+  <div>
+    <ol>
+      <li>Desde el proyecto, <b>generar la OT</b>. Se crea en <b>Borrador</b> y hereda sucursal, responsable, prioridad y la aceptación del cliente (no hay que volver a pedirla).</li>
+      <li>También puede nacer de un <b>presupuesto Telecom</b> o cargarse directa; en ese caso sí hay que registrar envío y aceptación del cliente en la OT.</li>
+      <li>Indicar la <b>fecha programada</b> y <b>programar</b> → <b>Programada</b>.</li>
+      <li>Asignar <b>técnicos</b> y marcar <b>exactamente uno como principal</b>.</li>
+      <li><b>Iniciar</b> → <b>En proceso</b> (requiere cliente aceptado). Se puede pausar y reanudar.</li>
+      <li>Registrar al menos un <b>seguimiento</b> y adjuntar archivos de obra.</li>
+    </ol>
+    <div class="gate"><b>Para crear la instalación necesitás</b>OT de tipo Instalación, en proceso, con fecha programada, al menos un técnico, un único técnico principal y al menos un seguimiento.</div>
+  </div>
+</article>
+
+<article class="ph">
+  <div class="who"><b>3. Instalación</b>Campo · rol Técnicos</div>
+  <div>
+    <ol>
+      <li>Desde la OT, <b>crear la instalación</b>. Hereda la prioridad de la OT.</li>
+      <li><b>Cargar los dispositivos desde el proyecto</b> y completar en cada uno número de serie, ubicación y estado.</li>
+      <li><b>Programar</b> → <b>Programada</b>, y <b>iniciar</b> → <b>En proceso</b> al llegar al sitio.</li>
+      <li><b>Finalizar</b> → <b>Finalizada</b>.</li>
+      <li>Registrar la <b>conformidad del cliente</b> (solo después de finalizar).</li>
+    </ol>
+    <div class="gate"><b>Para finalizar la instalación necesitás</b>Al menos un dispositivo, todos con ubicación y estado válido, al menos un técnico y exactamente un responsable.</div>
+  </div>
+</article>
+
+<article class="ph">
+  <div class="who"><b>4. Cierre</b>Operaciones y Administración</div>
+  <div>
+    <ol>
+      <li><b>Finalizar la OT</b>. Si es de instalación, la instalación tiene que estar finalizada y con fecha; la fecha de cierre de la OT no puede ser anterior.</li>
+      <li>Registrar la <b>facturación</b> de la OT (solo con la OT finalizada) y luego el <b>cobro</b>.</li>
+      <li><b>Finalizar el proyecto</b> cuando todas sus OT estén finalizadas o canceladas.</li>
+    </ol>
+    <div class="gate"><b>Para finalizar el proyecto necesitás</b>Proyecto aprobado o en ejecución, fecha de inicio cargada, al menos una OT, y todas las OT cerradas (las finalizadas con fecha de finalización).</div>
+  </div>
+</article>
+
+</div>
+</div>
+</section>
+
+<section class="band" id="estados" style="background:var(--soft)">
+<div class="wrap">
+<h2>Estados de cada etapa</h2>
+<div class="states" id="states"></div>
+<p class="muted" style="margin-top:16px">Una OT finalizada o cancelada ya no cambia de estado. Desde Programada se puede volver a Pendiente; desde Pausada solo se vuelve a En proceso o se cancela.</p>
+</div>
+</section>
+
+<section class="band" id="errores">
+<div class="wrap">
+<h2>Si el sistema no te deja avanzar</h2>
+<p>Estos son los mensajes más comunes y qué falta en cada caso.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Mensaje</th><th>Qué hacer</th></tr></thead>
+<tbody id="errs"></tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="git" style="background:var(--soft)">
+<div class="wrap">
+<h2>Trabajo con el código y Git</h2>
+<div class="two">
+<div>
+  <h3>Ramas</h3>
+  <p><code>main</code> es la versión estable. El trabajo diario va en <code>desarrollo</code>, y cada cambio grande se hace en una rama propia con nombre de la tarea (por ejemplo <code>orden_de_trabajo</code>, <code>app_telecom</code>, <code>Google_Drive</code>) que después se une a la rama principal.</p>
+  <ol>
+    <li>Actualizar: <code>git pull</code> en <code>desarrollo</code>.</li>
+    <li>Crear rama de la tarea y trabajar ahí.</li>
+    <li>Si cambiaste modelos, crear y aplicar migraciones y subirlas junto con el código.</li>
+    <li>Probar en el admin, hacer commit con un mensaje que diga qué cambió, y subir.</li>
+    <li>Unir a <code>desarrollo</code>; cuando está probado, a <code>main</code>.</li>
+  </ol>
+  <div class="note"><b>Nunca subir</b> el archivo <code>.env</code>, credenciales de Google Drive ni la carpeta <code>media/</code> con archivos de clientes.</div>
+</div>
+<div>
+  <h3>Comandos de cada día</h3>
+  <div class="cmd"><button type="button" data-c="c1">Copiar</button><pre id="c1">.\venv\Scripts\activate
+pip install -r .\requirements.txt
+python manage.py check
+python manage.py makemigrations
+python manage.py migrate
+python manage.py runserver</pre></div>
+  <h3>Antes de subir</h3>
+  <div class="cmd"><button type="button" data-c="c2">Copiar</button><pre id="c2">git status
+git add -A
+git commit -m "describe el cambio"
+git push</pre></div>
+  <p class="muted">Roles iniciales: <code>python manage.py crear_roles</code> crea Superadmin, Gerencia, Auditores, Técnicos, Usuarios cliente, Proveedores y Creadores de proyecto.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<div class="note">
+<h3>Para revisar en el código</h3>
+<p style="margin:0">El estado <b>En ejecución</b> del proyecto existe y habilita su cierre, pero ninguna acción lo asigna automáticamente: hoy un proyecto pasa de Aprobado a Finalizado directamente, o hay que cambiarlo a mano. Conviene decidir si la generación de la primera OT debería pasarlo a En ejecución.</p>
+</div>
+</div>
+</section>
+
+<script>
+{
+const C=[120,360,600,840],W=200,H=52,Y0=95,R=74;
+const N=[
+ ["cli",0,0,"Cliente + sucursal","alta de datos base",""],
+ ["bor",0,1,"Proyecto · Borrador","detalles del catálogo, archivos",""],
+ ["rec",0,2,"Recepción de solicitud","fecha y usuario",""],
+ ["pla",0,3,"Planificado","",""],
+ ["env",0,4,"Enviado al cliente","pendiente de aprobación",""],
+ ["acp",0,5,"¿El cliente acepta?","","dia"],
+ ["rech",1,5,"Rechazado","no avanza","off"],
+ ["apr",0,6,"Proyecto aprobado","","key"],
+ ["tel",1,6,"Presupuesto Telecom","u OT directa","off"],
+ ["otb",1,7,"OT · Borrador","hereda datos del proyecto",""],
+ ["otp",1,8,"OT programada","fecha programada",""],
+ ["ote",1,9,"OT en proceso","técnicos + seguimiento","key"],
+ ["ins",2,10,"Instalación creada","prioridad heredada",""],
+ ["inp",2,11,"Programada → En proceso","cargar dispositivos",""],
+ ["inf",2,12,"Instalación finalizada","+ conformidad del cliente","key"],
+ ["otf",1,13,"OT finalizada","","key"],
+ ["prf",0,14,"Proyecto finalizado","todas las OT cerradas",""],
+ ["fac",3,14,"Facturación","OT finalizada",""],
+ ["cob",3,15,"Cobro","","key"]
+];
+const P={};
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;");
+let g="";
+for(const [id,c,r,t,s,k] of N){
+ const x=C[c],y=Y0+r*R;P[id]={x,y};
+ if(k==="dia"){
+  g+=`<polygon points="${x},${y-30} ${x+95},${y} ${x},${y+30} ${x-95},${y}" class="svg-node"/><text class="t" x="${x}" y="${y+4}" text-anchor="middle">${esc(t)}</text>`;
+  continue;
+ }
+ const cl=k==="key"?"svg-key":k==="off"?"svg-off":"svg-node";
+ const tc=k==="key"?"tk":"t";
+ g+=`<rect x="${x-W/2}" y="${y-H/2}" width="${W}" height="${H}" rx="8" class="${cl}"/>`;
+ g+=s?`<text class="${tc}" x="${x}" y="${y-3}" text-anchor="middle">${esc(t)}</text><text class="ts" x="${x}" y="${y+14}" text-anchor="middle"${k==="key"?' style="fill:#3b434b"':''}>${esc(s)}</text>`
+     :`<text class="${tc}" x="${x}" y="${y+5}" text-anchor="middle">${esc(t)}</text>`;
+}
+document.getElementById("nodes").innerHTML=g;
+const h=H/2;
+const v=(a,b,lab)=>{const A=P[a],B=P[b];return [`M${A.x} ${A.y+(a==="acp"?30:h)} V${B.y-h}`,lab]};
+const E=[
+ v("cli","bor"),v("bor","rec"),v("rec","pla","planificar"),v("pla","env","registrar envío"),v("env","acp"),
+ [`M${P.acp.x+95} ${P.acp.y} H${P.rech.x-W/2}`,"no",P.acp.x+130,P.acp.y-6,"d"],
+ [`M${P.acp.x} ${P.acp.y+30} V${P.apr.y-h}`,"sí",P.acp.x+10,P.acp.y+48],
+ [`M${P.apr.x} ${P.apr.y+h} V${P.otb.y} H${P.otb.x-W/2}`,"generar OT",P.apr.x+10,P.otb.y-8],
+ [`M${P.tel.x} ${P.tel.y+h} V${P.otb.y-h}`,"","","","d"],
+ v("otb","otp","programar"),v("otp","ote","iniciar"),
+ [`M${P.ote.x+W/2} ${P.ote.y} H${P.ins.x} V${P.ins.y-h}`,"crear instalación",P.ote.x+W/2+10,P.ote.y-8],
+ v("ins","inp"),v("inp","inf","finalizar"),
+ [`M${P.inf.x} ${P.inf.y+h} V${P.otf.y} H${P.otf.x+W/2}`,"habilita cierre",P.inf.x+10,P.otf.y-8],
+ [`M${P.otf.x-W/2} ${P.otf.y} H${P.prf.x} V${P.prf.y-h}`,"cerrar proyecto",P.prf.x+10,P.otf.y-8],
+ [`M${P.otf.x} ${P.otf.y+h} V${P.fac.y-40} H${P.fac.x} V${P.fac.y-h}`,"facturar",P.fac.x-70,P.fac.y-46],
+ v("fac","cob","registrar cobro")
+];
+let e="";
+for(const [d,lab,lx,ly,st] of E){
+ e+=`<path d="${d}" class="ln" marker-end="url(#ar)"${st==="d"?' stroke-dasharray="5 4"':''}/>`;
+ if(lab){
+  let X=lx,Y=ly;
+  if(X===undefined){const m=/M(\d+) (\d+) V(\d+)/.exec(d);X=+m[1]+8;Y=(+m[2]+ +m[3])/2+4}
+  e+=`<text class="al" x="${X}" y="${Y}">${esc(lab)}</text>`;
+ }
+}
+document.getElementById("edges").innerHTML=e;
+
+const S=[
+ ["Proyecto",["Borrador","Planificado","Pendiente de aprobación","Aprobado","En ejecución","Finalizado"],["Cancelado"]],
+ ["Orden de trabajo",["Borrador","Pendiente","Programada","En proceso","Pausada","Finalizada"],["Cancelada"]],
+ ["Instalación",["Pendiente","Programada","En proceso","Finalizada"],["Cancelada"]],
+ ["Aceptación del cliente (proyecto y OT)",["Pendiente","Aceptado"],["Rechazado"]]
+];
+document.getElementById("states").innerHTML=S.map(([n,a,o])=>`<div class="st"><h3>${n}</h3><div class="steps">${a.map((x,i)=>`<span class="${i===a.length-1?"end":""}">${x}</span>`).join("")}${o.map(x=>`<span class="off">${x}</span>`).join("")}</div></div>`).join("");
+
+const ER=[
+ ["Debe registrar primero la recepción de la solicitud.","Cargar fecha y usuario de recepción en el proyecto u OT antes de planificar o enviar."],
+ ["El proyecto debe estar planificado antes de enviarlo al cliente.","Ejecutar Planificar; el proyecto tiene que estar en Planificado."],
+ ["Solo se puede generar una orden de trabajo desde un proyecto aprobado.","Registrar el envío y la aceptación del cliente."],
+ ["El proyecto no tiene detalles activos.","Cargar al menos un ítem del catálogo en el proyecto."],
+ ["El cliente debe aceptar la propuesta antes de iniciar la orden de trabajo.","En OT de Telecom o directas, registrar envío y aceptación en la propia OT."],
+ ["Debe asignar al menos un técnico / Debe indicar un técnico principal.","Asignar técnicos en la OT y marcar uno solo como principal."],
+ ["Debe registrar al menos un seguimiento.","Agregar un seguimiento en la OT antes de crear la instalación."],
+ ["No puede finalizar la orden de trabajo hasta que la instalación asociada esté finalizada.","Finalizar primero la instalación, con su fecha."],
+ ["La orden debe estar finalizada antes de registrar su facturación.","Cerrar la OT; después facturar y recién ahí registrar el cobro."],
+ ["Existen órdenes de trabajo que todavía no están cerradas.","Finalizar o cancelar todas las OT del proyecto antes de cerrarlo."]
+];
+document.getElementById("errs").innerHTML=ER.map(([a,b])=>`<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join("");
+
+for(const b of document.querySelectorAll(".cmd button")){
+ b.addEventListener("click",async()=>{
+  try{await navigator.clipboard.writeText(document.getElementById(b.dataset.c).textContent);b.textContent="Copiado"}
+  catch(_){b.textContent="Seleccioná y copiá"}
+  setTimeout(()=>b.textContent="Copiar",1600);
+ });
+}
+}
+</script>
+</body>
+</html>

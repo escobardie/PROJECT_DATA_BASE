@@ -10,6 +10,7 @@ from apps.usuarios.permissions import (
     puede_ver_archivo_ot,
 )
 from unfold.admin import ModelAdmin, TabularInline
+from apps.common.admin_layout import FichaAdminMixin
 
 
 # ======================================================
@@ -201,7 +202,7 @@ class OrdenTrabajoArchivoInline(TabularInline):
 
 
 @admin.register(OrdenTrabajoArchivo)
-class OrdenTrabajoArchivoAdmin(ModelAdmin):
+class OrdenTrabajoArchivoAdmin(FichaAdminMixin, ModelAdmin):
     """
     Consulta administrativa de archivos asociados
     a Órdenes de Trabajo.
@@ -218,6 +219,10 @@ class OrdenTrabajoArchivoAdmin(ModelAdmin):
     Si deja de ser válido, debe utilizarse
     el flujo de retiro lógico.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 1
+
 
     # ==================================================
     # LISTADO

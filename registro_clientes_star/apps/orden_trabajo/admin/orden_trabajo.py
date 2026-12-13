@@ -83,6 +83,7 @@ from .orden_trabajo_tecnico import (
     OrdenTrabajoTecnicoInline,
 )
 from unfold.admin import ModelAdmin
+from apps.common.admin_layout import FichaAdminMixin
 
 
 # ======================================================
@@ -416,7 +417,7 @@ class RetirarArchivoOTForm(forms.Form):
 
 
 @admin.register(OrdenTrabajo)
-class OrdenTrabajoAdmin(ModelAdmin):
+class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
     """
     Administración de órdenes de trabajo.
 
@@ -453,6 +454,26 @@ class OrdenTrabajoAdmin(ModelAdmin):
             ↓
         OrdenTrabajoTecnico
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 3
+    ficha_pestanas = {
+        "Seguimiento comercial": (
+            "Recepción de la solicitud",
+            "Planificación",
+            "Envío al cliente",
+            "Respuesta del cliente",
+        ),
+        "Ejecución": (
+            "Ejecución",
+            "Instalaciones",
+        ),
+        "Facturación y cobro": (
+            "Facturación",
+            "Cobro",
+        ),
+    }
+
 
     # ======================================================
     # TEMPLATE

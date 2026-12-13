@@ -3,13 +3,18 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.catalogo.models import ItemCatalogo
 from unfold.admin import ModelAdmin
+from apps.common.admin_layout import FichaAdminMixin
 
 
 @admin.register(ItemCatalogo)
-class ItemCatalogoAdmin(ModelAdmin):
+class ItemCatalogoAdmin(FichaAdminMixin, ModelAdmin):
     """
     Administración de ítems valorizados del catálogo general.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 2
+
 
     # ======================================================
     # LISTADO

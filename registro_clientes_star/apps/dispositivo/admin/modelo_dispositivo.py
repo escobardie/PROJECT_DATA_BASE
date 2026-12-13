@@ -3,13 +3,18 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.dispositivo.models import ModeloDispositivo
 from unfold.admin import ModelAdmin
+from apps.common.admin_layout import FichaAdminMixin
 
 
 @admin.register(ModeloDispositivo)
-class ModeloDispositivoAdmin(ModelAdmin):
+class ModeloDispositivoAdmin(FichaAdminMixin, ModelAdmin):
     """
     Administración del catálogo de modelos de dispositivos.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 1
+
 
     # ======================================================
     # LISTADO

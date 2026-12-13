@@ -9,6 +9,8 @@ from .models import (
 )
 from unfold.admin import ModelAdmin
 
+from apps.common.autocompletar import AutocompletarAdminMixin
+
 
 @admin.register(CategoriaServicio)
 class CategoriaServicioAdmin(ModelAdmin):
@@ -67,7 +69,7 @@ class ServicioAdmin(ModelAdmin):
     )
 
 @admin.register(ServicioContratado)
-class ServicioContratadoAdmin(ModelAdmin):
+class ServicioContratadoAdmin(AutocompletarAdminMixin, ModelAdmin):
     list_display = (
         "codigo",
         "servicio",
@@ -115,6 +117,18 @@ class ServicioContratadoAdmin(ModelAdmin):
         "sucursal",
         "servicio",
         "proyecto",
+    )
+
+    # Al elegir el servicio se completan nombre y abono,
+    # y se muestra el importe con descuento.
+    autocompletar = {
+        "servicio": {
+            "precio_abono": "precio_abono",
+        },
+    }
+
+    autocompletar_si_vacio = (
+        "nombre_comercial",
     )
 
     @admin.display(description="Importe final", ordering="precio_abono")

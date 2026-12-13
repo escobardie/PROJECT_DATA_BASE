@@ -3,6 +3,7 @@ from django.contrib.auth.admin import GroupAdmin, UserAdmin
 from django.contrib.auth.models import Group
 from django.utils.translation import gettext_lazy as _
 from unfold.admin import ModelAdmin
+from apps.common.admin_layout import FichaAdminMixin
 from unfold.forms import AdminPasswordChangeForm
 
 from apps.usuarios.forms import (
@@ -27,13 +28,17 @@ class GrupoAdmin(GroupAdmin, ModelAdmin):
 
 
 @admin.register(Usuario)
-class UsuarioAdmin(UserAdmin, ModelAdmin):
+class UsuarioAdmin(FichaAdminMixin, UserAdmin, ModelAdmin):
     """
     Administración de usuarios del sistema.
 
     El correo electrónico se utiliza como identificador
     para el inicio de sesión.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 2
+
 
     # Formularios propios: validan cuenta/sucursal y rol cliente
     # (heredan de los formularios con estilo Unfold)

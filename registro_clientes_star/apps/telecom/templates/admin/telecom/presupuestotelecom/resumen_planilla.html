@@ -1,0 +1,60 @@
+{% load i18n %}
+{# ====================================================== #}
+{# RESUMEN DEL PRESUPUESTO TELECOM                        #}
+{# Lo actualiza en vivo common/js/planilla.js.            #}
+{# Mano de obra en pesos (con factores de zona y recargo) #}
+{# y materiales en dólares: no se suman entre sí.         #}
+{# ====================================================== #}
+
+<aside class="resumen-planilla" id="resumen-planilla" aria-live="polite">
+
+    <header class="rp-header">
+        <div>
+            <h3>{% translate "Resumen del presupuesto" %}</h3>
+            <p class="rp-sub">
+                <span data-rp="items">0</span> {% translate "líneas" %}
+                · {% translate "Mano de obra en ARS, materiales en USD" %}
+            </p>
+        </div>
+        <span class="rp-vivo" title="{% translate 'Se recalcula mientras cargás. Se guarda al presionar Guardar.' %}">
+            <span class="rp-punto"></span>{% translate "En vivo" %}
+        </span>
+    </header>
+
+    <div class="rp-grid">
+
+        <section class="rp-card rp-composicion">
+            <h4>{% translate "Composición" %}</h4>
+            <ul data-rp="composicion">
+                <li class="rp-vacio">{% translate "Agregá líneas a la planilla." %}</li>
+            </ul>
+        </section>
+
+        <section class="rp-card">
+            <h4>{% translate "Mano de obra (ARS)" %}</h4>
+            <dl>
+                <div><dt>{% translate "Subtotal" %}</dt><dd data-rp-expr="g_mano_de_obra">0,00</dd></div>
+                <div><dt>{% translate "Factor de zona" %}</dt><dd>× <span data-campo="factor_multiplicador_zona">{% if original %}{{ original.factor_multiplicador_zona }}{% else %}1,00{% endif %}</span></dd></div>
+                <div><dt>{% translate "Factor de recargo" %}</dt><dd>× <span data-campo="factor_recargo">{% if original %}{{ original.factor_recargo }}{% else %}1,00{% endif %}</span></dd></div>
+                <div class="rp-destacado"><dt>{% translate "Total ajustado" %}</dt><dd data-rp-expr="g_mano_de_obra * f_factor_multiplicador_zona * f_factor_recargo">0,00</dd></div>
+            </dl>
+            <p class="rp-nota">{% translate "Si la zona queda vacía se toma de la sucursal al guardar." %}</p>
+        </section>
+
+        <section class="rp-card rp-totales">
+            <h4>{% translate "Totales" %}</h4>
+            <dl>
+                <div><dt>{% translate "Materiales" %}</dt><dd data-rp-expr="g_material">0,00</dd></div>
+            </dl>
+            <div class="rp-total">
+                <span>{% translate "Mano de obra ARS" %}</span>
+                <strong data-rp-expr="g_mano_de_obra * f_factor_multiplicador_zona * f_factor_recargo">0,00</strong>
+            </div>
+            <div class="rp-total rp-total-secundario">
+                <span>{% translate "Materiales USD" %}</span>
+                <strong data-rp-expr="g_material">0,00</strong>
+            </div>
+        </section>
+
+    </div>
+</aside>

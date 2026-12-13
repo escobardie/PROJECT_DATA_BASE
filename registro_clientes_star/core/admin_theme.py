@@ -10,6 +10,8 @@ from django.templatetags.static import static
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.admin_layout import estatico_versionado
+
 # ======================================================
 # ESTRUCTURA DEL MENÚ LATERAL
 # ======================================================
@@ -185,7 +187,8 @@ UNFOLD = {
     },
     # Compatibilidad de las plantillas propias (gestionar_*, botones extra)
     "STYLES": [
-        lambda request: static("common/css/admin_legacy.css"),
+        lambda request: estatico_versionado("common/css/admin_legacy.css"),
+        lambda request: estatico_versionado("common/css/planilla.css"),
     ],
     "SIDEBAR": {
         "show_search": True,

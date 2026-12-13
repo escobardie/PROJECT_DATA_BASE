@@ -34,10 +34,11 @@ from .instalacion_dispositivo import (
     InstalacionDispositivoInline,
 )
 from unfold.admin import ModelAdmin
+from apps.common.admin_layout import FichaAdminMixin
 
 
 @admin.register(Instalacion)
-class InstalacionAdmin(ModelAdmin):
+class InstalacionAdmin(FichaAdminMixin, ModelAdmin):
     """
     Administración de instalaciones.
 
@@ -69,6 +70,17 @@ class InstalacionAdmin(ModelAdmin):
     usuario_conformidad registra quién confirmó
     formalmente la conformidad.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 1
+    ficha_pestanas = {
+        "Ejecución": (
+            "Planificación",
+            "Ejecución",
+            "Conformidad",
+        ),
+    }
+
 
     # ======================================================
     # TEMPLATE

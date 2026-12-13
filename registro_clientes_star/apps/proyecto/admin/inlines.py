@@ -21,8 +21,16 @@ from apps.usuarios.services.roles import (
 )
 from unfold.admin import TabularInline
 
+from apps.common.autocompletar import AutocompletarAdminMixin
 
-class ProyectoDetalleInline(TabularInline):
+
+def _formatear(valor):
+    """1234.5 -> "1.234,50" (formato de la planilla)."""
+    return f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+
+class ProyectoDetalleInline(AutocompletarAdminMixin, TabularInline):
     """
     Detalles comerciales y técnicos incluidos
     dentro de un proyecto.
@@ -38,6 +46,27 @@ class ProyectoDetalleInline(TabularInline):
         "item_catalogo",
     )
 
+    # Al elegir el ítem se completan tipo, unidad y precio,
+    # y se recalculan subtotal y total (ver common/autocompletar.py).
+    autocompletar = {
+        "item_catalogo": {
+            "tipo": "tipo",
+            "unidad": "unidad",
+            "precio_unitario": "precio_venta",
+            "costo_ref": "costo",
+        },
+    }
+
+    autocompletar_si_vacio = (
+        "descripcion",
+    )
+
+    autocompletar_calculos = {
+        "subtotal": "cantidad * precio_unitario",
+        "total": "subtotal - descuento_importe + impuestos_importe",
+        "margen_linea": "subtotal - descuento_importe - cantidad * costo_ref",
+    }
+
     ordering = (
         "orden",
         "codigo",
@@ -46,7 +75,7 @@ class ProyectoDetalleInline(TabularInline):
     show_change_link = True
 
     verbose_name = _("Detalle del proyecto")
-    verbose_name_plural = _("Detalles del proyecto")
+    verbose_name_plural = _("Planilla de ítems")
 
     # ======================================================
     # DEFINICIÓN DE CAMPOS
@@ -64,9 +93,13 @@ class ProyectoDetalleInline(TabularInline):
         "impuestos_importe",
         "subtotal",
         "total",
-        "observaciones",
+        "costo_ref",
+        "margen_linea",
     )
 
+    # Las observaciones de cada línea se editan desde el
+    # detalle (enlace de la fila), para que la planilla
+    # quede compacta como una hoja de ventas.
     CAMPOS_SIN_COSTOS = (
         "orden",
         "tipo",
@@ -74,7 +107,6 @@ class ProyectoDetalleInline(TabularInline):
         "descripcion",
         "cantidad",
         "unidad",
-        "observaciones",
     )
 
     CAMPOS_AUTOMATICOS = (
@@ -82,7 +114,38 @@ class ProyectoDetalleInline(TabularInline):
         "unidad",
         "subtotal",
         "total",
+        "costo_ref",
+        "margen_linea",
     )
+
+    # ======================================================
+    # COLUMNAS CALCULADAS (costo y margen de la línea)
+    # ======================================================
+
+    @admin.display(description=_("Costo unit."))
+    def costo_ref(self, obj):
+        """
+        Costo unitario de referencia del ítem de catálogo.
+        """
+
+        if obj is None or not obj.item_catalogo_id:
+            return "-"
+
+        return _formatear(obj.item_catalogo.costo)
+
+    @admin.display(description=_("Margen"))
+    def margen_linea(self, obj):
+        """
+        Venta neta de la línea menos su costo estimado.
+        """
+
+        if obj is None or not obj.item_catalogo_id:
+            return "-"
+
+        neto = (obj.subtotal or 0) - (obj.descuento_importe or 0)
+        costo = (obj.cantidad or 0) * obj.item_catalogo.costo
+
+        return _formatear(neto - costo)
 
     # ======================================================
     # VISIBILIDAD
@@ -156,6 +219,17 @@ class ProyectoDetalleInline(TabularInline):
             campo
             for campo in self.CAMPOS_AUTOMATICOS
             if campo in campos_visibles
+        )
+
+    # ======================================================
+    # CONSULTA
+    # ======================================================
+
+    def get_queryset(self, request):
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("item_catalogo")
         )
 
     # ======================================================

@@ -8,6 +8,7 @@ from apps.usuarios.permissions import (
     puede_ver_archivo_proyecto,
 )
 from unfold.admin import ModelAdmin, TabularInline
+from apps.common.admin_layout import FichaAdminMixin
 
 
 # ======================================================
@@ -214,7 +215,7 @@ class ProyectoArchivoInline(TabularInline):
 
 
 @admin.register(ProyectoArchivo)
-class ProyectoArchivoAdmin(ModelAdmin):
+class ProyectoArchivoAdmin(FichaAdminMixin, ModelAdmin):
     """
     Administración de consulta del historial
     documental de Proyectos.
@@ -232,6 +233,10 @@ class ProyectoArchivoAdmin(ModelAdmin):
     Si deja de ser válido se utiliza
     el retiro lógico mediante el service.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 1
+
 
     # ======================================================
     # LISTADO

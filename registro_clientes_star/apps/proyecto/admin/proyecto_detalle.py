@@ -31,10 +31,13 @@ from apps.usuarios.services.roles import (
     es_usuario_cliente,
 )
 from unfold.admin import ModelAdmin
+from apps.common.admin_layout import FichaAdminMixin
+
+from apps.common.autocompletar import AutocompletarAdminMixin
 
 
 @admin.register(ProyectoDetalle)
-class ProyectoDetalleAdmin(ModelAdmin):
+class ProyectoDetalleAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin):
     """
     Administración de los detalles comerciales
     y técnicos de los proyectos.
@@ -42,6 +45,10 @@ class ProyectoDetalleAdmin(ModelAdmin):
     Las operaciones de creación, modificación y eliminación
     se realizan mediante los servicios de la app proyecto.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 3
+
 
     # ======================================================
     # LISTADO
@@ -121,6 +128,25 @@ class ProyectoDetalleAdmin(ModelAdmin):
         "proyecto",
         "item_catalogo",
     )
+
+    # Al elegir el ítem se completan tipo, unidad y precio,
+    # y se recalculan subtotal y total (ver common/autocompletar.py).
+    autocompletar = {
+        "item_catalogo": {
+            "tipo": "tipo",
+            "unidad": "unidad",
+            "precio_unitario": "precio_venta",
+        },
+    }
+
+    autocompletar_si_vacio = (
+        "descripcion",
+    )
+
+    autocompletar_calculos = {
+        "subtotal": "cantidad * precio_unitario",
+        "total": "subtotal - descuento_importe + impuestos_importe",
+    }
 
     # ======================================================
     # SOLO LECTURA

@@ -314,3 +314,9 @@ html.dark #content ul.errorlist.nonfield {
 #content a:not([class]):hover {
     text-decoration: underline;
 }
+
+/* Campo completado automáticamente al elegir un elemento */
+.autocompletado {
+    transition: background-color .9s ease;
+    background-color: var(--color-primary-100) !important;
+}

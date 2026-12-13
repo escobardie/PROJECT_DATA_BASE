@@ -7,6 +7,7 @@ from apps.usuarios.permissions import (
     puede_ver_tecnico_ot,
 )
 from unfold.admin import ModelAdmin, TabularInline
+from apps.common.admin_layout import FichaAdminMixin
 
 
 # ======================================================
@@ -132,7 +133,7 @@ class OrdenTrabajoTecnicoInline(TabularInline):
 # ======================================================
 
 @admin.register(OrdenTrabajoTecnico)
-class OrdenTrabajoTecnicoAdmin(ModelAdmin):
+class OrdenTrabajoTecnicoAdmin(FichaAdminMixin, ModelAdmin):
     """
     Consulta administrativa del historial
     de asignaciones técnicas.
@@ -142,6 +143,16 @@ class OrdenTrabajoTecnicoAdmin(ModelAdmin):
     Toda operación funcional debe originarse
     desde la Orden de Trabajo y pasar por services.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 1
+    ficha_pestanas = {
+        "Registro": (
+            "Registro de asignación",
+            "Registro de desasignación",
+        ),
+    }
+
 
     # ======================================================
     # LISTADO

@@ -3,6 +3,7 @@ from django.utils.translation import gettext_lazy as _
 
 from apps.instalacion.models import InstalacionDispositivo
 from unfold.admin import ModelAdmin, TabularInline
+from apps.common.admin_layout import FichaAdminMixin
 
 
 class InstalacionDispositivoInline(TabularInline):
@@ -36,10 +37,22 @@ class InstalacionDispositivoInline(TabularInline):
 
 
 @admin.register(InstalacionDispositivo)
-class InstalacionDispositivoAdmin(ModelAdmin):
+class InstalacionDispositivoAdmin(FichaAdminMixin, ModelAdmin):
     """
     Administración de dispositivos físicos instalados.
     """
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 1
+    ficha_pestanas = {
+        "Equipo y red": (
+            "Identificación del equipo",
+            "Configuración de red",
+            "Credenciales",
+            "Ubicación",
+        ),
+    }
+
 
     # ======================================================
     # LISTADO

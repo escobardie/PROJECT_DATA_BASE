@@ -8,6 +8,9 @@ from .models import (
     DetallePresupuestoTelecom,
 )
 from unfold.admin import ModelAdmin, TabularInline
+from apps.common.admin_layout import FichaAdminMixin
+
+from apps.common.autocompletar import AutocompletarAdminMixin
 
 
 # ======================================================
@@ -120,19 +123,23 @@ class RecargoTelecomAdmin(ModelAdmin):
 # INLINE DETALLE
 # ======================================================
 
-class DetallePresupuestoTelecomInline(TabularInline):
+class DetallePresupuestoTelecomInline(AutocompletarAdminMixin, TabularInline):
     model = DetallePresupuestoTelecom
 
     extra = 1
 
     fields = (
         "concepto",
+        "tipo",
+        "moneda",
         "cantidad",
         "precio_unitario",
         "subtotal",
     )
 
     readonly_fields = (
+        "tipo",
+        "moneda",
         "precio_unitario",
         "subtotal",
     )
@@ -141,6 +148,21 @@ class DetallePresupuestoTelecomInline(TabularInline):
         "concepto",
     )
 
+    # Al elegir el concepto se muestran sus datos y precio,
+    # y se recalcula el subtotal (ver common/autocompletar.py).
+    autocompletar = {
+        "concepto": {
+            "nombre_concepto": "nombre",
+            "tipo": "tipo",
+            "moneda": "moneda",
+            "precio_unitario": "precio_unitario",
+        },
+    }
+
+    autocompletar_calculos = {
+        "subtotal": "cantidad * precio_unitario",
+    }
+
 
 
 # ======================================================
@@ -148,7 +170,15 @@ class DetallePresupuestoTelecomInline(TabularInline):
 # ======================================================
 
 @admin.register(PresupuestoTelecom)
-class PresupuestoTelecomAdmin(ModelAdmin):
+class PresupuestoTelecomAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin):
+
+    # Diseño: ficha + pestañas (ver common/admin_layout.py).
+    ficha_secciones = 1
+    planilla_inline = "detalles"
+    planilla_resumen_template = (
+        "admin/telecom/presupuestotelecom/resumen_planilla.html"
+    )
+
 
     # ======================================================
     # LISTADO
@@ -216,6 +246,23 @@ class PresupuestoTelecomAdmin(ModelAdmin):
         "recargo",
     )
 
+    # Al elegir zona o recargo se muestra su factor y el
+    # resumen recalcula la mano de obra ajustada. Sólo en el
+    # alta: el presupuesto congela los factores al crearse.
+    autocompletar = {
+        "zona": {
+            "factor_multiplicador_zona": "factor_multiplicador",
+        },
+        "recargo": {
+            "factor_recargo": "factor",
+        },
+    }
+
+    autocompletar_solo_al_crear = (
+        "zona",
+        "recargo",
+    )
+
     list_select_related = (
         "sucursal",
         "zona",
@@ -250,28 +297,28 @@ class PresupuestoTelecomAdmin(ModelAdmin):
     # ======================================================
 
     fieldsets = (
-
         (
-            "Información general",
+            "Datos del presupuesto",
             {
                 "fields": (
-                    "codigo",
-                    "codigo_wo",
-                    "fecha_solicitud",
-                    "tipo_trabajo",
-                    "estado",
-                ),
-            },
-        ),
-
-        (
-            "Ubicación",
-            {
-                "fields": (
-                    "sucursal",
-                    "sitio_obra",
-                    "zona",
-                    "distancia_km",
+                    (
+                        "codigo",
+                        "codigo_wo",
+                    ),
+                    (
+                        "fecha_solicitud",
+                        "tipo_trabajo",
+                        "estado",
+                    ),
+                    (
+                        "sucursal",
+                        "sitio_obra",
+                    ),
+                    (
+                        "zona",
+                        "recargo",
+                        "distancia_km",
+                    ),
                 ),
             },
         ),
@@ -279,21 +326,15 @@ class PresupuestoTelecomAdmin(ModelAdmin):
         (
             "Factores aplicados",
             {
+                # En filas separadas: el resumen en vivo los
+                # ubica por la clase field-<campo> de cada fila.
                 "fields": (
-                    "recargo",
                     "factor_multiplicador_zona",
                     "factor_recargo",
                 ),
-            },
-        ),
-
-        (
-            "Totales",
-            {
-                "fields": (
-                    "subtotal_mano_obra",
-                    "total_mano_obra_ajustado",
-                    "subtotal_materiales",
+                "description": (
+                    "Se copian de la zona y el recargo al crear el "
+                    "presupuesto y no cambian después."
                 ),
             },
         ),
@@ -310,9 +351,6 @@ class PresupuestoTelecomAdmin(ModelAdmin):
         (
             "Auditoría",
             {
-                "classes": (
-                    "collapse",
-                ),
                 "fields": (
                     "created_at",
                     "updated_at",
@@ -367,7 +405,7 @@ class PresupuestoTelecomAdmin(ModelAdmin):
 # ======================================================
 
 @admin.register(DetallePresupuestoTelecom)
-class DetallePresupuestoTelecomAdmin(ModelAdmin):
+class DetallePresupuestoTelecomAdmin(AutocompletarAdminMixin, ModelAdmin):
 
     list_display = (
         "presupuesto",
@@ -402,6 +440,21 @@ class DetallePresupuestoTelecomAdmin(ModelAdmin):
         "presupuesto",
         "concepto",
     )
+
+    # Al elegir el concepto se muestran sus datos y precio,
+    # y se recalcula el subtotal (ver common/autocompletar.py).
+    autocompletar = {
+        "concepto": {
+            "nombre_concepto": "nombre",
+            "tipo": "tipo",
+            "moneda": "moneda",
+            "precio_unitario": "precio_unitario",
+        },
+    }
+
+    autocompletar_calculos = {
+        "subtotal": "cantidad * precio_unitario",
+    }
 
     ordering = (
         "presupuesto",

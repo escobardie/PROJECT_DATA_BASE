@@ -1,0 +1,49 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+
+{# ====================================================== #}
+{# Diseño común: ficha arriba, planilla de líneas con su  #}
+{# resumen en vivo, secciones secundarias en pestañas y   #}
+{# luego el resto de los inlines.                         #}
+{# Configuración: apps/common/admin_layout.py             #}
+{# ====================================================== #}
+
+{% block field_sets %}
+
+    {% with has_conditional_display=adminform.model_admin.conditional_fields planilla=adminform.model_admin.planilla_inline resumen=adminform.model_admin.planilla_resumen_template %}
+
+        {% for fieldset in adminform %}
+            {% if "tab" not in fieldset.classes %}
+                {% include 'admin/includes/fieldset.html' %}
+            {% endif %}
+        {% endfor %}
+
+        {% if planilla %}
+            {% for inline_admin_formset in inline_admin_formsets %}
+                {% if inline_admin_formset.formset.prefix == planilla %}
+                    <section class="planilla-ventas" id="planilla-ventas" data-inline="{{ planilla }}">
+                        {% include inline_admin_formset.opts.template %}
+                        {% if resumen %}
+                            {% include resumen %}
+                        {% endif %}
+                    </section>
+                {% endif %}
+            {% endfor %}
+        {% endif %}
+
+        {% include "unfold/helpers/fieldsets_tabs.html" %}
+
+    {% endwith %}
+
+{% endblock %}
+
+
+{% block inline_field_sets %}
+
+    {% for inline_admin_formset in inline_admin_formsets %}
+        {% if inline_admin_formset.formset.prefix != adminform.model_admin.planilla_inline %}
+            {% include inline_admin_formset.opts.template %}
+        {% endif %}
+    {% endfor %}
+
+{% endblock %}
