@@ -1,0 +1,58 @@
+# ==========================================================
+# Validación automática
+# ----------------------------------------------------------
+# En cada push y pull request: instala dependencias, revisa
+# la configuración de Django, verifica que no falten
+# migraciones y corre los tests (SQLite en memoria; ver
+# core/settings.py). Los valores de abajo son sólo de prueba.
+# ==========================================================
+
+name: Validación
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: registro_clientes_star
+
+    env:
+      SECRET_KEY: clave-solo-para-ci-no-usar-en-produccion-0123456789abcdef
+      DEBUG: "False"
+      ALLOWED_HOSTS: localhost,testserver
+      DB_NAME: ci
+      DB_USER: ci
+      DB_PASSWORD: ci
+      DB_HOST: localhost
+      DB_PORT: "3306"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+
+      - name: Librerías de sistema para mysqlclient
+        run: sudo apt-get update && sudo apt-get install -y pkg-config default-libmysqlclient-dev
+
+      - name: Dependencias
+        run: pip install -r ../requirements.txt
+
+      - name: Configuración de Django
+        run: python manage.py check
+
+      - name: Migraciones al día
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Tests
+        run: python manage.py test --noinput -v 2

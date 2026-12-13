@@ -208,7 +208,7 @@ class Instalacion(CodeModel):
 
         if (
             self.fecha_inicio
-            and self.fecha_inicio.date() < self.fecha_programada
+            and timezone.localdate(self.fecha_inicio) < self.fecha_programada
         ):
             errores["fecha_inicio"] = _(
                 "La fecha de inicio no puede ser anterior "

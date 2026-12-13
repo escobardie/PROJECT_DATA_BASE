@@ -266,6 +266,7 @@ def actualizar_totales_proyecto(
 
     resumen = (
         proyecto.detalles
+        .filter(is_active=True)  # las bajas lógicas no suman
         .aggregate(
             subtotal=Sum(
                 "subtotal"

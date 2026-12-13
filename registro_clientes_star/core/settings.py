@@ -15,6 +15,46 @@ SECRET_KEY = config('SECRET_KEY')
 DEBUG = config('DEBUG', default=False, cast=bool)
 
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default=[], cast=Csv())
+
+
+# ======================================================
+# SEGURIDAD
+# ======================================================
+# Claves anteriores aceptadas mientras se rota SECRET_KEY: las
+# sesiones abiertas siguen válidas. Ver .env.example.
+SECRET_KEY_FALLBACKS = config('SECRET_KEY_FALLBACKS', default='', cast=Csv())
+
+# Dominios desde los que se envían formularios (con esquema),
+# p. ej. https://gestionagua.pythonanywhere.com
+CSRF_TRUSTED_ORIGINS = config('CSRF_TRUSTED_ORIGINS', default='', cast=Csv())
+
+# Sesión: se cierra tras 8 horas sin uso (una jornada laboral).
+SESSION_COOKIE_AGE = config('SESSION_COOKIE_AGE', default=60 * 60 * 8, cast=int)
+SESSION_SAVE_EVERY_REQUEST = True
+
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'same-origin'
+X_FRAME_OPTIONS = 'SAMEORIGIN'  # el admin abre ventanas emergentes propias
+
+if not DEBUG:
+    # Producción: todo por HTTPS. PythonAnywhere termina el TLS en su
+    # proxy y avisa el esquema original con X-Forwarded-Proto.
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=True, cast=bool)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    # HSTS: empezar con poco tiempo y subirlo (p. ej. 31536000)
+    # cuando se confirme que todo funciona por HTTPS.
+    SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=3600, cast=int)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = False
+    SECURE_HSTS_PRELOAD = False
+
+# Avisos de "check --deploy" que se aceptan a propósito:
+#  - W005/W021: HSTS sin subdominios ni preload, porque el sitio vive en un
+#    subdominio compartido (pythonanywhere.com) que no controlamos.
+#  - W019: X-Frame-Options SAMEORIGIN en lugar de DENY, para las ventanas
+#    emergentes del propio admin.
+SILENCED_SYSTEM_CHECKS = ['security.W005', 'security.W021', 'security.W019']
 AUTH_USER_MODEL = "usuarios.Usuario"
 
 # Application definition
@@ -102,6 +142,23 @@ DATABASES = {
 }
 
 
+# Tests: por defecto en SQLite en memoria (rápidos y sin pedir
+# permisos de MySQL; así corren también en GitHub Actions).
+# Con TEST_DB=mysql usan una base test_<DB_NAME>, para lo cual el
+# usuario de MySQL necesita permiso para crearla.
+import sys  # noqa: E402
+
+if 'test' in sys.argv[1:2] and config('TEST_DB', default='sqlite') == 'sqlite':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': ':memory:',
+        }
+    }
+    # Hashing rápido para crear usuarios en los tests.
+    PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+
+
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
 
@@ -111,6 +168,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 10},
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
@@ -185,6 +243,28 @@ GOOGLE_DRIVE_ROOT_FOLDER_NAME = (
 # Generar con:  python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
 FIELD_ENCRYPTION_KEY = config('FIELD_ENCRYPTION_KEY', default='')
+
+
+# ======================================================
+# REGISTRO DE ERRORES
+# ======================================================
+# Los errores y avisos van a la consola (en PythonAnywhere
+# quedan en el "error log" del sitio).
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'simple': {'format': '[{asctime}] {levelname} {name}: {message}', 'style': '{'},
+    },
+    'handlers': {
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'simple'},
+    },
+    'root': {'handlers': ['consola'], 'level': 'WARNING'},
+    'loggers': {
+        'django.security': {'handlers': ['consola'], 'level': 'WARNING', 'propagate': False},
+    },
+}
 
 
 # ======================================================

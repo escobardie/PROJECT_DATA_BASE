@@ -3,6 +3,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from apps.common.choices import (
@@ -429,7 +430,7 @@ class Proyecto(CodeModel):
             self.fecha_planificada
             and self.fecha_recepcion_solicitud
             and self.fecha_planificada
-            < self.fecha_recepcion_solicitud.date()
+            < timezone.localdate(self.fecha_recepcion_solicitud)
         ):
             errores["fecha_planificada"] = _(
                 "La fecha planificada no puede ser anterior "
@@ -467,7 +468,7 @@ class Proyecto(CodeModel):
         if (
             self.fecha_envio_cliente
             and self.fecha_planificada
-            and self.fecha_envio_cliente.date()
+            and timezone.localdate(self.fecha_envio_cliente)
             < self.fecha_planificada
         ):
             errores["fecha_envio_cliente"] = _(
@@ -594,7 +595,7 @@ class Proyecto(CodeModel):
             self.fecha_inicio
             and self.fecha_respuesta_cliente
             and self.fecha_inicio
-            < self.fecha_respuesta_cliente.date()
+            < timezone.localdate(self.fecha_respuesta_cliente)
         ):
             errores["fecha_inicio"] = _(
                 "La fecha de inicio no puede ser anterior "

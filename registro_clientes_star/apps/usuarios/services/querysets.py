@@ -596,12 +596,8 @@ def filtrar_instalaciones(
         return (
             queryset
             .filter(
-                Q(
-                    tecnicos__usuario=usuario,
-                )
-                | Q(
-                    orden_trabajo__tecnicos__tecnico=usuario,
-                )
+                # El equipo técnico vive en la OT de origen.
+                orden_trabajo__tecnicos__tecnico=usuario,
             )
             .distinct()
         )
@@ -679,12 +675,8 @@ def filtrar_dispositivos_instalados(
         return (
             queryset
             .filter(
-                Q(
-                    instalacion__tecnicos__usuario=usuario,
-                )
-                | Q(
-                    instalacion__orden_trabajo__tecnicos__tecnico=usuario,
-                )
+                # El equipo técnico vive en la OT de origen.
+                instalacion__orden_trabajo__tecnicos__tecnico=usuario,
             )
             .distinct()
         )

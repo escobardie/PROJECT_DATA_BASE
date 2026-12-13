@@ -160,9 +160,8 @@ def _validar_equipo_modificable(
             {
                 "orden_trabajo": _(
                     "La orden ya generó una instalación. "
-                    "El equipo técnico de la OT quedó cerrado. "
-                    "Los cambios posteriores deben realizarse "
-                    "sobre los técnicos de la instalación."
+                    "El equipo técnico de la OT quedó cerrado, "
+                    "porque es el que figura en la instalación."
                 )
             }
         )

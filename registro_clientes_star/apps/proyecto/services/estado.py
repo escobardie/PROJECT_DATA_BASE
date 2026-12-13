@@ -731,7 +731,7 @@ def finalizar_proyecto(
     # ==================================================
 
     fechas_ot_finalizadas = [
-        orden.fecha_finalizacion.date()
+        timezone.localdate(orden.fecha_finalizacion)
         for orden in ordenes
         if (
             orden.estado
