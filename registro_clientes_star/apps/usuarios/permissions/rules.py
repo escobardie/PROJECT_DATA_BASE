@@ -1386,45 +1386,6 @@ def puede_programar_ot(
         }
     )
 
-def puede_registrar_envio_ot(
-    usuario: AbstractBaseUser | None,
-    orden_trabajo,
-) -> bool:
-    """
-    Indica si puede registrarse el envío
-    comercial al cliente.
-
-    La fecha puede estar precargada.
-
-    El envío se considera registrado cuando existe
-    usuario_envio_cliente.
-
-    Una OT generada desde Proyecto aprobado ya hereda
-    fecha y usuario de envío, por lo que esta acción
-    no vuelve a estar disponible.
-    """
-
-    if not puede_editar_orden_trabajo(
-        usuario,
-        orden_trabajo,
-    ):
-        return False
-
-    if not orden_trabajo.requiere_aceptacion_cliente:
-        return False
-
-    if not orden_trabajo.fecha_recepcion_solicitud:
-        return False
-
-    # Envío ya confirmado o heredado.
-    if orden_trabajo.usuario_envio_cliente_id:
-        return False
-
-    return orden_trabajo.estado in {
-        EstadoOrdenTrabajoChoices.PENDIENTE,
-        EstadoOrdenTrabajoChoices.PROGRAMADA,
-    }
-
 def puede_registrar_respuesta_ot(
     usuario: AbstractBaseUser | None,
     orden_trabajo,

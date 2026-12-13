@@ -1,0 +1,19 @@
+{% extends "admin/common/ficha_planilla.html" %}
+{% load i18n admin_urls %}
+
+{# Ficha común + botón para abrir el presupuesto en PDF. #}
+
+{% block object-tools-items %}
+    {{ block.super }}
+    {% if original %}
+        <li class="cs-action">
+            <a href="{% url 'admin:telecom_presupuestotelecom_presupuesto_pdf' original.pk %}"
+               class="viewsitelink"
+               target="_blank"
+               rel="noopener"
+               title="{% translate 'Abre el presupuesto en PDF (guardá antes los cambios de la planilla)' %}">
+                {% translate "Presupuesto PDF" %}
+            </a>
+        </li>
+    {% endif %}
+{% endblock %}

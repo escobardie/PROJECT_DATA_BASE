@@ -79,6 +79,8 @@ class PresupuestoTelecom(CodeModel):
         related_name="presupuestos_telecom",
         blank=True,
         null=True,
+        # Los recargos dados de baja no se ofrecen al cargar.
+        limit_choices_to={"is_active": True},
         verbose_name=_("Recargo aplicado"),
         help_text=_(
             "Recargo por turno/distancia/día, si "

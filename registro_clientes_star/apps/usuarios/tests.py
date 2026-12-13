@@ -7,6 +7,7 @@ Tests de roles y permisos: helpers de roles, permisos generales
 
 from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from apps.common import testing as t
@@ -242,15 +243,46 @@ class ReglasProyectoTests(_ConRoles):
             rules.puede_ver_proyecto(self.usuario_cliente, self.proyecto_ajeno)
         )
 
-    def test_puede_ver_proyecto_requiere_permiso_view(self):
+    def test_tecnico_ve_solo_los_proyectos_de_sus_ot(self):
         """
-        Además del alcance, hace falta el permiso view_proyecto:
-        crear_roles no se lo da a TECNICOS, así que el técnico no
-        ve el proyecto aunque filtrar_proyectos lo incluya.
+        El técnico consulta los proyectos de las OT a las que está
+        asignado (en modo lectura), y ningún otro.
         """
 
-        self.assertFalse(rules.puede_ver_proyecto(self.tecnico, self.proyecto_tecnico))
+        self.assertTrue(rules.puede_ver_proyecto(self.tecnico, self.proyecto_tecnico))
         self.assertFalse(rules.puede_ver_proyecto(self.tecnico, self.proyecto_ajeno))
+
+    def test_tecnico_abre_el_proyecto_sin_precios(self):
+        """
+        En el admin, el técnico ve la planilla con ítems y cantidades,
+        pero ni precios ni costos ni el resumen con importes.
+        """
+
+        t.crear_detalle(proyecto=self.proyecto_tecnico, cantidad="2")
+        self.client.force_login(self.tecnico)
+
+        respuesta = self.client.get(
+            reverse("admin:proyecto_proyecto_change", args=[self.proyecto_tecnico.pk]),
+            HTTP_HOST="localhost",
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, 'id="planilla-ventas"')
+        self.assertContains(respuesta, "field-cantidad")
+        for oculto in ("field-precio_unitario", "field-costo_ref", 'data-rp="total"'):
+            self.assertNotContains(respuesta, oculto)
+
+    def test_tecnico_no_abre_proyectos_ajenos(self):
+        """Un proyecto sin OT del técnico no se puede abrir."""
+
+        self.client.force_login(self.tecnico)
+
+        respuesta = self.client.get(
+            reverse("admin:proyecto_proyecto_change", args=[self.proyecto_ajeno.pk]),
+            HTTP_HOST="localhost",
+        )
+
+        self.assertIn(respuesta.status_code, (302, 403, 404))
 
     def test_puede_editar_proyecto_por_rol(self):
         """Editan gerencia y creadores; auditores y técnicos no."""

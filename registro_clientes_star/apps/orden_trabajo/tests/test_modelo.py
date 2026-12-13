@@ -159,3 +159,40 @@ class PropiedadesOrigenTests(TestCase):
         orden = crear_ot_servicio()
 
         self.assertFalse(orden.requiere_aceptacion_cliente)
+
+
+class OtSobreInstalacionExistenteTests(TestCase):
+    """
+    Una OT de service o reparación sobre una instalación ya hecha
+    no necesita proyecto, servicio ni presupuesto de origen.
+    """
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.sucursal = t.crear_sucursal()
+        orden_original = crear_ot_servicio(
+            servicio_contratado=crear_servicio_contratado(sucursal=cls.sucursal),
+        )
+        cls.instalacion = crear_instalacion(orden_original)
+
+    def _orden(self):
+        return OrdenTrabajo(
+            titulo="Service de cámaras",
+            responsable=t.crear_usuario(),
+            instalacion_relacionada=self.instalacion,
+        )
+
+    def test_la_instalacion_es_origen_valido(self):
+        """Valida sin otro origen y toma la sucursal de la instalación."""
+        orden = self._orden()
+
+        orden.full_clean()
+
+        self.assertEqual(orden.sucursal_id, self.sucursal.pk)
+
+    def test_no_requiere_aceptacion_del_cliente(self):
+        """Como un servicio, no pasa por envío y aceptación del cliente."""
+        orden = self._orden()
+        orden.save()
+
+        self.assertFalse(orden.requiere_aceptacion_cliente)

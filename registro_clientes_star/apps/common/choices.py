@@ -40,20 +40,6 @@ class MonedaChoices(models.TextChoices):
     USD = "USD", _("Dólar estadounidense")
 
 
-class EstadoProyectoChoices(models.TextChoices):
-    """
-    Estados posibles de un proyecto.
-    """
-    BORRADOR = "BORRADOR", _("Borrador")
-    PRESUPUESTADO = "PRESUPUESTADO", _("Presupuestado")
-    ENVIADO = "ENVIADO", _("Enviado")
-    APROBADO = "APROBADO", _("Aprobado")
-    EN_EJECUCION = "EN_EJECUCION", _("En ejecución")
-    RECHAZADO = "RECHAZADO", _("Rechazado")
-    VENCIDO = "VENCIDO", _("Vencido")
-    CANCELADO = "CANCELADO", _("Cancelado")
-    FINALIZADO = "FINALIZADO", _("Finalizado")
-
 class EstadoFacturaChoices(models.TextChoices):
     """
     Estados posibles de una factura.
@@ -109,10 +95,10 @@ class TipoRecargoTelecomChoices(models.TextChoices):
     Recargos porcentuales aplicables a la mano de obra
     de telecom según turno, distancia y día.
 
-    Los combos no listados (por ejemplo, instalación
-    diurna, o desinstalación diurna a menos de 50 km)
-    no llevan recargo: se facturan al valor base del
-    catálogo.
+    Los combos no listados (por ejemplo, la instalación
+    diurna) no llevan recargo: se facturan al valor base
+    del catálogo. La desinstalación diurna a menos de
+    50 km se cobra a mitad de precio (factor 0,50).
     """
 
     INSTALACION_NOCTURNO_0_50 = (
@@ -122,6 +108,10 @@ class TipoRecargoTelecomChoices(models.TextChoices):
     INSTALACION_NOCTURNO_50_MAS = (
         "INSTALACION_NOCTURNO_50_MAS",
         _("Instalación nocturna (+50 km)"),
+    )
+    DESINSTALACION_DIURNO_0_50 = (
+        "DESINSTALACION_DIURNO_0_50",
+        _("Desinstalación diurna (0 a 50 km)"),
     )
     DESINSTALACION_DIURNO_50_MAS = (
         "DESINSTALACION_DIURNO_50_MAS",

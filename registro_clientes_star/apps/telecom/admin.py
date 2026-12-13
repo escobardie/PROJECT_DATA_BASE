@@ -1,4 +1,7 @@
 from django.contrib import admin
+from django.core.exceptions import PermissionDenied
+from django.http import Http404, HttpResponse
+from django.urls import path
 
 from .models import (
     ZonaTelecom,
@@ -178,6 +181,42 @@ class PresupuestoTelecomAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdm
     planilla_resumen_template = (
         "admin/telecom/presupuestotelecom/resumen_planilla.html"
     )
+    # Agrega el botón "Presupuesto PDF" a la ficha común.
+    change_form_template = "admin/telecom/presupuestotelecom/change_form.html"
+
+    # ======================================================
+    # PRESUPUESTO EN PDF
+    # ======================================================
+
+    def get_urls(self):
+        return [
+            path(
+                "<path:object_id>/presupuesto-pdf/",
+                self.admin_site.admin_view(self.presupuesto_pdf_view),
+                name="telecom_presupuestotelecom_presupuesto_pdf",
+            ),
+            *super().get_urls(),
+        ]
+
+    def presupuesto_pdf_view(self, request, object_id):
+        """Abre el presupuesto en PDF para enviar al cliente."""
+
+        from apps.telecom.services.presupuesto_pdf import generar_pdf_telecom
+
+        presupuesto = self.get_object(request, object_id)
+
+        if presupuesto is None:
+            raise Http404
+
+        if not self.has_view_permission(request, presupuesto):
+            raise PermissionDenied
+
+        contenido, nombre = generar_pdf_telecom(presupuesto)
+
+        respuesta = HttpResponse(contenido, content_type="application/pdf")
+        respuesta["Content-Disposition"] = f'inline; filename="{nombre}"'
+
+        return respuesta
 
 
     # ======================================================

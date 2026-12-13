@@ -397,3 +397,71 @@ class DetallePresupuestoTelecomTests(TestCase):
             self.presupuesto.total_mano_obra_ajustado,
             Decimal("1800.00"),
         )
+
+
+# ======================================================
+# PRESUPUESTO EN PDF
+# ======================================================
+
+class PresupuestoTelecomPdfTests(TestCase):
+    """Totales por moneda y descarga del presupuesto Telecom en PDF."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.urls import reverse
+
+        _crear_zona("Chaco", factor="1.50")
+        cls.presupuesto = _crear_presupuesto(
+            t.crear_sucursal(provincia="Chaco"),
+            recargo=_crear_recargo(factor="1.20"),
+        )
+        DetallePresupuestoTelecom.objects.create(
+            presupuesto=cls.presupuesto,
+            concepto=_crear_concepto(TipoConceptoTelecomChoices.MANO_DE_OBRA, precio="1000.00"),
+            cantidad=Decimal("2"),
+        )
+        DetallePresupuestoTelecom.objects.create(
+            presupuesto=cls.presupuesto,
+            concepto=_crear_concepto(TipoConceptoTelecomChoices.MATERIAL, precio="25.00"),
+            cantidad=Decimal("4"),
+        )
+        cls.url_pdf = reverse(
+            "admin:telecom_presupuestotelecom_presupuesto_pdf", args=[cls.presupuesto.pk]
+        )
+
+    def test_totales_por_moneda_con_factores(self):
+        """Mano de obra 2.000 × 1,5 × 1,2 = 3.600 ARS; materiales 100 USD."""
+        from apps.telecom.services.presupuesto_pdf import armar_documento_telecom
+
+        totales = dict(armar_documento_telecom(self.presupuesto).totales)
+
+        self.assertEqual(totales["Subtotal mano de obra ARS"], "2.000,00")
+        self.assertEqual(totales["Factor de zona"], "× 1,50")
+        self.assertEqual(totales["Recargo"], "× 1,20")
+        self.assertEqual(totales["Total mano de obra ARS"], "3.600,00")
+        self.assertEqual(totales["Total materiales USD"], "100,00")
+
+    def test_moneda_segun_el_tipo_de_concepto(self):
+        """Cada línea indica ARS (mano de obra) o USD (materiales)."""
+        from apps.telecom.services.presupuesto_pdf import armar_documento_telecom
+
+        monedas = [fila[4] for fila in armar_documento_telecom(self.presupuesto).filas]
+
+        self.assertEqual(sorted(monedas), ["ARS", "USD"])
+
+    def test_descarga_y_boton(self):
+        """El superusuario ve el botón en la ficha y descarga el PDF."""
+        from django.urls import reverse
+
+        self.client.force_login(t.crear_usuario(superusuario=True))
+
+        ficha = self.client.get(
+            reverse("admin:telecom_presupuestotelecom_change", args=[self.presupuesto.pk]),
+            HTTP_HOST="localhost",
+        )
+        self.assertContains(ficha, self.url_pdf)
+        self.assertContains(ficha, 'id="resumen-planilla"')
+
+        respuesta = self.client.get(self.url_pdf, HTTP_HOST="localhost")
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertTrue(respuesta.content.startswith(b"%PDF"))

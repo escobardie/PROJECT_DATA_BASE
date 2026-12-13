@@ -507,6 +507,9 @@ CONFIGURACION_ROLES: dict[str, tuple[PermisoModelo, ...]] = {
         ),
         *DISPOSITIVOS_LECTURA,
         *CATALOGO_LECTURA,
+        # Consulta de los proyectos de sus OT (los precios y
+        # costos se ocultan por regla, ver puede_ver_costos_proyecto).
+        *PROYECTOS_LECTURA,
     ),
 
     ROL_CREADORES_PROYECTO: (

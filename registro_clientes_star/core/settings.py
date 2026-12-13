@@ -246,6 +246,35 @@ FIELD_ENCRYPTION_KEY = config('FIELD_ENCRYPTION_KEY', default='')
 
 
 # ======================================================
+# DATOS DE LA EMPRESA (presupuestos en PDF)
+# ======================================================
+# Se imprimen en el encabezado de los presupuestos. El logo es
+# opcional: un PNG o JPG en la ruta indicada (por defecto
+# media/empresa/logo.png).
+
+EMPRESA = {
+    'nombre': config('EMPRESA_NOMBRE', default='Star'),
+    'cuit': config('EMPRESA_CUIT', default=''),
+    'direccion': config('EMPRESA_DIRECCION', default=''),
+    'telefono': config('EMPRESA_TELEFONO', default=''),
+    'email': config('EMPRESA_EMAIL', default=''),
+    'web': config('EMPRESA_WEB', default=''),
+    'logo': config('EMPRESA_LOGO', default=str(MEDIA_ROOT / 'empresa' / 'logo.png')),
+    'condiciones_presupuesto': config(
+        'EMPRESA_CONDICIONES_PRESUPUESTO',
+        default=(
+            'Precios expresados en la moneda indicada. '
+            'Forma de pago y plazos de entrega a convenir. '
+            'El presupuesto queda sujeto a confirmación de disponibilidad.'
+        ),
+    ),
+}
+
+# Días de validez que se informan en el presupuesto.
+PRESUPUESTO_VALIDEZ_DIAS = config('PRESUPUESTO_VALIDEZ_DIAS', default=15, cast=int)
+
+
+# ======================================================
 # REGISTRO DE ERRORES
 # ======================================================
 # Los errores y avisos van a la consola (en PythonAnywhere

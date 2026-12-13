@@ -27,8 +27,6 @@ PAYMENT_CODE_PREFIX = "PAG"
 DETALLE_FACTURA_CODE_PREFIX = "DFAC"
 NUM_FACTURA_CODE_PREFIX = "NFAC"
 
-PROJECT_DETAIL_CODE_PREFIX = "DPY"
-
 ZONE_TELECOM_CODE_PREFIX = "ZONT"
 CONCEPT_TELECOM_CODE_PREFIX = "CTEL"
 SURCHARGE_TELECOM_CODE_PREFIX = "RTEL"
@@ -117,18 +115,6 @@ MAX_UPLOAD_SIZE = 10 * 1024 * 1024  # 10 MB
 
 DEFAULT_PAYMENT_DAYS = 30
 
-
-# ==========================================================
-# CÓDIGOS DE NEGOCIO
-# ==========================================================
-
-DEVICE_TYPE_CODE_PREFIX = "TDP"
-
-DEVICE_BRAND_CODE_PREFIX = "MAR"
-
-DEVICE_MODEL_CODE_PREFIX = "MOD"
-
-DEVICE_CODE_PREFIX = "DSP"
 
 # ==========================================================
 # PORCENTAJE DE DESCUENTO

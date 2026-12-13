@@ -26,6 +26,9 @@
         </span>
     </header>
 
+    {# Sin permiso de importes (técnicos, creadores) sólo se ve #}
+    {# el conteo de ítems y unidades: nada de precios.          #}
+    {% if resumen_planilla.visible %}
     <div class="rp-grid">
 
         {# ---------- Composición por tipo ---------- #}
@@ -35,8 +38,6 @@
                 <li class="rp-vacio">{% translate "Agregá líneas a la planilla." %}</li>
             </ul>
         </section>
-
-        {% if resumen_planilla.visible %}
 
             {# ---------- Rentabilidad ---------- #}
             <section class="rp-card rp-rentabilidad">
@@ -67,7 +68,6 @@
                 </div>
             </section>
 
-        {% endif %}
-
     </div>
+    {% endif %}
 </aside>

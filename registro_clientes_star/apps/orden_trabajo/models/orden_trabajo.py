@@ -460,19 +460,23 @@ class OrdenTrabajo(CodeModel):
                 self.proyecto_id,
                 self.servicio_contratado_id,
                 self.presupuesto_telecom_id,
+                # Service o reparación sobre una instalación
+                # ya hecha: no necesita origen comercial.
+                self.instalacion_relacionada_id,
             )
         )
 
         if not tiene_origen:
             mensaje = _(
                 "La orden de trabajo debe estar relacionada "
-                "con un proyecto, un servicio contratado "
-                "o un presupuesto Telecom."
+                "con un proyecto, un servicio contratado, "
+                "un presupuesto Telecom o una instalación existente."
             )
 
             errores["proyecto"] = mensaje
             errores["servicio_contratado"] = mensaje
             errores["presupuesto_telecom"] = mensaje
+            errores["instalacion_relacionada"] = mensaje
 
         # ==================================================
         # TIPO DE FLUJO COMERCIAL
@@ -617,16 +621,6 @@ class OrdenTrabajo(CodeModel):
                 "de indicar la fecha de finalización."
             )
 
-        if (
-            self.fecha_inicio
-            and self.fecha_finalizacion
-            and self.fecha_finalizacion
-            < self.fecha_inicio
-        ):
-            errores["fecha_finalizacion"] = _(
-                "La fecha de finalización no puede ser anterior "
-                "a la fecha de inicio."
-            )
         if (
             self.fecha_inicio
             and self.fecha_finalizacion

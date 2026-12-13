@@ -113,6 +113,26 @@
     {% if original %}
 
         {# ================================================== #}
+        {# PRESUPUESTO PARA EL CLIENTE                        #}
+        {# ================================================== #}
+
+        {% if puede_descargar_presupuesto_pdf %}
+
+            <li class="cs-action">
+                <a
+                    href="{% url 'admin:proyecto_proyecto_presupuesto_pdf' original.pk %}"
+                    class="viewsitelink"
+                    target="_blank"
+                    rel="noopener"
+                    title="{% translate 'Abre el presupuesto en PDF (guardá antes los cambios de la planilla)' %}"
+                >
+                    {% translate "Presupuesto PDF" %}
+                </a>
+            </li>
+
+        {% endif %}
+
+        {# ================================================== #}
         {# GESTIÓN DOCUMENTAL                                 #}
         {# ================================================== #}
 

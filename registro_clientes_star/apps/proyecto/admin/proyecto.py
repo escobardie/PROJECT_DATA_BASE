@@ -9,6 +9,7 @@ from django.db.models import Count
 from django.http import (
     FileResponse,
     Http404,
+    HttpResponse,
     HttpResponseNotAllowed,
     HttpResponseRedirect,
 )
@@ -866,6 +867,18 @@ class ProyectoAdmin(FichaAdminMixin, ModelAdmin):
             ),
 
             # ==================================================
+            # PRESUPUESTO EN PDF
+            # ==================================================
+
+            path(
+                "<path:object_id>/presupuesto-pdf/",
+                self.admin_site.admin_view(
+                    self.presupuesto_pdf_view
+                ),
+                name="proyecto_proyecto_presupuesto_pdf",
+            ),
+
+            # ==================================================
             # ARCHIVOS
             # ==================================================
 
@@ -1106,6 +1119,30 @@ class ProyectoAdmin(FichaAdminMixin, ModelAdmin):
             mensaje,
             level=messages.ERROR,
         )
+
+    def presupuesto_pdf_view(self, request, object_id):
+        """
+        Descarga el presupuesto del proyecto en PDF para
+        enviar al cliente (sólo precios de venta).
+        """
+
+        from apps.proyecto.services.presupuesto_pdf import generar_pdf_proyecto
+
+        proyecto = self._obtener_proyecto(request, object_id)
+
+        if proyecto is None:
+            raise Http404
+
+        if not puede_ver_costos_del_proyecto(request.user, proyecto):
+            raise PermissionDenied
+
+        contenido, nombre = generar_pdf_proyecto(proyecto)
+
+        respuesta = HttpResponse(contenido, content_type="application/pdf")
+        # inline: se abre en el navegador, desde donde se puede descargar.
+        respuesta["Content-Disposition"] = f'inline; filename="{nombre}"'
+
+        return respuesta
 
     def _obtener_proyecto(
         self,
@@ -2031,6 +2068,13 @@ class ProyectoAdmin(FichaAdminMixin, ModelAdmin):
                     # ==========================================
                     # ARCHIVOS
                     # ==========================================
+
+                    "puede_descargar_presupuesto_pdf": (
+                        puede_ver_costos_del_proyecto(
+                            request.user,
+                            proyecto,
+                        )
+                    ),
 
                     "puede_ver_archivos_proyecto": (
                         puede_ver_proyecto(
