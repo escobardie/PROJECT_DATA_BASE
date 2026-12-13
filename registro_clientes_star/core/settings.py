@@ -274,8 +274,8 @@ EMPRESA = {
     'inicio_actividad': config('EMPRESA_INICIO_ACTIVIDAD', default='01/11/95'),
 }
 
-# Carpeta con calibri.ttf / calibrib.ttf para los PDF (opcional:
-# en Windows se toman del sistema; si no hay, se usa Carlito o Helvetica).
+# Carpeta con segoeui.ttf / seguisb.ttf para los PDF (opcional:
+# en Windows se toman del sistema; si no hay, Calibri, Carlito o Helvetica).
 PRESUPUESTO_FUENTES_DIR = config('PRESUPUESTO_FUENTES_DIR', default='')
 
 

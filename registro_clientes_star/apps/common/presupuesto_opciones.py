@@ -144,14 +144,14 @@ class PreparacionPresupuestoForm(forms.Form):
     empresa = forms.CharField(
         label="Empresa",
         required=False,
-        widget=forms.Textarea(attrs={"rows": 3}),
         help_text="Tarjeta \"Datos del emisor\": el primer renglón va destacado. Un dato por renglón.",
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
     datos_fiscales = forms.CharField(
         label="Datos fiscales",
         required=False,
         widget=forms.Textarea(attrs={"rows": 3}),
-        help_text="Debajo de la empresa. La fecha y el N° de presupuesto van en el recuadro de arriba.",
+        help_text="Se imprimen debajo de la empresa, con el mismo formato. Un dato por renglón.",
     )
     titulo = forms.CharField(
         label="Título del trabajo",

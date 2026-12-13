@@ -14,7 +14,7 @@ Diseño institucional sobre el modelo "0000_PRESUPUESTO":
 - Totales a la derecha, el final resaltado en verde.
 - Observaciones y "Aclaraciones comerciales" (un renglón por
   aclaración: título a la izquierda, texto a la derecha).
-- Todo en Calibri, con un mínimo de 10 pt.
+- Segoe UI en grafito azulado, con un mínimo de 10 pt.
 
 Lo opcional se elige antes de generar (ver presupuesto_opciones.py).
 """
@@ -51,15 +51,14 @@ from reportlab.platypus import (
 # MODELO INSTITUCIONAL
 # ======================================================
 
-VERDE_MARCA = colors.HexColor("#1e7640")
-VERDE_SUAVE = colors.HexColor("#eaf3ed")
-VERDE_LINEA = colors.HexColor("#9cc5aa")
-VERDE_OSCURO = colors.HexColor("#175c32")
-TINTA = colors.HexColor("#1f2a24")          # texto: casi negro, más suave
-FONDO_SUAVE = colors.HexColor("#f3f6f4")    # tarjetas y filas alternas
-LINEA_SUAVE = colors.HexColor("#d5ddd8")
-GRIS_FILA = colors.HexColor("#d9d9d9")
-GRIS_TEXTO = colors.HexColor("#555555")
+# Diseño "Ejecutivo": grafito azulado; el verde queda en el membrete.
+ACENTO = colors.HexColor("#2f3e4c")          # títulos, cabecera de tabla, total
+ACENTO_OSCURO = colors.HexColor("#1c2833")
+ACENTO_LINEA = colors.HexColor("#aab6c2")    # línea bajo los títulos de sección
+TINTA = colors.HexColor("#222b33")           # texto
+FONDO_SUAVE = colors.HexColor("#f3f5f7")     # tarjetas y filas alternas
+LINEA_SUAVE = colors.HexColor("#d8dee4")
+GRIS_TEXTO = colors.HexColor("#5f6b76")
 
 MARGEN_SUPERIOR = 25 * mm
 MARGEN_INFERIOR = 32 * mm    # deja lugar al pie de 3 líneas + logo
@@ -76,12 +75,12 @@ LOGO_PIE = IMAGENES / "grupostar.png"
 
 
 # ======================================================
-# FUENTE (Calibri)
+# FUENTE (Segoe UI)
 # ======================================================
-# Calibri es de Microsoft y no se incluye en el repositorio: se
-# toma del sistema (Windows la trae; en Linux se instala) o de la
-# carpeta PRESUPUESTO_FUENTES_DIR. Si no está, se usa Carlito
-# (libre, mismas medidas) y, en último caso, Helvetica.
+# Segoe UI es de Microsoft y no se incluye en el repositorio: se
+# toma del sistema (Windows la trae) o de la carpeta
+# PRESUPUESTO_FUENTES_DIR. Si no está, se prueban Calibri, Carlito
+# (libre) y, en último caso, Helvetica.
 
 TAMANIO_MINIMO = 10
 
@@ -95,6 +94,8 @@ _CARPETAS_FUENTES = (
 )
 
 _FAMILIAS = (
+    # La "negrita" de Segoe UI es la Semibold: más elegante.
+    ("SegoeUI", ("segoeui.ttf", "seguisb.ttf", "segoeuii.ttf", "seguisbi.ttf")),
     ("Calibri", ("calibri.ttf", "calibrib.ttf", "calibrii.ttf", "calibriz.ttf")),
     ("Carlito", ("Carlito-Regular.ttf", "Carlito-Bold.ttf", "Carlito-Italic.ttf", "Carlito-BoldItalic.ttf")),
 )
@@ -118,8 +119,8 @@ def _buscar_archivo(nombre, carpetas):
 
 def fuentes():
     """
-    (normal, negrita) registradas en reportlab. Calibri si está
-    disponible; si no, Carlito o Helvetica.
+    (normal, negrita) registradas en reportlab. Segoe UI si está
+    disponible; si no, Calibri, Carlito o Helvetica.
     """
 
     global _fuentes
@@ -257,38 +258,35 @@ class DocumentoPresupuesto:
 def _estilos():
     normal, negrita = fuentes()
     base = ParagraphStyle(
-        "base", fontName=normal, fontSize=11, leading=14.5, textColor=TINTA,
+        "base", fontName=normal, fontSize=10, leading=13.5, textColor=TINTA,
     )
     fila = dict(fontSize=TAMANIO_MINIMO, leading=13)
 
     return {
         "normal": base,
         "documento": ParagraphStyle(
-            "documento", parent=base, fontName=negrita, fontSize=30, leading=32,
-            textColor=VERDE_MARCA,
+            "documento", parent=base, fontName=negrita, fontSize=22, leading=25,
+            textColor=ACENTO,
         ),
         "trabajo": ParagraphStyle(
-            "trabajo", parent=base, fontName=negrita, fontSize=13, leading=16,
+            "trabajo", parent=base, fontName=negrita, fontSize=12, leading=15,
             spaceBefore=2,
         ),
         "meta_etiqueta": ParagraphStyle(
             "meta_etiqueta", parent=base, textColor=GRIS_TEXTO, **fila,
         ),
         "meta_valor": ParagraphStyle(
-            "meta_valor", parent=base, fontName=negrita, fontSize=11.5, leading=14,
+            "meta_valor", parent=base, fontName=negrita, fontSize=11, leading=14,
             alignment=TA_RIGHT,
         ),
         "rotulo": ParagraphStyle(
-            "rotulo", parent=base, fontName=negrita, textColor=VERDE_MARCA,
+            "rotulo", parent=base, fontName=negrita, textColor=ACENTO,
             spaceAfter=2, **fila,
         ),
         "parte_nombre": ParagraphStyle(
-            "parte_nombre", parent=base, fontName=negrita, fontSize=11.5, leading=14.5,
+            "parte_nombre", parent=base, fontName=negrita, fontSize=11, leading=14,
         ),
-        "parte": ParagraphStyle("parte", parent=base, fontSize=10.5, leading=14),
-        "parte_gris": ParagraphStyle(
-            "parte_gris", parent=base, textColor=GRIS_TEXTO, **fila,
-        ),
+        "parte": ParagraphStyle("parte", parent=base, fontSize=10, leading=13.5),
         "chico": ParagraphStyle("chico", parent=base, textColor=GRIS_TEXTO, **fila),
         "celda": ParagraphStyle("celda", parent=base, **fila),
         "celda_num": ParagraphStyle("celda_num", parent=base, alignment=TA_RIGHT, **fila),
@@ -300,8 +298,8 @@ def _estilos():
             alignment=TA_RIGHT, **fila,
         ),
         "seccion": ParagraphStyle(
-            "seccion", parent=base, fontName=negrita, fontSize=11.5, leading=14,
-            textColor=VERDE_MARCA,
+            "seccion", parent=base, fontName=negrita, fontSize=10.5, leading=13.5,
+            textColor=ACENTO,
         ),
     }
 
@@ -342,7 +340,7 @@ def _encabezado_seccion(texto, ancho, est):
     return [
         Paragraph(escape(texto.upper()), est["seccion"]),
         HRFlowable(
-            width=ancho, thickness=0.8, color=VERDE_LINEA, spaceBefore=2.5, spaceAfter=3 * mm,
+            width=ancho, thickness=0.8, color=ACENTO_LINEA, spaceBefore=2.5, spaceAfter=3 * mm,
         ),
     ]
 
@@ -364,11 +362,11 @@ def _cabecera(doc, est, ancho):
             [_p("Fecha", est["meta_etiqueta"]),
              _p(formatear_fecha(doc.fecha), est["meta_valor"])],
         ],
-        colWidths=[ancho_meta * 0.45, ancho_meta * 0.55],
+        colWidths=[ancho_meta * 0.52, ancho_meta * 0.48],
     )
     meta.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), FONDO_SUAVE),
-        ("LINEABOVE", (0, 0), (-1, 0), 2, VERDE_MARCA),
+        ("LINEABOVE", (0, 0), (-1, 0), 2, ACENTO),
         ("LINEBELOW", (0, 0), (-1, 0), 0.5, LINEA_SUAVE),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 1.8 * mm),
@@ -407,10 +405,8 @@ def _partes(doc, est, ancho):
     if lineas_empresa:
         emisor.append(_p(lineas_empresa[0], est["parte_nombre"], negritas=True))
         emisor += [_p(l, est["parte"], negritas=True) for l in lineas_empresa[1:]]
-    lineas_fiscales = _lineas(fiscales)
-    if lineas_fiscales:
-        emisor.append(Spacer(1, 1.5 * mm))
-        emisor += [_p(l, est["parte_gris"], negritas=True) for l in lineas_fiscales]
+    # Mismo formato que los renglones de la empresa.
+    emisor += [_p(l, est["parte"], negritas=True) for l in _lineas(fiscales)]
 
     cliente = [_p("DATOS DEL CLIENTE", est["rotulo"])]
     cliente += [_p(l, est["parte"], negritas=True) for l in _lineas(doc.sitio)]
@@ -423,8 +419,8 @@ def _partes(doc, est, ancho):
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("BACKGROUND", (0, 0), (0, 0), FONDO_SUAVE),
         ("BACKGROUND", (2, 0), (2, 0), FONDO_SUAVE),
-        ("LINEABOVE", (0, 0), (0, 0), 2, VERDE_MARCA),
-        ("LINEABOVE", (2, 0), (2, 0), 2, VERDE_MARCA),
+        ("LINEABOVE", (0, 0), (0, 0), 2, ACENTO),
+        ("LINEABOVE", (2, 0), (2, 0), 2, ACENTO),
         ("TOPPADDING", (0, 0), (-1, -1), 2.6 * mm),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 3 * mm),
         ("LEFTPADDING", (0, 0), (-1, -1), 4 * mm),
@@ -469,14 +465,14 @@ def _tabla_items(doc, est, ancho):
     tabla = Table([cabecera, *filas], colWidths=anchos, repeatRows=1)
 
     estilo = [
-        ("BACKGROUND", (0, 0), (-1, 0), VERDE_MARCA),
+        ("BACKGROUND", (0, 0), (-1, 0), ACENTO),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 1.6 * mm),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 1.8 * mm),
         ("LEFTPADDING", (0, 0), (-1, -1), 2 * mm),
         ("RIGHTPADDING", (0, 0), (-1, -1), 2 * mm),
         ("LINEBELOW", (0, 1), (-1, -2), 0.4, LINEA_SUAVE),
-        ("LINEBELOW", (0, -1), (-1, -1), 1, VERDE_MARCA),
+        ("LINEBELOW", (0, -1), (-1, -1), 1, ACENTO),
     ]
     for i in range(2, len(filas) + 1, 2):
         estilo.append(("BACKGROUND", (0, i), (-1, i), FONDO_SUAVE))
@@ -514,7 +510,7 @@ def _totales(doc, est, ancho):
         estilo = ParagraphStyle(
             f"total{i}", parent=est["normal"], alignment=TA_RIGHT,
             fontName=negrita if fuerte else normal,
-            fontSize=12.5 if fuerte else 11,
+            fontSize=12 if fuerte else 10.5,
             leading=15 if fuerte else 13.5,
             textColor=colors.white if fuerte else (GRIS_TEXTO if i < corte else TINTA),
         )
@@ -523,7 +519,7 @@ def _totales(doc, est, ancho):
         )
         filas.append([_p(etiqueta, estilo), _p(importe, valor)])
 
-    tabla = Table(filas, colWidths=[ancho * 0.30, ancho * 0.20], hAlign="RIGHT")
+    tabla = Table(filas, colWidths=[ancho * 0.36, ancho * 0.19], hAlign="RIGHT")
 
     estilo = [
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -531,7 +527,7 @@ def _totales(doc, est, ancho):
         ("BOTTOMPADDING", (0, 0), (-1, -1), 1.8 * mm),
         ("LEFTPADDING", (0, 0), (-1, -1), 3 * mm),
         ("RIGHTPADDING", (0, 0), (-1, -1), 2.5 * mm),
-        ("BACKGROUND", (0, corte), (-1, -1), VERDE_MARCA),
+        ("BACKGROUND", (0, corte), (-1, -1), ACENTO),
     ]
     if corte > 0:
         estilo.append(("LINEBELOW", (0, 0), (-1, corte - 1), 0.4, LINEA_SUAVE))
@@ -572,10 +568,10 @@ def _aclaraciones(doc, est, ancho):
 
     titulo_estilo = ParagraphStyle(
         "aclaracion_titulo", parent=est["normal"], fontName=fuentes()[1],
-        fontSize=10.5, leading=13.5, textColor=VERDE_OSCURO,
+        fontSize=10, leading=13.5, textColor=ACENTO_OSCURO,
     )
     texto_estilo = ParagraphStyle(
-        "aclaracion_texto", parent=est["normal"], fontSize=10.5, leading=13.5,
+        "aclaracion_texto", parent=est["normal"], fontSize=10, leading=13.5,
     )
 
     filas = []
@@ -598,7 +594,7 @@ def _aclaraciones(doc, est, ancho):
             ("LEFTPADDING", (0, 0), (0, -1), 3.5 * mm),
             ("LEFTPADDING", (1, 0), (1, -1), 3.5 * mm),
             ("RIGHTPADDING", (1, 0), (1, -1), 0),
-            ("LINEBEFORE", (0, 0), (0, -1), 2, VERDE_MARCA),
+            ("LINEBEFORE", (0, 0), (0, -1), 2, ACENTO),
             ("BACKGROUND", (0, 0), (0, -1), FONDO_SUAVE),
             ("LINEBELOW", (0, 0), (-1, -1), 0.4, LINEA_SUAVE),
         ]

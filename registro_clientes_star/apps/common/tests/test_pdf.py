@@ -137,7 +137,7 @@ class ColumnasDePrecioTests(SimpleTestCase):
 
 
 class FuenteTests(SimpleTestCase):
-    """El PDF usa Calibri (o su reemplazo) con un mínimo de 10 pt."""
+    """El PDF usa Segoe UI (o su reemplazo) con un mínimo de 10 pt."""
 
     def test_tamanio_minimo(self):
         from apps.common.pdf import TAMANIO_MINIMO, _estilos
@@ -151,5 +151,5 @@ class FuenteTests(SimpleTestCase):
 
         normal, negrita = fuentes()
 
-        self.assertIn(normal, ("Calibri", "Carlito", "Helvetica"))
+        self.assertIn(normal, ("SegoeUI", "Calibri", "Carlito", "Helvetica"))
         pdfmetrics.getFont(negrita)   # no lanza: está registrada
