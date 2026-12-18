@@ -239,6 +239,26 @@ class DocumentoRetirarView(PersonaMixin, View):
 # VACACIONES
 # ======================================================
 
+def _avisar_ordenes(request, persona, desde, hasta):
+    from .disponibilidad import aviso_ordenes_en_vacaciones
+
+    aviso = aviso_ordenes_en_vacaciones(persona, desde, hasta)
+    if aviso:
+        messages.warning(request, aviso)
+
+
+def _marcar_cruces(solicitudes):
+    """Agrega a cada solicitud pendiente las OT que se cruzan con sus fechas."""
+    from .disponibilidad import ordenes_en_vacaciones
+
+    for s in solicitudes:
+        s.ot_cruzadas = (
+            list(ordenes_en_vacaciones(s.usuario, s.fecha_desde, s.fecha_hasta)[:5])
+            if s.estado == SolicitudVacaciones.Estado.PENDIENTE else []
+        )
+    return solicitudes
+
+
 class VacacionesView(PersonaMixin, TemplateView):
     """
     Resumen, historial y alta. El empleado pide (queda pendiente);
@@ -269,7 +289,10 @@ class VacacionesView(PersonaMixin, TemplateView):
         contexto.update(
             resumen=resumen,
             periodos=periodos,
-            solicitudes=SolicitudVacaciones.objects.filter(usuario=persona)
+            solicitudes=_marcar_cruces(list(
+                SolicitudVacaciones.objects.filter(usuario=persona)
+                .select_related("usuario", "periodo", "respondida_por", "solicitada_por")
+            )) if contexto["gestiona"] else SolicitudVacaciones.objects.filter(usuario=persona)
             .select_related("periodo", "respondida_por", "solicitada_por"),
             anio_vigente=vac.anio_vigente(),
             faltantes=faltantes,
@@ -299,6 +322,11 @@ class VacacionesView(PersonaMixin, TemplateView):
                     "Se asignaron las vacaciones." if asignar
                     else "Se envió tu pedido de vacaciones: queda pendiente de aprobación.",
                 )
+                if asignar:
+                    _avisar_ordenes(
+                        request, self.persona(),
+                        form.cleaned_data["fecha_desde"], form.cleaned_data["fecha_hasta"],
+                    )
                 return redirect(self.url("vacaciones"))
         return self.render_to_response(self.get_context_data(form=form))
 
@@ -320,6 +348,7 @@ class SolicitudAccionView(PersonaMixin, View):
             elif self.modo == "gestion" and accion == "aprobar":
                 vac.aprobar(solicitud, request.user, texto)
                 messages.success(request, "Se asignaron las vacaciones.")
+                _avisar_ordenes(request, persona, solicitud.fecha_desde, solicitud.fecha_hasta)
             elif self.modo == "gestion" and accion == "rechazar":
                 vac.rechazar(solicitud, request.user, texto)
                 messages.success(request, "Se rechazó la solicitud.")
@@ -523,9 +552,9 @@ class PersonalListaView(PortalAccesoMixin, TemplateView):
             q=q,
             estado=estado,
             estados=Perfil.Estado.choices,
-            pendientes=SolicitudVacaciones.objects.filter(
+            pendientes=_marcar_cruces(list(SolicitudVacaciones.objects.filter(
                 estado=SolicitudVacaciones.Estado.PENDIENTE,
-            ).select_related("usuario", "periodo").order_by("fecha_desde"),
+            ).select_related("usuario", "periodo").order_by("fecha_desde"))),
             anio_vigente=vac.anio_vigente(),
         )
         return contexto

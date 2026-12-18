@@ -178,3 +178,4 @@
 .bloque-inicio__cabecera > a { grid-column: 2; grid-row: 1 / span 2; font-size: 0.9rem; }
 .panel__subtitulo { margin: 0 0 10px; font-size: 1rem; }
 .bloque-inicio .tarjeta__titulo { font-size: 0.95rem; }
+.ficha-laboral__vacaciones .mis-vacaciones__aviso--nuevo { margin: 0 0 8px; background: #ecfdf5; color: var(--color-exito); }

@@ -201,15 +201,59 @@ class AgendaView(PermisoModuloMixin, TemplateView):
                 "url": reverse("portal:instalacion_detalle", args=[instalacion.pk]),
             }
 
-    def _filas(self, items, columnas, tecnico):
+    def _ausencias(self, inicio, dias, solo):
+        """
+        {pk del técnico: (usuario, {fecha: motivo})} con los días en
+        que no está disponible: vacaciones asignadas o un estado
+        laboral que no le permite trabajar.
+        """
+
+        from apps.perfil.disponibilidad import ESTADOS_NO_DISPONIBLES
+        from apps.perfil.models import SolicitudVacaciones
+
+        fin = inicio + timedelta(days=dias - 1)
+        tecnicos = usuarios_tecnicos().select_related("perfil")
+        if solo:
+            tecnicos = tecnicos.filter(pk=solo)
+        tecnicos = {u.pk: u for u in tecnicos}
+        resultado = {}
+
+        def marcar(usuario, dia, motivo):
+            resultado.setdefault(usuario.pk, (usuario, {}))[1][dia] = motivo
+
+        for usuario in tecnicos.values():
+            perfil = getattr(usuario, "perfil", None)
+            if perfil and perfil.estado in ESTADOS_NO_DISPONIBLES:
+                for numero in range(dias):
+                    marcar(usuario, inicio + timedelta(days=numero), perfil.get_estado_display())
+
+        for vacaciones in SolicitudVacaciones.objects.filter(
+            usuario_id__in=list(tecnicos),
+            estado=SolicitudVacaciones.Estado.APROBADA,
+            fecha_desde__lte=fin,
+            fecha_hasta__gte=inicio,
+        ):
+            dia = max(vacaciones.fecha_desde, inicio)
+            while dia <= min(vacaciones.fecha_hasta, fin):
+                marcar(tecnicos[vacaciones.usuario_id], dia, "Vacaciones")
+                dia += timedelta(days=1)
+
+        return resultado
+
+    def _filas(self, items, columnas, tecnico, ausencias=None):
         """
         Una fila por técnico con sus trabajos de cada día. Un
         trabajo con varios técnicos aparece en la fila de cada uno;
         los que no tienen técnico van a una fila propia al final.
+        Los técnicos ausentes en el período tienen fila aunque no
+        tengan trabajos, con esos días marcados.
         """
 
         solo = self.request.user.pk if self.solo_propio() else tecnico
+        ausencias = ausencias or {}
         filas = {}
+        for clave, (usuario, _dias) in ausencias.items():
+            filas[clave] = {"usuario": usuario, "items": []}
 
         for item in items:
             asignados = [a.tecnico for a in item["tecnicos"]]
@@ -226,15 +270,18 @@ class AgendaView(PermisoModuloMixin, TemplateView):
             for item in fila["items"]:
                 por_dia.setdefault(item["dia"], []).append(item)
             usuario = fila["usuario"]
+            ausente = ausencias.get(clave, (None, {}))[1]
             resultado.append(
                 {
                     "usuario": usuario,
                     "sin_tecnico": clave == SIN_TECNICO,
                     "nombre": (usuario.get_full_name() or usuario.email) if usuario else "Sin técnico",
                     "total": len(fila["items"]),
+                    "dias_ausente": len(ausente),
                     "celdas": [
                         {
                             **columna,
+                            "ausencia": ausente.get(columna["fecha"], ""),
                             "items": sorted(
                                 por_dia.get(columna["fecha"], []),
                                 key=lambda item: (item["orden"], item["codigo"]),
@@ -289,7 +336,8 @@ class AgendaView(PermisoModuloMixin, TemplateView):
                 }
             )
 
-        filas = self._filas(items, columnas, tecnico)
+        solo = self.request.user.pk if self.solo_propio() else tecnico
+        filas = self._filas(items, columnas, tecnico, self._ausencias(lunes, cantidad_dias, solo))
         mas_cargado = max(columnas, key=lambda c: c["carga"])
 
         contexto.update(
@@ -309,7 +357,7 @@ class AgendaView(PermisoModuloMixin, TemplateView):
                 "total_ot": sum(1 for item in items if item["tipo"] == "OT"),
                 "total_instalaciones": sum(1 for item in items if item["tipo"] != "OT"),
                 "sin_tecnico": sum(1 for item in items if not item["tecnicos"]),
-                "tecnicos_ocupados": sum(1 for fila in filas if not fila["sin_tecnico"]),
+                "tecnicos_ocupados": sum(1 for fila in filas if not fila["sin_tecnico"] and fila["total"]),
                 "dia_mas_cargado": mas_cargado if mas_cargado["carga"] else None,
                 "tecnico": tecnico,
             }

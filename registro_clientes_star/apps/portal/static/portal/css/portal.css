@@ -924,3 +924,12 @@ a.linea__tramo:hover, a.linea__tramo:focus-visible { filter: brightness(1.08); o
 .turno--finalizada { border-left-color: #94a3b8; background: #f1f5f9; color: var(--color-texto-suave); }
 
 .muestra--estado { border: 1px solid #cbd5e1; border-left: 5px solid; border-radius: 3px; }
+
+/* Agenda: días en que el técnico no está disponible */
+.linea__celda--ausente {
+  background: repeating-linear-gradient(135deg, #ecfdf5 0 6px, #d1fae5 6px 12px);
+}
+.ausencia {
+  display: block; margin: 2px; padding: 1px 6px; border-radius: 999px;
+  background: #047857; color: #fff; font-size: 0.7rem; font-weight: 600; text-align: center;
+}

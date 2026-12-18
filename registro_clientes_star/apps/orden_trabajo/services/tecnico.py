@@ -35,6 +35,55 @@ from apps.usuarios.models import Usuario
 # VALIDACIONES GENERALES
 # ======================================================
 
+def fecha_de_trabajo(orden: OrdenTrabajo):
+    """
+    Día en que el técnico trabajaría en la OT, para controlar su
+    disponibilidad: hoy si ya está en curso; si no, la fecha
+    programada (o hoy, si quedó atrasada). None si no tiene fecha.
+    """
+
+    hoy = timezone.localdate()
+
+    if orden.estado in (
+        EstadoOrdenTrabajoChoices.EN_PROCESO,
+        EstadoOrdenTrabajoChoices.PAUSADA,
+    ):
+        return hoy
+
+    if not orden.fecha_programada:
+        return None
+
+    return max(timezone.localtime(orden.fecha_programada).date(), hoy)
+
+
+def _validar_disponibilidad(tecnico: Usuario, orden: OrdenTrabajo) -> None:
+    from apps.perfil.disponibilidad import validar_disponible
+
+    fecha = fecha_de_trabajo(orden)
+
+    if fecha:
+        validar_disponible(tecnico, fecha)
+    else:
+        # Sin fecha: igual se controla el estado laboral (licencia, baja).
+        _validar_estado_laboral(tecnico)
+
+
+def _validar_estado_laboral(tecnico: Usuario) -> None:
+    from apps.perfil.disponibilidad import ESTADOS_NO_DISPONIBLES
+    from apps.perfil.models import Perfil
+
+    perfil = Perfil.objects.filter(usuario=tecnico).only("estado").first()
+    if perfil and perfil.estado in ESTADOS_NO_DISPONIBLES:
+        raise ValidationError(
+            {
+                "tecnico": (
+                    f"{tecnico.get_full_name() or tecnico.email} "
+                    f"{ESTADOS_NO_DISPONIBLES[perfil.estado]}: no se le puede asignar trabajo."
+                )
+            }
+        )
+
+
 def _validar_orden_guardada(
     orden_trabajo: OrdenTrabajo | None,
 ) -> None:
@@ -227,6 +276,15 @@ def asignar_tecnico_ot(
 
     _validar_equipo_modificable(
         orden
+    )
+
+    # ==================================================
+    # VALIDAR DISPONIBILIDAD (vacaciones, licencia, baja)
+    # ==================================================
+
+    _validar_disponibilidad(
+        tecnico,
+        orden,
     )
 
     # ==================================================

@@ -14,6 +14,9 @@ from apps.perfil.servicios import perfil_de
 
 from .tecnicos import DIAS_AVISO_DOCUMENTOS, MisVacaciones, mis_vacaciones
 
+# Durante cuántos días se anuncia que se abrió un período nuevo.
+DIAS_AVISO_PERIODO_NUEVO = 30
+
 
 @dataclass
 class FichaLaboral:
@@ -31,6 +34,18 @@ class FichaLaboral:
             return "vacaciones", "De vacaciones"
         estado = self.perfil.estado
         return estado, self.perfil.get_estado_display()
+
+    @property
+    def periodo_nuevo(self):
+        """El período vigente, si se abrió hace poco (para anunciarlo)."""
+        periodo = self.vacaciones.resumen.periodo
+        if (
+            periodo
+            and periodo.anio == vac.anio_vigente(self.hoy)
+            and periodo.created_at >= timezone.now() - timedelta(days=DIAS_AVISO_PERIODO_NUEVO)
+        ):
+            return periodo
+        return None
 
     @property
     def antiguedad_texto(self):

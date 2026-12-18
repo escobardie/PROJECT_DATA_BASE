@@ -408,6 +408,20 @@ def programar_orden_trabajo(
     )
 
     # ==================================================
+    # VALIDAR DISPONIBILIDAD DEL EQUIPO
+    # ==================================================
+
+    from apps.perfil.disponibilidad import validar_equipo_disponible
+
+    validar_equipo_disponible(
+        [
+            asignacion.tecnico
+            for asignacion in orden.tecnicos.filter(is_active=True).select_related("tecnico")
+        ],
+        orden.fecha_programada,
+    )
+
+    # ==================================================
     # CAMBIAR ESTADO
     # ==================================================
 

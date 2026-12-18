@@ -24,6 +24,7 @@
         <div class="fila__principal">
           <a class="fila__titulo" href="{% url 'personal:vacaciones' s.usuario_id %}">{{ s.usuario.get_full_name|default:s.usuario.email }}</a>
           <span class="fila__detalle">{{ s.fecha_desde|date:"d/m/Y" }} al {{ s.fecha_hasta|date:"d/m/Y" }} · {{ s.dias }} días{% if s.comentario %} · “{{ s.comentario }}”{% endif %}</span>
+          {% if s.ot_cruzadas %}<span class="fila__detalle dato-alerta">Tiene OT programadas en esas fechas: {% for ot in s.ot_cruzadas %}<a href="{% url 'portal:ot_detalle' ot.pk %}">{{ ot.codigo }}</a> ({{ ot.fecha_programada|date:"d/m" }}){% if not forloop.last %}, {% endif %}{% endfor %}. Al asignarlas habrá que reasignarlas.</span>{% endif %}
         </div>
         <div class="fila__lateral">
           <form method="post" action="{% url 'personal:solicitud_accion' s.usuario_id s.pk 'aprobar' %}">{% csrf_token %}<input type="hidden" name="siguiente" value="lista"><button type="submit" class="boton boton--texto">Asignar</button></form>

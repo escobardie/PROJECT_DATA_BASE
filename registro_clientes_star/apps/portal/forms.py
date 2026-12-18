@@ -306,10 +306,25 @@ class AsignarTecnicoForm(forms.Form):
     def __init__(self, *args, orden_trabajo, **kwargs):
         super().__init__(*args, **kwargs)
 
+        from apps.orden_trabajo.services.tecnico import fecha_de_trabajo
+        from apps.perfil.disponibilidad import motivo_no_disponible
+
         asignados = orden_trabajo.tecnicos.filter(is_active=True).values("tecnico_id")
         self.fields["tecnico"].queryset = usuarios_tecnicos().exclude(pk__in=asignados)
+
+        # Se avisa en la lista quién no está disponible ese día
+        # (el servicio igual rechaza la asignación).
+        fecha = fecha_de_trabajo(orden_trabajo)
+        motivos = {}
+        if fecha:
+            for usuario in self.fields["tecnico"].queryset:
+                motivo = motivo_no_disponible(usuario, fecha)
+                if motivo:
+                    motivos[usuario.pk] = motivo
+
         self.fields["tecnico"].label_from_instance = lambda usuario: (
-            usuario.get_full_name() or usuario.email
+            (usuario.get_full_name() or usuario.email)
+            + (f" — no disponible: {motivos[usuario.pk]}" if usuario.pk in motivos else "")
         )
         buscador(self.fields["tecnico"])
 

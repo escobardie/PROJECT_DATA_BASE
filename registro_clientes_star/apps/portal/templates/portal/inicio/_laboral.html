@@ -37,6 +37,9 @@
       <h2>Mis vacaciones</h2>
       <a href="{% url 'perfil:vacaciones' %}">{% if r.periodo %}Pedir o ver detalle{% else %}Ver{% endif %}</a>
     </div>
+    {% if f.periodo_nuevo %}
+    <p class="mis-vacaciones__aviso mis-vacaciones__aviso--nuevo">Se abrió tu período {{ f.periodo_nuevo.anio }}: te corresponden {{ r.corresponden }} días ({{ r.semanas_corresponden }}).</p>
+    {% endif %}
     {% if r.periodo %}
     <div class="mis-vacaciones__saldo">
       <span class="mis-vacaciones__dias">{{ r.restantes }}</span>

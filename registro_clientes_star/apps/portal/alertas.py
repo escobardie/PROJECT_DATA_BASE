@@ -7,6 +7,7 @@ y el listado de OT las aplica con ``?alerta=<clave>``.
 """
 
 from dataclasses import dataclass
+from datetime import datetime, time
 from collections.abc import Callable
 
 from django.db.models import Exists, OuterRef, Q
@@ -87,7 +88,10 @@ def _sin_seguimiento(queryset):
 def _atrasadas(queryset):
     return queryset.filter(
         estado__in=(EstadoOT.PENDIENTE, EstadoOT.PROGRAMADA),
-        fecha_programada__date__lt=timezone.localdate(),
+        # Rango y no __date: __date necesita las zonas horarias de MySQL.
+        fecha_programada__lt=timezone.make_aware(
+            datetime.combine(timezone.localdate(), time.min)
+        ),
     )
 
 

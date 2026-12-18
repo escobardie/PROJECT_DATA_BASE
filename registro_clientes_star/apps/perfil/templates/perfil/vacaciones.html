@@ -82,6 +82,7 @@
             <span class="fila__detalle">Período {{ s.periodo.anio }}{% if s.solicitada_por_id != s.usuario_id %} · cargada por {{ s.solicitada_por.get_full_name|default:s.solicitada_por.email }}{% endif %}</span>
             {% if s.comentario %}<span class="fila__detalle">“{{ s.comentario }}”</span>{% endif %}
             {% if s.respuesta %}<span class="fila__detalle">Respuesta: {{ s.respuesta }}</span>{% endif %}
+            {% if s.ot_cruzadas %}<span class="fila__detalle dato-alerta">Tiene OT programadas en esas fechas: {% for ot in s.ot_cruzadas %}<a href="{% url 'portal:ot_detalle' ot.pk %}">{{ ot.codigo }}</a> ({{ ot.fecha_programada|date:"d/m" }}){% if not forloop.last %}, {% endif %}{% endfor %}. Al asignarlas habrá que reasignarlas.</span>{% endif %}
             {% if s.respondida_por and s.estado != 'pendiente' %}<span class="fila__detalle">{{ s.get_estado_display }} por {{ s.respondida_por.get_full_name|default:s.respondida_por.email }} el {{ s.fecha_respuesta|date:"d/m/Y" }}</span>{% endif %}
           </div>
           <div class="fila__lateral">

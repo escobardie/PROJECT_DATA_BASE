@@ -97,6 +97,8 @@ def resumen_equipo(hoy=None) -> list[FilaTecnico]:
     hoy = hoy or timezone.localdate()
     ahora = timezone.now()
     desde_finalizadas = timezone.make_aware(datetime.combine(hoy - timedelta(days=DIAS_HISTORIAL), time.min))
+    # Rangos y no __date: __date necesita las zonas horarias de MySQL.
+    inicio_hoy = timezone.make_aware(datetime.combine(hoy, time.min))
 
     asignada = Q(ordenes_trabajo_asignadas__is_active=True)
     estado = "ordenes_trabajo_asignadas__orden_trabajo__estado"
@@ -108,12 +110,16 @@ def resumen_equipo(hoy=None) -> list[FilaTecnico]:
         n_pausadas=Count("ordenes_trabajo_asignadas", filter=asignada & Q(**{estado: EstadoOT.PAUSADA}), distinct=True),
         n_atrasadas=Count(
             "ordenes_trabajo_asignadas",
-            filter=asignada & Q(**{f"{estado}__in": POR_ESPERAR, f"{programada}__date__lt": hoy}),
+            filter=asignada & Q(**{f"{estado}__in": POR_ESPERAR, f"{programada}__lt": inicio_hoy}),
             distinct=True,
         ),
         n_hoy=Count(
             "ordenes_trabajo_asignadas",
-            filter=asignada & Q(**{f"{estado}__in": POR_ESPERAR, f"{programada}__date": hoy}),
+            filter=asignada & Q(**{
+                f"{estado}__in": POR_ESPERAR,
+                f"{programada}__gte": inicio_hoy,
+                f"{programada}__lt": inicio_hoy + timedelta(days=1),
+            }),
             distinct=True,
         ),
         n_finalizadas=Count(
@@ -230,6 +236,21 @@ def pendientes_de_respuesta(usuario) -> list[Pendiente]:
             len(proyectos),
             _url("portal:proyecto_lista", query="?alerta=esperando_respuesta"),
             [f"{p.codigo} – {p.nombre}" for p in proyectos[:3]],
+        ))
+
+    from apps.perfil.disponibilidad import asignaciones_no_disponibles
+
+    cruces = list(asignaciones_no_disponibles()[:50])
+    if cruces:
+        resultado.insert(0, Pendiente(
+            "OT asignadas a técnicos que no estarán disponibles",
+            len(cruces),
+            _url("portal:agenda"),
+            [
+                f"{a.orden_trabajo.codigo} ({timezone.localtime(a.orden_trabajo.fecha_programada):%d/%m}): "
+                f"{a.tecnico.get_full_name() or a.tecnico.email}"
+                for a in cruces[:3]
+            ],
         ))
 
     from apps.telecom.models import PresupuestoTelecom
