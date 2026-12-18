@@ -1,0 +1,54 @@
+{% extends "perfil/_base.html" %}
+
+{% block titulo %}Mi perfil{% endblock %}
+
+{% block perfil %}
+<div class="perfil-columnas">
+<section class="panel">
+  <div class="perfil-cabecera">
+    {% include "perfil/_avatar.html" %}
+    <div>
+      <div class="perfil-cabecera__nombre">{{ request.user.get_full_name|default:request.user.email }}</div>
+      <div class="perfil-cabecera__detalle">{{ request.user.email }}</div>
+      {% if roles %}<div class="perfil-cabecera__detalle">{{ roles }}</div>{% endif %}
+    </div>
+  </div>
+
+  <h2>Datos personales</h2>
+  <form method="post" enctype="multipart/form-data" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" with form=form %}
+
+    <h3>Foto</h3>
+    <label class="campo">
+      <span class="campo__etiqueta">{{ form_foto.foto.label }}</span>
+      <input type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+      <span class="campo__ayuda">{{ form_foto.foto.help_text }}</span>
+      {% for error in form_foto.foto.errors %}<span class="campo__error">{{ error }}</span>{% endfor %}
+    </label>
+    {% if perfil.foto %}
+    <label class="campo campo--check">
+      <input type="checkbox" name="quitar" value="1"> <span>{{ form_foto.quitar.label }}</span>
+    </label>
+    {% endif %}
+
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">Guardar</button>
+    </div>
+  </form>
+</section>
+
+<div class="perfil-columna">
+  <section class="panel">
+    <h2>Datos laborales</h2>
+    {% include "perfil/_laboral.html" %}
+    <p class="panel__nota">Estos datos los carga gerencia. Si algo no es correcto, avisá para que lo corrijan.</p>
+  </section>
+
+  <section class="panel">
+    <h2>Documentación</h2>
+    {% include "perfil/_documentos.html" %}
+  </section>
+</div>
+</div>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends "perfil/personal/_base.html" %}
+
+{% block titulo %}{{ persona.get_full_name|default:persona.email }}{% endblock %}
+
+{% block perfil %}
+<div class="perfil-columnas">
+<section class="panel">
+  <h2>Datos laborales</h2>
+  <dl class="datos datos--compactos">
+    <div><dt>Correo</dt><dd>{{ persona.email }}</dd></div>
+    <div><dt>Teléfono</dt><dd>{{ persona.telefono|default:"—" }}</dd></div>
+    {% if roles %}<div><dt>Roles</dt><dd>{{ roles }}</dd></div>{% endif %}
+    {% if antiguedad is not None %}<div><dt>Antigüedad</dt><dd>{{ antiguedad }} año{{ antiguedad|pluralize }}</dd></div>{% endif %}
+  </dl>
+  <p class="campo__ayuda">Nombre, correo, teléfono y roles se editan en el usuario (administración) o por el propio empleado.</p>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" with form=form %}
+    <div class="acciones"><button type="submit" class="boton boton--primario">Guardar</button></div>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Documentación</h2>
+  {% include "perfil/_documentos.html" %}
+
+  <h3>Cargar documento</h3>
+  <form method="post" action="{% url 'personal:documento_subir' persona.pk %}" enctype="multipart/form-data" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" with form=form_documento %}
+    <div class="acciones"><button type="submit" class="boton boton--secundario">Cargar</button></div>
+  </form>
+</section>
+</div>
+{% endblock %}

@@ -82,7 +82,10 @@ INSTALLED_APPS = [
     'apps.instalacion',
     'apps.orden_trabajo',
     'apps.catalogo',
-    
+    # Frontend para el trabajo diario (fuera del admin).
+    'apps.portal',
+    'apps.perfil',
+
 ]
 
 MIDDLEWARE = [
@@ -212,7 +215,10 @@ else:
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
-LOGIN_REDIRECT_URL = '/admin/'
+# Login propio del portal (/login/). El admin conserva el suyo
+# (/admin/login/) y vuelve a /admin/ después de ingresar.
+LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'portal:inicio'
 
 
 

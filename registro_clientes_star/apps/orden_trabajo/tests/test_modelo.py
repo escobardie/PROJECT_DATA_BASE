@@ -65,7 +65,7 @@ class SucursalDesdeOrigenTests(TestCase):
 
     def test_sucursal_explicita_no_se_pisa(self):
         """Si la sucursal ya está cargada y coincide, no se modifica."""
-        proyecto = t.crear_proyecto(sucursal=self.sucursal)
+        proyecto = t.crear_proyecto(sucursal=self.sucursal, estado="APROBADO")
         orden = OrdenTrabajo(
             titulo="OT", responsable=self.responsable,
             proyecto=proyecto, sucursal=self.sucursal,

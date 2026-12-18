@@ -15,10 +15,13 @@ dentro de transacciones atómicas.
 from decimal import Decimal
 from typing import Any
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.utils.translation import gettext_lazy as _
 from django.db.models import Max
 
 from apps.catalogo.models import ItemCatalogo
+from apps.common.choices import EstadoProyectoChoices
 
 from apps.proyecto.models import (
     Proyecto,
@@ -49,8 +52,35 @@ _NO_CAMBIAR = object()
 # FUNCIONES PRIVADAS
 # ======================================================
 
+# Hasta que el cliente acepta (y mientras espera respuesta, para
+# corregir el presupuesto) los ítems se pueden modificar. Después
+# el presupuesto aceptado queda fijo: solo superadmin lo corrige
+# (las pantallas pasan forzar=True únicamente para superadmin).
+ESTADOS_ITEMS_EDITABLES = (
+    EstadoProyectoChoices.BORRADOR,
+    EstadoProyectoChoices.PLANIFICADO,
+    EstadoProyectoChoices.PENDIENTE_APROBACION,
+)
+
+
+def _validar_items_editables(proyecto: Proyecto, forzar: bool) -> None:
+    if forzar or proyecto.estado in ESTADOS_ITEMS_EDITABLES:
+        return
+
+    raise ValidationError(
+        {
+            "proyecto": _(
+                "El presupuesto ya fue aceptado por el cliente "
+                "(proyecto %(estado)s): sus ítems no se pueden modificar."
+            )
+            % {"estado": proyecto.get_estado_display().lower()}
+        }
+    )
+
+
 def _bloquear_proyecto(
     proyecto: Proyecto,
+    forzar: bool = False,
 ) -> Proyecto:
     """
     Obtiene y bloquea el proyecto durante
@@ -75,13 +105,17 @@ def _bloquear_proyecto(
             "Debe proporcionar un proyecto guardado."
         )
 
-    return (
+    objeto = (
         Proyecto.objects
         .select_for_update()
         .get(
             pk=proyecto.pk,
         )
     )
+
+    _validar_items_editables(objeto, forzar)
+
+    return objeto
 
 
 def _obtener_siguiente_orden(
@@ -219,6 +253,7 @@ def crear_detalle_proyecto(
     impuestos_importe: Decimal = CERO,
     observaciones: str = "",
     is_active: bool = True,
+    forzar: bool = False,
 ) -> ProyectoDetalle:
     """
     Crea un detalle comercial o técnico
@@ -286,7 +321,8 @@ def crear_detalle_proyecto(
 
     proyecto_bloqueado = (
         _bloquear_proyecto(
-            proyecto
+            proyecto,
+            forzar,
         )
     )
 
@@ -348,6 +384,7 @@ def actualizar_detalle_proyecto(
     observaciones: str | object = _NO_CAMBIAR,
     is_active: bool | object = _NO_CAMBIAR,
     reiniciar_desde_origen: bool = False,
+    forzar: bool = False,
 ) -> ProyectoDetalle:
     """
     Actualiza un detalle existente y recalcula
@@ -403,7 +440,8 @@ def actualizar_detalle_proyecto(
 
     proyecto_bloqueado = (
         _bloquear_proyecto(
-            detalle_bloqueado.proyecto
+            detalle_bloqueado.proyecto,
+            forzar,
         )
     )
 
@@ -498,6 +536,7 @@ def actualizar_detalle_proyecto(
 def eliminar_detalle_proyecto(
     *,
     detalle: ProyectoDetalle,
+    forzar: bool = False,
 ) -> tuple[int, dict[str, int]]:
     """
     Elimina un detalle y recalcula los totales
@@ -543,7 +582,8 @@ def eliminar_detalle_proyecto(
 
     proyecto_bloqueado = (
         _bloquear_proyecto(
-            detalle_bloqueado.proyecto
+            detalle_bloqueado.proyecto,
+            forzar,
         )
     )
 

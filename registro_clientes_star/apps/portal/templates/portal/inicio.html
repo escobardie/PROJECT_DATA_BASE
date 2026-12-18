@@ -1,0 +1,86 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block titulo %}Inicio{% endblock %}
+
+{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}">{% endblock %}
+
+{% block contenido %}
+{# 1. Ficha laboral: para todos. #}
+{% include "portal/inicio/_laboral.html" %}
+
+{# 2. Lo que requiere una acción. #}
+{% if alertas or pendientes is not None %}
+<section class="bloque-inicio" aria-labelledby="titulo-atencion">
+  <header class="bloque-inicio__cabecera">
+    <h2 id="titulo-atencion">Requiere atención</h2>
+    <p>Alertas de las órdenes de trabajo{% if pendientes is not None %} y lo que espera una aprobación o una respuesta{% endif %}.</p>
+  </header>
+  {% if alertas %}
+  <div class="alertas">
+    {% for alerta in alertas %}
+    {% if alerta.url %}<a class="alerta" href="{{ alerta.url }}">{% else %}<div class="alerta">{% endif %}
+      <span class="alerta__cantidad">{{ alerta.cantidad }}</span>
+      <span class="alerta__titulo">{{ alerta.titulo }}</span>
+    {% if alerta.url %}</a>{% else %}</div>{% endif %}
+    {% endfor %}
+  </div>
+  {% elif pendientes is None %}
+  <p class="vacio">Sin alertas.</p>
+  {% endif %}
+  {% if pendientes is not None %}
+  <section class="panel">
+    <h3 class="panel__subtitulo">Pendientes de aprobar o responder</h3>
+    {% include "portal/inicio/_pendientes.html" with lista=pendientes vacio="No hay nada esperando respuesta." %}
+  </section>
+  {% endif %}
+</section>
+{% endif %}
+
+{# 3. Equipo técnico: gerencia y superadmin. #}
+{% if equipo is not None %}
+<section class="bloque-inicio equipo-resumen" aria-labelledby="titulo-equipo">
+  <header class="bloque-inicio__cabecera">
+    <h2 id="titulo-equipo">Equipo técnico</h2>
+    <p>Qué está haciendo cada técnico hoy, su carga de trabajo y los movimientos de los últimos {{ dias_historial }} días.</p>
+    <a href="{% url 'portal:agenda' %}">Ver agenda</a>
+  </header>
+  {% include "portal/inicio/_equipo.html" %}
+</section>
+{% endif %}
+
+{# 4. La jornada: OT de hoy y, para el técnico, sus pendientes. #}
+{% if para_hoy is not None or mis_pendientes is not None %}
+<section class="bloque-inicio" aria-labelledby="titulo-jornada">
+  <header class="bloque-inicio__cabecera">
+    <h2 id="titulo-jornada">{% if mis_pendientes is not None %}Mi jornada{% else %}Órdenes de hoy{% endif %}</h2>
+    <p>{% if mis_pendientes is not None %}Tus órdenes para hoy y lo que tenés pendiente.{% else %}Órdenes de trabajo en curso o programadas hasta hoy.{% endif %}</p>
+  </header>
+  <div class="{% if mis_pendientes is not None %}equipo-columnas{% endif %}">
+    {% if para_hoy is not None %}{% include "portal/inicio/_para_hoy.html" %}{% endif %}
+    {% if mis_pendientes is not None %}
+    <section class="panel">
+      <div class="panel__titulo">
+        <h2>Mis pendientes</h2>
+        <a href="{% url 'portal:ot_lista' %}">Mis OT</a>
+      </div>
+      {% include "portal/inicio/_pendientes.html" with lista=mis_pendientes vacio="No tenés pendientes además de lo de hoy. ¡Todo al día!" %}
+    </section>
+    {% endif %}
+  </div>
+</section>
+{% endif %}
+
+{# 5. Indicadores. #}
+<section class="bloque-inicio" aria-labelledby="titulo-indicadores">
+  <header class="bloque-inicio__cabecera">
+    <h2 id="titulo-indicadores">Indicadores</h2>
+    <p>Totales por estado de lo que tenés a cargo.</p>
+  </header>
+  {% if tarjetas %}
+  {% include "portal/inicio/_indicadores.html" %}
+  {% else %}
+  <p class="vacio">Todavía no hay información para mostrarte acá.</p>
+  {% endif %}
+</section>
+{% endblock %}

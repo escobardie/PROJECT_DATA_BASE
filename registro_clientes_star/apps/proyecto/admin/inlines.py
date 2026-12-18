@@ -5,6 +5,7 @@ from apps.proyecto.forms import ProyectoDetalleForm
 from apps.proyecto.models import ProyectoDetalle
 
 from apps.usuarios.permissions import (
+    puede_modificar_items_proyecto,
     puede_editar_proyecto,
     puede_ver_proyecto,
 )
@@ -306,7 +307,7 @@ class ProyectoDetalleInline(AutocompletarAdminMixin, TabularInline):
                 request.user,
             )
 
-        return puede_editar_proyecto(
+        return puede_modificar_items_proyecto(
             request.user,
             obj,
         )
@@ -342,7 +343,7 @@ class ProyectoDetalleInline(AutocompletarAdminMixin, TabularInline):
                 request.user,
             )
 
-        return puede_editar_proyecto(
+        return puede_modificar_items_proyecto(
             request.user,
             obj,
         )
@@ -381,7 +382,7 @@ class ProyectoDetalleInline(AutocompletarAdminMixin, TabularInline):
 
         return bool(
             tiene_permiso
-            and puede_editar_proyecto(
+            and puede_modificar_items_proyecto(
                 request.user,
                 obj,
             )

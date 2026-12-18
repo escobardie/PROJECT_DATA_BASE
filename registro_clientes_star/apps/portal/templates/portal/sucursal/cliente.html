@@ -1,0 +1,71 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{{ cliente }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:sucursal_lista' %}?q={{ cliente.codigo|urlencode }}">← Sucursales</a></p>
+
+<section class="encabezado encabezado--con-boton">
+  <div>
+    <p class="encabezado__codigo">{{ cliente.codigo }} · {{ cliente.get_tipo_cliente_display }}</p>
+    <h1>{{ cliente.razon_social|default:cliente }}</h1>
+    {% if not cliente.is_active %}<p class="encabezado__roles"><span class="etiqueta etiqueta--neutra">Inactivo</span></p>{% endif %}
+  </div>
+  {% if perms.cuenta_cliente.change_cuentacliente %}
+  <span class="acciones-encabezado"><a class="boton boton--secundario" href="{% url 'portal:cliente_editar' cliente.pk %}">Editar cliente</a></span>
+  {% endif %}
+</section>
+
+<div class="columnas">
+  <div class="columna">
+    <section class="panel">
+      <h2>Datos</h2>
+      <dl class="datos">
+        {% if cliente.cuit %}<div><dt>CUIT</dt><dd>{{ cliente.cuit }}</dd></div>{% endif %}
+        {% if cliente.dni %}<div><dt>DNI</dt><dd>{{ cliente.dni }}</dd></div>{% endif %}
+        {% if cliente.nombre or cliente.apellido %}<div><dt>Contacto</dt><dd>{{ cliente.nombre }} {{ cliente.apellido }}</dd></div>{% endif %}
+        {% if cliente.direccion %}<div><dt>Domicilio</dt><dd>{{ cliente.direccion }} {{ cliente.numero }}{% if cliente.piso %}, piso {{ cliente.piso }}{% endif %}{% if cliente.departamento %} {{ cliente.departamento }}{% endif %}, {{ cliente.ciudad }}, {{ cliente.provincia }}</dd></div>{% endif %}
+        {% if cliente.telefono %}<div><dt>Teléfono</dt><dd><a href="tel:{{ cliente.telefono }}">{{ cliente.telefono }}</a></dd></div>{% endif %}
+        {% if cliente.celular %}<div><dt>Celular</dt><dd><a href="tel:{{ cliente.celular }}">{{ cliente.celular }}</a></dd></div>{% endif %}
+        {% if cliente.email %}<div><dt>Email</dt><dd><a href="mailto:{{ cliente.email }}">{{ cliente.email }}</a></dd></div>{% endif %}
+      </dl>
+      {% if cliente.observaciones %}
+      <h3>Observaciones</h3>
+      <p class="texto">{{ cliente.observaciones|linebreaksbr }}</p>
+      {% endif %}
+    </section>
+  </div>
+
+  {% if sucursales is not None %}
+  <div class="columna">
+    <section class="panel">
+      <div class="panel__titulo">
+        <h2>Sucursales</h2>
+        {% if perms.cuenta_cliente.add_sucursal and cliente.is_active %}<a class="boton boton--secundario" href="{% url 'portal:sucursal_nueva' %}?cliente={{ cliente.pk }}">Nueva sucursal</a>{% endif %}
+      </div>
+      {% if sucursales %}
+      <ul class="lista lista--compacta">
+        {% for sucursal in sucursales %}
+        <li>
+          <a class="fila" href="{% url 'portal:sucursal_detalle' sucursal.pk %}">
+            <div class="fila__principal">
+              <span class="fila__titulo">{{ sucursal.nombre }}</span>
+              <span class="fila__detalle">{{ sucursal.direccion }} {{ sucursal.numero }}, {{ sucursal.ciudad }}</span>
+            </div>
+            <div class="fila__lateral">
+              {% if not sucursal.is_active %}<span class="etiqueta etiqueta--neutra">Inactiva</span>{% endif %}
+              {% if sucursal.ot_abiertas %}<span class="fila__detalle">{{ sucursal.ot_abiertas }} OT abierta{{ sucursal.ot_abiertas|pluralize }}</span>{% endif %}
+              {% if sucursal.equipos %}<span class="fila__detalle">{{ sucursal.equipos }} equipo{{ sucursal.equipos|pluralize }}</span>{% endif %}
+            </div>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Sin sucursales.</p>
+      {% endif %}
+    </section>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{# Botones de las acciones disponibles. Recibe: acciones, url_accion, objeto. #}
+{% if acciones %}
+<div class="acciones">
+  {% for item in acciones %}
+  {% with accion=item.accion %}
+  {% url url_accion objeto.pk accion.clave as destino %}
+  {% if item.form %}
+  <details class="accion">
+    <summary class="boton boton--{{ accion.estilo }}">{{ accion.etiqueta }}</summary>
+    <form method="post" action="{{ destino }}" class="formulario accion__form"
+          {% if accion.confirmar %}onsubmit="return confirm('{{ accion.confirmar|escapejs }}')"{% endif %}>
+      {% csrf_token %}
+      {% include "portal/_parciales/campos.html" with form=item.form %}
+      <button type="submit" class="boton boton--{{ accion.estilo }}">Confirmar</button>
+    </form>
+  </details>
+  {% else %}
+  <form method="post" action="{{ destino }}" class="accion"
+        {% if accion.confirmar %}onsubmit="return confirm('{{ accion.confirmar|escapejs }}')"{% endif %}>
+    {% csrf_token %}
+    <button type="submit" class="boton boton--{{ accion.estilo }}">{{ accion.etiqueta }}</button>
+  </form>
+  {% endif %}
+  {% endwith %}
+  {% endfor %}
+</div>
+{% endif %}

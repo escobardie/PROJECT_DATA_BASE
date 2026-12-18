@@ -1,0 +1,216 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{{ proyecto.codigo }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:proyecto_lista' %}">← Proyectos</a></p>
+
+<section class="encabezado">
+  <p class="encabezado__codigo">{{ proyecto.codigo }} · {{ proyecto.sucursal.cuenta_cliente }}</p>
+  <h1>{{ proyecto.nombre }}</h1>
+  <p class="encabezado__roles">
+    <span class="estado estado--{{ proyecto.estado|lower }}">{{ proyecto.get_estado_display }}</span>
+    {% if proyecto.fecha_envio_cliente %}
+    <span class="respuesta respuesta--{{ proyecto.respuesta_cliente|lower }}">Cliente: {{ proyecto.get_respuesta_cliente_display|lower }}</span>
+    {% endif %}
+    <span class="etiqueta etiqueta--neutra">Prioridad {{ proyecto.get_prioridad_display|lower }}</span>
+  </p>
+</section>
+
+{% if proyecto.estado == "CANCELADO" %}
+<div class="mensaje mensaje--warning" role="status">
+  Proyecto cancelado{% if proyecto.fecha_cancelacion %} el {{ proyecto.fecha_cancelacion|date:"d/m/Y H:i" }}{% endif %}{% if proyecto.usuario_cancelacion %} por {{ proyecto.usuario_cancelacion.get_full_name }}{% endif %}{% if proyecto.motivo_cancelacion %}: {{ proyecto.motivo_cancelacion }}{% endif %}
+</div>
+{% elif proyecto.estado == "PENDIENTE_APROBACION" and proyecto.rechazado_cliente %}
+<div class="mensaje mensaje--warning" role="status">
+  El cliente rechazó el presupuesto. Podés <strong>recotizarlo</strong> (corregís los ítems y lo volvés a enviar) o <strong>cancelarlo</strong>.
+</div>
+{% elif listo_para_finalizar %}
+<div class="mensaje mensaje--warning" role="status">
+  Todas las órdenes de trabajo están cerradas: ya podés finalizar el proyecto.
+</div>
+{% endif %}
+
+{% include "portal/_parciales/acciones.html" with url_accion="portal:proyecto_accion" objeto=proyecto %}
+
+<div class="columnas">
+  <div class="columna">
+    <section class="panel">
+      <div class="panel__titulo">
+        <h2>Datos</h2>
+        {% if editar_datos %}<a class="boton boton--texto" href="{% url 'portal:proyecto_editar' proyecto.pk %}">Editar</a>{% endif %}
+      </div>
+      <dl class="datos">
+        <div><dt>Cliente</dt><dd>{{ proyecto.sucursal.cuenta_cliente }}</dd></div>
+        <div><dt>Sucursal</dt><dd>{{ proyecto.sucursal.nombre }}</dd></div>
+        <div><dt>Responsable</dt><dd>{{ proyecto.responsable.get_full_name|default:"—" }}</dd></div>
+        <div><dt>Moneda</dt><dd>{{ proyecto.get_moneda_display }}</dd></div>
+        {% if proyecto.dias_estimados %}
+        <div>
+          <dt>Obra estimada</dt>
+          <dd>
+            {{ proyecto.dias_estimados }} día{{ proyecto.dias_estimados|pluralize }} hábil{{ proyecto.dias_estimados|pluralize:"es" }}
+            {% if proyecto.fecha_fin_estimada %}· del {{ proyecto.dias_obra.0|date:"d/m/Y" }} al {{ proyecto.fecha_fin_estimada|date:"d/m/Y" }}{% else %}· falta la fecha planificada{% endif %}
+            {% if ver_agenda_obras and proyecto.fecha_fin_estimada %}<br><a href="{% url 'portal:agenda_obras' %}?mes={{ proyecto.inicio_obra|date:'Y-m' }}">Ver en la agenda de obras</a>{% endif %}
+          </dd>
+        </div>
+        {% endif %}
+      </dl>
+      {% if proyecto.descripcion %}
+      <h3>Descripción</h3>
+      <p class="texto">{{ proyecto.descripcion|linebreaksbr }}</p>
+      {% endif %}
+      {% if proyecto.observaciones %}
+      <h3>Observaciones</h3>
+      <p class="texto">{{ proyecto.observaciones|linebreaksbr }}</p>
+      {% endif %}
+    </section>
+
+    <section class="panel" id="items">
+      <div class="panel__titulo">
+        <h2>Presupuesto</h2>
+        {% if ver_importes and detalles %}<a class="boton boton--texto" href="{% url 'portal:proyecto_presupuesto' proyecto.pk %}" target="_blank" rel="noopener">Ver PDF</a>{% endif %}
+      </div>
+      {% if detalles %}
+      <ul class="items">
+        {% for detalle in detalles %}
+        <li class="item">
+          <div class="item__principal">
+            <span class="item__descripcion">{{ detalle.descripcion|default:detalle.item_catalogo.nombre }}</span>
+            <span class="fila__detalle">{{ detalle.cantidad|floatformat:"-2" }} {{ detalle.unidad }}{% if ver_importes %} × {{ detalle.precio_unitario|floatformat:"2g" }}{% if detalle.descuento_importe %} · desc. {{ detalle.descuento_importe|floatformat:"2g" }}{% endif %}{% endif %}</span>
+            {% if detalle.observaciones %}<span class="fila__detalle">{{ detalle.observaciones }}</span>{% endif %}
+          </div>
+          <div class="item__lateral">
+            {% if ver_importes %}<span class="item__importe">{{ detalle.total|floatformat:"2g" }}</span>{% endif %}
+            {% if editar_items %}
+            <span class="equipo-tecnico__acciones">
+              <a class="boton boton--texto" href="{% url 'portal:proyecto_item' proyecto.pk detalle.pk %}">Editar</a>
+              <form method="post" action="{% url 'portal:proyecto_item_quitar' proyecto.pk detalle.pk %}"
+                    onsubmit="return confirm('¿Quitar este ítem del presupuesto?')">
+                {% csrf_token %}
+                <button type="submit" class="boton boton--texto boton--texto-peligro">Quitar</button>
+              </form>
+            </span>
+            {% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if ver_importes %}
+      <dl class="totales">
+        <div><dt>Subtotal</dt><dd>{{ proyecto.subtotal|floatformat:"2g" }}</dd></div>
+        {% if proyecto.descuento_total %}<div><dt>Descuentos</dt><dd>− {{ proyecto.descuento_total|floatformat:"2g" }}</dd></div>{% endif %}
+        {% if proyecto.impuestos %}<div><dt>Impuestos</dt><dd>{{ proyecto.impuestos|floatformat:"2g" }}</dd></div>{% endif %}
+        <div class="totales__total"><dt>Total</dt><dd>{{ proyecto.moneda }} {{ proyecto.total|floatformat:"2g" }}</dd></div>
+        <div class="totales__margen"><dt>Margen estimado</dt><dd>{{ margen|floatformat:"2g" }}</dd></div>
+      </dl>
+      {% endif %}
+      {% else %}
+      <p class="vacio">Todavía no hay ítems cargados.</p>
+      {% endif %}
+      {% if editar_items %}
+      <p class="bloque-superior"><a class="boton boton--secundario" href="{% url 'portal:proyecto_item_nuevo' proyecto.pk %}">Agregar ítem</a></p>
+      {% endif %}
+    </section>
+
+    {% if avance_equipos %}
+    <section class="panel" id="equipos">
+      <h2>Equipos a instalar</h2>
+      <ul class="items">
+        {% for fila in avance_equipos %}
+        <li class="item">
+          <div class="item__principal">
+            <span class="item__descripcion">{{ fila.detalle.descripcion|default:fila.detalle.item_catalogo.nombre }}</span>
+            <span class="fila__detalle">{{ fila.cargados }} de {{ fila.previstos }} cargados en instalaciones</span>
+          </div>
+          <div class="item__lateral">
+            <span class="item__importe">{% if fila.pendientes %}Faltan {{ fila.pendientes }}{% else %}Completo{% endif %}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      <p class="fila__detalle">Cuentan las instalaciones no canceladas. Cada instalación nueva importa solo los equipos que faltan.</p>
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="columna">
+    <section class="panel">
+      <h2>Seguimiento comercial</h2>
+      <ol class="hitos">
+        {% for hito in hitos %}
+        <li class="hito{% if hito.hecho %} hito--hecho{% endif %}">
+          <span class="hito__titulo">{{ hito.titulo }}</span>
+          {% if hito.fecha_texto %}
+          <span class="fila__detalle">{{ hito.fecha_texto }}{% if hito.usuario %} · {{ hito.usuario }}{% endif %}{% if not hito.hecho %} (prevista){% endif %}</span>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </section>
+
+    <section class="panel" id="archivos">
+      <h2>Archivos</h2>
+      {% if form_archivo %}
+      <details class="accion"{% if not archivos %} open{% endif %}>
+        <summary class="boton boton--secundario">Adjuntar archivo</summary>
+        <form method="post" action="{% url 'portal:proyecto_archivo_subir' proyecto.pk %}" enctype="multipart/form-data" class="formulario accion__form">
+          {% csrf_token %}
+          {% include "portal/_parciales/campos.html" with form=form_archivo %}
+          <button type="submit" class="boton boton--primario">Adjuntar</button>
+        </form>
+      </details>
+      {% endif %}
+      {% if archivos %}
+      <ul class="simple">
+        {% for archivo in archivos %}
+        <li>
+          <a href="{% url 'portal:proyecto_archivo' proyecto.pk archivo.pk %}" target="_blank" rel="noopener">{{ archivo.nombre_archivo }}</a>{% if archivo.es_google_drive %} <span class="etiqueta etiqueta--neutra">Drive</span>{% endif %}
+          {% if archivo.descripcion %}<span class="fila__detalle">{{ archivo.descripcion }}</span>{% endif %}
+          <span class="historial__meta">{{ archivo.fecha_documento|default:archivo.created_at|date:"d/m/Y H:i" }} · {{ archivo.usuario.get_full_name|default:archivo.usuario }}</span>
+          {% if archivo.puede_retirar %}
+          <details class="accion accion--en-linea">
+            <summary class="boton boton--texto">Retirar</summary>
+            <form method="post" action="{% url 'portal:proyecto_archivo_retirar' proyecto.pk archivo.pk %}" class="formulario accion__form">
+              {% csrf_token %}
+              {% include "portal/_parciales/campos.html" with form=form_retirar %}
+              <button type="submit" class="boton boton--peligro">Retirar archivo</button>
+            </form>
+          </details>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Sin archivos.</p>
+      {% endif %}
+    </section>
+
+    {% if ordenes is not None %}
+    <section class="panel">
+      <h2>Órdenes de trabajo</h2>
+      {% if ordenes %}
+      <ul class="lista lista--compacta">
+        {% for orden in ordenes %}
+        <li>
+          <a class="fila" href="{% url 'portal:ot_detalle' orden.pk %}">
+            <div class="fila__principal">
+              <span class="fila__codigo">{{ orden.codigo }}</span>
+              <span class="fila__titulo">{{ orden.titulo }}</span>
+            </div>
+            <div class="fila__lateral">
+              <span class="estado estado--{{ orden.estado|lower }}">{{ orden.get_estado_display }}</span>
+              {% if orden.fecha_programada %}<span class="fila__fecha">{{ orden.fecha_programada|date:"d/m/Y H:i" }}</span>{% endif %}
+            </div>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Todavía no se generaron órdenes de trabajo.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

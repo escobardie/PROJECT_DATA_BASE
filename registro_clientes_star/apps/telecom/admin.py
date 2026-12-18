@@ -330,6 +330,10 @@ class PresupuestoTelecomAdmin(
                         "estado",
                     ),
                     (
+                        "fecha_inicio_prevista",
+                        "dias_estimados",
+                    ),
+                    (
                         "sucursal",
                         "sitio_obra",
                     ),

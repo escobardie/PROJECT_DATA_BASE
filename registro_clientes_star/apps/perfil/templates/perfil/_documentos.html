@@ -1,0 +1,25 @@
+{% if documentos %}
+<ul class="lista lista--compacta">
+  {% for documento in documentos %}
+  <li>
+    <div class="fila">
+      <div class="fila__principal">
+        <span class="fila__titulo">{{ documento.get_tipo_display }}</span>
+        <span class="fila__detalle">{% if documento.descripcion %}{{ documento.descripcion }} · {% endif %}cargado el {{ documento.created_at|date:"d/m/Y" }}{% if gestiona and documento.cargado_por %} por {{ documento.cargado_por.get_full_name|default:documento.cargado_por.email }}{% endif %}</span>
+        {% if documento.vencimiento %}<span class="fila__detalle{% if documento.vencimiento < hoy %} fila__detalle--alerta{% endif %}">Vence el {{ documento.vencimiento|date:"d/m/Y" }}</span>{% endif %}
+      </div>
+      <div class="fila__lateral">
+        <a class="boton boton--texto" href="{% if gestiona %}{% url 'personal:documento' persona.pk documento.pk %}{% else %}{% url 'perfil:documento' documento.pk %}{% endif %}">Descargar</a>
+        {% if gestiona %}
+        <form method="post" action="{% url 'personal:documento_retirar' persona.pk documento.pk %}" onsubmit="return confirm('¿Retirar este documento?')">
+          {% csrf_token %}<button type="submit" class="boton boton--texto-peligro">Retirar</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="vacio">No hay documentación cargada.</p>
+{% endif %}

@@ -1,0 +1,79 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block titulo %}Personal{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}">{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Personal</h1>
+  <form method="post" action="{% url 'personal:abrir_periodo_todos' %}" onsubmit="return confirm('¿Abrir el período de vacaciones {{ anio_vigente }} para todo el personal activo? A quien le falten períodos anteriores desde su ingreso se le generan también.')">
+    {% csrf_token %}
+    <input type="hidden" name="anio" value="{{ anio_vigente }}">
+    <button type="submit" class="boton boton--primario">Abrir vacaciones {{ anio_vigente }}</button>
+  </form>
+</section>
+
+{% if pendientes %}
+<section class="panel panel--alerta">
+  <h2>Vacaciones pendientes de respuesta ({{ pendientes|length }})</h2>
+  <ul class="lista lista--compacta">
+    {% for s in pendientes %}
+    <li>
+      <div class="fila">
+        <div class="fila__principal">
+          <a class="fila__titulo" href="{% url 'personal:vacaciones' s.usuario_id %}">{{ s.usuario.get_full_name|default:s.usuario.email }}</a>
+          <span class="fila__detalle">{{ s.fecha_desde|date:"d/m/Y" }} al {{ s.fecha_hasta|date:"d/m/Y" }} · {{ s.dias }} días{% if s.comentario %} · “{{ s.comentario }}”{% endif %}</span>
+        </div>
+        <div class="fila__lateral">
+          <form method="post" action="{% url 'personal:solicitud_accion' s.usuario_id s.pk 'aprobar' %}">{% csrf_token %}<input type="hidden" name="siguiente" value="lista"><button type="submit" class="boton boton--texto">Asignar</button></form>
+          <form method="post" action="{% url 'personal:solicitud_accion' s.usuario_id s.pk 'rechazar' %}" onsubmit="var m=prompt('Motivo del rechazo'); if(!m){return false;} this.respuesta.value=m;">{% csrf_token %}<input type="hidden" name="siguiente" value="lista"><input type="hidden" name="respuesta"><button type="submit" class="boton boton--texto-peligro">Rechazar</button></form>
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<form method="get" class="filtros" role="search">
+  <label class="campo campo--compacto campo--crece">
+    <span class="campo__etiqueta">Buscar</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Nombre, correo, DNI o cargo">
+  </label>
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Estado</span>
+    <select name="estado" onchange="this.form.submit()">
+      <option value="">Activos</option>
+      {% for valor, etiqueta in estados %}<option value="{{ valor }}"{% if estado == valor %} selected{% endif %}>{{ etiqueta }}</option>{% endfor %}
+      <option value="sin_datos"{% if estado == 'sin_datos' %} selected{% endif %}>Sin fecha de alta</option>
+      <option value="todos"{% if estado == 'todos' %} selected{% endif %}>Todos</option>
+    </select>
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+</form>
+
+{% if filas %}
+<ul class="lista">
+  {% for f in filas %}
+  <li>
+    <a class="fila fila--enlace" href="{% url 'personal:datos' f.persona.pk %}">
+      <div class="fila__principal fila__principal--con-avatar">
+        {% with persona=f.persona perfil=f.perfil chico=True gestiona=True %}{% include "perfil/_avatar.html" %}{% endwith %}
+        <div>
+          <span class="fila__titulo">{{ f.persona.get_full_name|default:f.persona.email }}</span>
+          <span class="fila__detalle">{{ f.persona.cargo|default:"Sin cargo" }}{% if f.antiguedad is not None %} · {{ f.antiguedad }} año{{ f.antiguedad|pluralize }} de antigüedad{% else %} · <span class="fila__detalle--alerta">sin fecha de alta</span>{% endif %}</span>
+        </div>
+      </div>
+      <div class="fila__lateral">
+        {% with perfil=f.perfil de_vacaciones=f.de_vacaciones %}{% include "perfil/_estado.html" %}{% endwith %}
+        {% if f.resumen.periodo %}<span class="fila__detalle">Vacaciones {{ f.resumen.periodo.anio }}: {{ f.resumen.restantes }} de {{ f.resumen.totales }} días</span>{% else %}<span class="fila__detalle">Sin período de vacaciones</span>{% endif %}
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="vacio">No hay personal para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

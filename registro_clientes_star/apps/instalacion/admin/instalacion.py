@@ -481,6 +481,15 @@ class InstalacionAdmin(FichaAdminMixin, ModelAdmin):
         "updated_at",
     )
 
+    def has_add_permission(self, request):
+        """
+        Una instalación nace solo desde su OT (botón «Generar
+        instalación» de la orden), que valida tipo, estado,
+        aceptación y técnicos. No hay alta manual.
+        """
+
+        return False
+
     def get_readonly_fields(
         self,
         request,

@@ -1,0 +1,112 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Agenda de obras · {{ titulo_periodo }}{% endblock %}
+
+{% block contenido %}
+<section class="encabezado">
+  <h1>Agenda de obras</h1>
+  <p class="encabezado__codigo">Días hábiles que ocupa cada obra según sus días estimados.</p>
+</section>
+
+<div class="linea-barra">
+  <div class="linea-nav">
+    <a class="boton boton--secundario" href="{% querystring mes=anterior.mes q=anterior.q %}" aria-label="Período anterior">←</a>
+    <h2 class="linea-nav__titulo">{{ titulo_periodo }}</h2>
+    <a class="boton boton--secundario" href="{% querystring mes=siguiente.mes q=siguiente.q %}" aria-label="Período siguiente">→</a>
+    {% if not incluye_hoy %}<a class="boton boton--texto" href="{% querystring mes=None q=None %}">Hoy</a>{% endif %}
+  </div>
+
+  <div class="segmentado" role="group" aria-label="Período">
+    <a class="segmentado__opcion{% if vista == 'mes' %} segmentado__opcion--activa{% endif %}" href="{% querystring vista=None q=None %}"{% if vista == 'mes' %} aria-current="true"{% endif %}>Mes</a>
+    <a class="segmentado__opcion{% if vista == 'quincena' %} segmentado__opcion--activa{% endif %}" href="{% querystring vista='quincena' q=None %}"{% if vista == 'quincena' %} aria-current="true"{% endif %}>Quincena</a>
+  </div>
+
+  <form method="get" class="linea-filtros">
+    <input type="hidden" name="mes" value="{{ mes|date:'Y-m' }}">
+    {% if vista == "quincena" %}<input type="hidden" name="vista" value="quincena"><input type="hidden" name="q" value="{{ q }}">{% endif %}
+    <select name="tipo" onchange="this.form.submit()" aria-label="Tipo de obra">
+      <option value="">Proyectos y Telecom</option>
+      <option value="proyecto"{% if tipo == "proyecto" %} selected{% endif %}>Solo proyectos</option>
+      <option value="telecom"{% if tipo == "telecom" %} selected{% endif %}>Solo Telecom</option>
+    </select>
+    <label class="linea-filtros__check">
+      <input type="checkbox" name="confirmadas" value="1"{% if solo_confirmadas %} checked{% endif %} onchange="this.form.submit()">
+      Solo confirmadas
+    </label>
+    <noscript><button type="submit" class="boton boton--secundario">Filtrar</button></noscript>
+  </form>
+</div>
+
+<dl class="linea-resumen">
+  <div><dt>Obras</dt><dd>{{ filas|length }}{% if tentativas %} <small>({{ tentativas }} tentativa{{ tentativas|pluralize }})</small>{% endif %}</dd></div>
+  <div><dt>Días hábiles ocupados</dt><dd>{{ dias_ocupados }} <small>de {{ dias_habiles }}</small></dd></div>
+  <div><dt>Días libres</dt><dd>{{ dias_libres }}</dd></div>
+  <div><dt>Máximo en simultáneo</dt><dd>{{ max_simultaneas }} <small>obra{{ max_simultaneas|pluralize }}</small></dd></div>
+</dl>
+
+<div class="linea" style="--dias: {{ total_columnas }}">
+  <div class="linea__desplazable">
+    {# Encabezado: días #}
+    <div class="linea__fila linea__fila--dias" aria-hidden="true">
+      <div class="linea__nombre linea__nombre--titulo">Obra</div>
+      {% for col in columnas %}
+      <div class="linea__dia{% if col.finde %} linea__dia--finde{% endif %}{% if col.es_hoy %} linea__dia--hoy{% endif %}" style="grid-column: {{ col.columna }}">
+        <span class="linea__letra">{{ col.letra }}</span>
+        <span class="linea__numero">{{ col.fecha.day }}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    {# Carga de cada día #}
+    <div class="linea__fila linea__fila--carga">
+      <div class="linea__nombre linea__nombre--titulo">Carga</div>
+      {% for col in columnas %}
+      <div class="linea__carga linea__carga--{{ col.nivel }}{% if col.finde %} linea__carga--finde{% endif %}{% if col.es_hoy %} linea__carga--hoy{% endif %}"
+           style="grid-column: {{ col.columna }}"
+           title="{{ col.fecha|date:'l d/m' }}: {% if col.finde %}fin de semana{% else %}{{ col.carga }} obra{{ col.carga|pluralize }}{% endif %}">
+        {% if col.carga %}{{ col.carga }}{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    {# Una fila por obra #}
+    {% for fila in filas %}
+    {% with obra=fila.obra %}
+    <div class="linea__fila linea__fila--obra">
+      <{% if obra.url %}a href="{{ obra.url }}"{% else %}div{% endif %} class="linea__nombre">
+        <span class="linea__codigo">
+          <span class="punto punto--{{ obra.tipo }}{% if not obra.confirmada %} punto--tentativa{% endif %}" aria-hidden="true"></span>
+          {{ obra.codigo }}
+        </span>
+        <span class="linea__titulo">{{ obra.titulo }}</span>
+        <span class="linea__lugar">{{ obra.lugar }}</span>
+      </{% if obra.url %}a{% else %}div{% endif %}>
+      {% for col in columnas %}<div class="linea__celda{% if col.finde %} linea__celda--finde{% endif %}{% if col.es_hoy %} linea__celda--hoy{% endif %}" style="grid-column: {{ col.columna }}"></div>{% endfor %}
+      {% for tramo in fila.tramos %}
+      <{% if obra.url %}a href="{{ obra.url }}"{% else %}span{% endif %}
+         class="linea__tramo linea__tramo--{{ obra.tipo }}{% if not obra.confirmada %} linea__tramo--tentativa{% endif %}{% if tramo.empieza %} linea__tramo--empieza{% endif %}{% if tramo.termina %} linea__tramo--termina{% endif %}"
+         style="grid-column: {{ tramo.desde }} / {{ tramo.hasta }}"
+         title="{{ obra.codigo }} · {{ obra.titulo }} — {{ obra.estado }}. Del {{ obra.inicio|date:'d/m' }} al {{ obra.fin|date:'d/m' }} ({{ obra.dias|length }} día{{ obra.dias|length|pluralize }} hábil{{ obra.dias|length|pluralize:'es' }})">
+        {% if tramo.primero %}{% if fila.sigue_antes %}← {% endif %}{{ obra.dias|length }} d{% endif %}
+      </{% if obra.url %}a{% else %}span{% endif %}>
+      {% endfor %}
+    </div>
+    {% endwith %}
+    {% endfor %}
+
+    {% if not filas %}
+    <div class="linea__vacia">
+      No hay obras con días estimados en este período.
+      Cargá los días estimados en el proyecto (o en el presupuesto Telecom, con su fecha prevista) para verlas acá.
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<ul class="linea-leyenda" aria-label="Referencias">
+  <li><span class="muestra muestra--proyecto"></span> Proyecto confirmado</li>
+  <li><span class="muestra muestra--telecom"></span> Telecom confirmado</li>
+  <li><span class="muestra muestra--tentativa"></span> Tentativa (esperando aprobación)</li>
+  <li><span class="muestra muestra--carga"></span> Carga del día: más oscuro, más obras</li>
+</ul>
+{% endblock %}

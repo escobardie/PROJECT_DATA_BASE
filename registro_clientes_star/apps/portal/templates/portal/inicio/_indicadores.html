@@ -1,0 +1,17 @@
+{# Totales por estado de lo que el usuario puede ver. #}
+<div class="tarjetas">
+  {% for tarjeta in tarjetas %}
+  <article class="tarjeta">
+    <h3 class="tarjeta__titulo">{{ tarjeta.titulo }}</h3>
+    <p class="tarjeta__total">{{ tarjeta.total }}</p>
+    <dl class="tarjeta__detalle">
+      {% for estado, cantidad in tarjeta.por_estado %}
+      <div class="tarjeta__fila{% if not cantidad %} tarjeta__fila--vacia{% endif %}">
+        <dt>{{ estado }}</dt>
+        <dd>{{ cantidad }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
+  </article>
+  {% endfor %}
+</div>

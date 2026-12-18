@@ -1,0 +1,59 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>{% block titulo %}Inicio{% endblock %} · Star</title>
+  <link rel="stylesheet" href="{% static 'portal/css/portal.css' %}">
+  <script src="{% static 'portal/js/portal.js' %}" defer></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <a class="saltar" href="#contenido">Ir al contenido</a>
+
+  <header class="barra">
+    <div class="barra__fila">
+      <a class="marca" href="{% url 'portal:inicio' %}">Star</a>
+
+      <div class="usuario">
+        <a class="usuario__enlace" href="{% url 'perfil:datos' %}" title="Mi perfil">
+          <span class="usuario__nombre">{{ request.user.get_full_name|default:request.user.email }}</span>
+        </a>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button type="submit" class="boton boton--texto">Salir</button>
+        </form>
+      </div>
+    </div>
+
+    {% if menu %}
+    <nav class="menu" aria-label="Principal">
+      <ul>
+        {% for entrada in menu %}
+        <li>
+          <a href="{{ entrada.url }}"
+             class="menu__enlace{% if entrada.activa %} menu__enlace--activo{% endif %}{% if entrada.externa %} menu__enlace--externo{% endif %}"
+             {% if entrada.activa %}aria-current="page"{% endif %}>{{ entrada.etiqueta }}</a>
+        </li>
+        {% endfor %}
+      </ul>
+    </nav>
+    {% endif %}
+  </header>
+
+  <main id="contenido" class="contenido">
+    {% if messages %}
+    <ul class="mensajes">
+      {% for mensaje in messages %}
+      <li class="mensaje mensaje--{{ mensaje.tags|default:'info' }}">{{ mensaje }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+
+    {% block contenido %}{% endblock %}
+  </main>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -22,6 +22,7 @@ from .rules import (
     # Transiciones OT
     puede_iniciar_ot,
     puede_pausar_ot,
+    puede_cancelar_ot,
     puede_programar_ot,
     puede_reanudar_ot,
     puede_registrar_recepcion_ot,
@@ -63,6 +64,9 @@ from .rules import (
     puede_registrar_rechazo_proyecto,
     puede_generar_ot_desde_proyecto,
     puede_finalizar_proyecto,
+    puede_modificar_items_proyecto,
+    puede_recotizar_proyecto,
+    puede_cancelar_proyecto,
 )
 
 
@@ -90,6 +94,7 @@ __all__ = (
     # Transiciones OT
     "puede_iniciar_ot",
     "puede_pausar_ot",
+    "puede_cancelar_ot",
     "puede_programar_ot",
     "puede_reanudar_ot",
     "puede_registrar_recepcion_ot",
@@ -131,4 +136,7 @@ __all__ = (
     "puede_registrar_rechazo_proyecto",
     "puede_generar_ot_desde_proyecto",
     "puede_finalizar_proyecto",
+    "puede_modificar_items_proyecto",
+    "puede_recotizar_proyecto",
+    "puede_cancelar_proyecto",
 )

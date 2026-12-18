@@ -1,0 +1,25 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}">{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'personal:lista' %}">← Personal</a></p>
+
+<section class="perfil-cabecera perfil-cabecera--pagina">
+  {% include "perfil/_avatar.html" %}
+  <div>
+    <h1 class="perfil-cabecera__nombre">{{ persona.get_full_name|default:persona.email }}</h1>
+    <div class="perfil-cabecera__detalle">{{ persona.cargo|default:"Sin cargo" }} · {{ persona.email }}</div>
+    <div class="perfil-cabecera__detalle">{% include "perfil/_estado.html" %}</div>
+  </div>
+</section>
+
+<nav class="segmentado perfil-pestanas" aria-label="Secciones del empleado">
+  <a class="segmentado__opcion{% if seccion == 'datos' %} segmentado__opcion--activa{% endif %}" href="{% url 'personal:datos' persona.pk %}"{% if seccion == 'datos' %} aria-current="page"{% endif %}>Perfil</a>
+  <a class="segmentado__opcion{% if seccion == 'vacaciones' %} segmentado__opcion--activa{% endif %}" href="{% url 'personal:vacaciones' persona.pk %}"{% if seccion == 'vacaciones' %} aria-current="page"{% endif %}>Vacaciones</a>
+  <a class="segmentado__opcion{% if seccion == 'actividad' %} segmentado__opcion--activa{% endif %}" href="{% url 'personal:actividad' persona.pk %}"{% if seccion == 'actividad' %} aria-current="page"{% endif %}>Detalles</a>
+</nav>
+
+{% block perfil %}{% endblock %}
+{% endblock %}

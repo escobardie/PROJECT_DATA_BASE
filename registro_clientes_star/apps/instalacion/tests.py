@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from apps.common import testing as t
 from apps.common.choices import (
+    EstadoOrdenTrabajoChoices,
     EstadoInstalacionChoices as Estado,
     TipoItemCatalogoChoices,
 )
@@ -51,7 +52,11 @@ def _crear_instalacion(orden_trabajo=None, **datos):
     """
 
     if orden_trabajo is None:
-        orden_trabajo = t.crear_orden_trabajo(servicio_contratado=_crear_servicio_contratado())
+        # La instalación solo avanza con su OT en proceso.
+        orden_trabajo = t.crear_orden_trabajo(
+            servicio_contratado=_crear_servicio_contratado(),
+            estado=EstadoOrdenTrabajoChoices.EN_PROCESO,
+        )
 
     datos.setdefault("fecha_programada", timezone.localdate() - timedelta(days=1))
 
@@ -216,6 +221,19 @@ class CicloDeVidaTests(TestCase):
             finalizar_instalacion(instalacion=_crear_instalacion())
 
         self.assertIn("estado", ctx.exception.message_dict)
+
+    def test_no_avanza_con_la_ot_pausada(self):
+        """Con la OT pausada (o no iniciada) la instalación no se inicia."""
+        orden = t.crear_orden_trabajo(
+            servicio_contratado=_crear_servicio_contratado(),
+            estado=EstadoOrdenTrabajoChoices.PAUSADA,
+        )
+        instalacion = _crear_instalacion(orden_trabajo=orden, estado=Estado.PROGRAMADA)
+
+        with self.assertRaises(ValidationError) as ctx:
+            iniciar_instalacion(instalacion=instalacion)
+
+        self.assertIn("pausada", str(ctx.exception))
 
     def test_finalizar_sin_dispositivos_falla(self):
         """Debe existir al menos un dispositivo registrado."""

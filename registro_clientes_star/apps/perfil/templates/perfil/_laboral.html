@@ -1,0 +1,12 @@
+{# Datos laborales en sólo lectura. #}
+<dl class="datos">
+  <div><dt>Correo</dt><dd>{{ persona.email }}</dd></div>
+  <div><dt>Teléfono</dt><dd>{{ persona.telefono|default:"—" }}</dd></div>
+  <div><dt>Domicilio</dt><dd>{{ perfil.domicilio_completo|default:"—" }}</dd></div>
+  <div><dt>DNI</dt><dd>{{ perfil.dni|default:"—" }}</dd></div>
+  <div><dt>CUIL</dt><dd>{{ perfil.cuil|default:"—" }}</dd></div>
+  <div><dt>Nacimiento</dt><dd>{{ perfil.fecha_nacimiento|date:"d/m/Y"|default:"—" }}</dd></div>
+  <div><dt>Estado</dt><dd>{% include "perfil/_estado.html" %}</dd></div>
+  <div><dt>Alta en la empresa</dt><dd>{% if perfil.fecha_ingreso %}{{ perfil.fecha_ingreso|date:"d/m/Y" }} · {{ antiguedad }} año{{ antiguedad|pluralize }} de antigüedad{% else %}—{% endif %}</dd></div>
+  {% if perfil.fecha_baja %}<div><dt>Baja</dt><dd>{{ perfil.fecha_baja|date:"d/m/Y" }}</dd></div>{% endif %}
+</dl>

@@ -20,6 +20,7 @@ from apps.common.constants import (
     PROJECT_CODE_PREFIX,
 )
 
+from apps.common.dias_habiles import dias_de_obra, fin_de_obra
 from apps.common.models import CodeModel
 
 from apps.cuenta_cliente.models import Sucursal
@@ -73,6 +74,20 @@ class Proyecto(CodeModel):
         verbose_name=_("Responsable"),
         help_text=_(
             "Usuario responsable de administrar el proyecto."
+        ),
+    )
+
+    creado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name="proyectos_creados",
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name=_("Creado por"),
+        help_text=_(
+            "Usuario que dio de alta el proyecto. El rol creador "
+            "de proyectos solo edita los que creó."
         ),
     )
 
@@ -280,6 +295,42 @@ class Proyecto(CodeModel):
         ),
     )
 
+    dias_estimados = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        verbose_name=_("Días estimados de obra"),
+        help_text=_(
+            "Días hábiles (lunes a viernes) que se estima "
+            "que lleva el trabajo. Se usan en la agenda de obras."
+        ),
+    )
+
+    # ======================================================
+    # CANCELACIÓN
+    # ======================================================
+
+    fecha_cancelacion = models.DateTimeField(
+        blank=True,
+        null=True,
+        verbose_name=_("Fecha de cancelación"),
+    )
+
+    usuario_cancelacion = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="proyectos_cancelados",
+        blank=True,
+        null=True,
+        verbose_name=_("Cancelado por"),
+    )
+
+    motivo_cancelacion = models.TextField(
+        blank=True,
+        default="",
+        verbose_name=_("Motivo de cancelación"),
+        help_text=_("Por qué se canceló el proyecto."),
+    )
+
     # ======================================================
     # OBSERVACIONES
     # ======================================================
@@ -459,22 +510,9 @@ class Proyecto(CodeModel):
                 "de la solicitud."
             )
 
-        # Si existe planificación, el envío no debería ser
-        # anterior a la fecha planificada.
-        #
-        # Comparamos solamente las fechas porque
-        # fecha_planificada es DateField.
-
-        if (
-            self.fecha_envio_cliente
-            and self.fecha_planificada
-            and timezone.localdate(self.fecha_envio_cliente)
-            < self.fecha_planificada
-        ):
-            errores["fecha_envio_cliente"] = _(
-                "La fecha de envío al cliente no puede ser "
-                "anterior a la fecha planificada."
-            )
+        # La fecha planificada es el inicio previsto de la obra:
+        # el presupuesto se envía antes, así que no se compara
+        # el envío con la planificación.
 
         # ==================================================
         # RESPUESTA DEL CLIENTE
@@ -577,15 +615,8 @@ class Proyecto(CodeModel):
                 "a la fecha de creación."
             )
 
-        if (
-            self.fecha_inicio
-            and self.fecha_planificada
-            and self.fecha_inicio < self.fecha_planificada
-        ):
-            errores["fecha_inicio"] = _(
-                "La fecha de inicio no puede ser anterior "
-                "a la fecha planificada."
-            )
+        # La obra puede arrancar antes de lo planificado: la
+        # fecha planificada es una previsión, no un límite.
 
         # Si el proyecto tiene una respuesta aceptada,
         # la ejecución no debería comenzar antes
@@ -644,6 +675,23 @@ class Proyecto(CodeModel):
             f"{self.nombre} "
             f"({self.sucursal})"
         )
+
+    # ======================================================
+    # AGENDA DE OBRAS
+    # ======================================================
+
+    @property
+    def inicio_obra(self):
+        """La fecha real de inicio si ya arrancó; si no, la planificada."""
+        return self.fecha_inicio or self.fecha_planificada
+
+    @property
+    def dias_obra(self):
+        return dias_de_obra(self.inicio_obra, self.dias_estimados)
+
+    @property
+    def fecha_fin_estimada(self):
+        return fin_de_obra(self.inicio_obra, self.dias_estimados)
 
     # ======================================================
     # PROPIEDADES GENERALES

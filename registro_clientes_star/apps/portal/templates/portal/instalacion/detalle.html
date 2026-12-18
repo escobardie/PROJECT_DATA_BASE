@@ -1,0 +1,100 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{{ instalacion.codigo }}{% endblock %}
+
+{% block contenido %}
+{% with orden=instalacion.orden_trabajo %}
+<p class="migas"><a href="{% url 'portal:instalacion_lista' %}">← Instalaciones</a></p>
+
+<section class="encabezado">
+  <p class="encabezado__codigo">{{ instalacion.codigo }}</p>
+  <h1>{{ orden.titulo }}</h1>
+  <p class="encabezado__roles">
+    <span class="estado estado--{{ instalacion.estado|lower }}">{{ instalacion.get_estado_display }}</span>
+    <span class="etiqueta etiqueta--neutra">Prioridad {{ instalacion.get_prioridad_display|lower }}</span>
+    {% if instalacion.usuario_conformidad_id %}<span class="etiqueta">Con conformidad</span>{% endif %}
+  </p>
+</section>
+
+{% include "portal/_parciales/acciones.html" with url_accion="portal:instalacion_accion" objeto=instalacion %}
+
+<div class="columnas">
+  <div class="columna">
+    <section class="panel">
+      <h2>Datos</h2>
+      <dl class="datos">
+        <div>
+          <dt>Orden de trabajo</dt>
+          <dd>{% if ver_orden %}<a href="{% url 'portal:ot_detalle' orden.pk %}">{{ orden.codigo }}</a>{% else %}{{ orden.codigo }}{% endif %}</dd>
+        </div>
+        <div><dt>Cliente</dt><dd>{{ orden.sucursal.cuenta_cliente }}</dd></div>
+        <div><dt>Sucursal</dt><dd>{{ orden.sucursal.nombre }} · {{ orden.sucursal.direccion }} {{ orden.sucursal.numero }}, {{ orden.sucursal.ciudad }}</dd></div>
+        <div><dt>Programada</dt><dd>{{ instalacion.fecha_programada|date:"d/m/Y"|default:"Sin fecha" }}</dd></div>
+        {% if instalacion.fecha_inicio %}<div><dt>Inicio</dt><dd>{{ instalacion.fecha_inicio|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+        {% if instalacion.fecha_finalizacion %}<div><dt>Finalización</dt><dd>{{ instalacion.fecha_finalizacion|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+        {% if instalacion.usuario_conformidad_id %}
+        <div><dt>Conformidad</dt><dd>{{ instalacion.recibido_por }} · {{ instalacion.fecha_conformidad|date:"d/m/Y H:i" }}</dd></div>
+        {% endif %}
+      </dl>
+      {% if instalacion.observaciones %}
+      <h3>Observaciones</h3>
+      <p class="texto">{{ instalacion.observaciones|linebreaksbr }}</p>
+      {% endif %}
+    </section>
+
+    <section class="panel">
+      <h2>Técnicos <span class="panel__nota">(de la orden de trabajo)</span></h2>
+      {% if tecnicos %}
+      <ul class="simple">
+        {% for asignacion in tecnicos %}
+        <li>{{ asignacion.tecnico.get_full_name }}{% if asignacion.es_principal %} <span class="etiqueta">Principal</span>{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="aviso aviso--atrasada">La orden no tiene técnicos asignados: no se va a poder finalizar.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="columna">
+    <section class="panel">
+      <div class="panel__titulo">
+        <h2>Equipos instalados</h2>
+        {% if editar_dispositivos %}
+        <a class="boton boton--secundario" href="{% url 'portal:instalacion_equipo_nuevo' instalacion.pk %}">Agregar equipo</a>
+        {% endif %}
+      </div>
+      {% if dispositivos %}
+      <ul class="lista lista--compacta">
+        {% for equipo in dispositivos %}
+        <li class="equipo">
+          <div class="equipo__cabecera">
+            <strong>{{ equipo.dispositivo }}</strong>
+            <span class="estado estado--{{ equipo.estado|lower }}">{{ equipo.get_estado_display }}</span>
+          </div>
+          <dl class="datos datos--compactos">
+            <div><dt>Ubicación</dt><dd>{% if equipo.ubicacion %}{{ equipo.ubicacion }}{% else %}<span class="fila__detalle--alerta">Falta cargar</span>{% endif %}</dd></div>
+            {% if equipo.numero_serie %}<div><dt>Serie</dt><dd>{{ equipo.numero_serie }}</dd></div>{% endif %}
+            {% if equipo.direccion_mac %}<div><dt>MAC</dt><dd>{{ equipo.direccion_mac }}</dd></div>{% endif %}
+            {% if equipo.direccion_ip %}<div><dt>IP</dt><dd>{{ equipo.direccion_ip }}</dd></div>{% endif %}
+            {% if ver_credenciales and equipo.usuario_acceso %}
+            <div><dt>Usuario</dt><dd>{{ equipo.usuario_acceso }}</dd></div>
+            {% if equipo.contrasena_acceso %}
+            <div><dt>Contraseña</dt><dd><details class="secreto"><summary>Mostrar</summary><code>{{ equipo.contrasena_acceso }}</code></details></dd></div>
+            {% endif %}
+            {% endif %}
+          </dl>
+          {% if editar_dispositivos %}
+          <a href="{% url 'portal:instalacion_equipo' instalacion.pk equipo.pk %}">Editar</a>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Todavía no hay equipos cargados.</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endwith %}
+{% endblock %}

@@ -95,6 +95,17 @@ MENU = (
         ),
     ),
     (
+        _("Personal"),
+        True,
+        (
+            ("perfil", "perfil", _("Perfiles"), "badge"),
+            ("perfil", "periodovacaciones", _("Períodos de vacaciones"), "beach_access"),
+            ("perfil", "solicitudvacaciones", _("Solicitudes de vacaciones"), "event_available"),
+            ("perfil", "documentopersonal", _("Documentación"), "folder_shared"),
+            ("perfil", "registroingreso", _("Ingresos al sistema"), "login"),
+        ),
+    ),
+    (
         _("Usuarios y roles"),
         True,
         (

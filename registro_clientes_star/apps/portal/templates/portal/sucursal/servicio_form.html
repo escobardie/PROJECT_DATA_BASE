@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Nuevo servicio · {{ sucursal.nombre }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:sucursal_detalle' sucursal.pk %}#servicios">← {{ sucursal.cuenta_cliente }} · {{ sucursal.nombre }}</a></p>
+
+<section class="encabezado">
+  <h1>Nuevo servicio contratado</h1>
+  <p class="encabezado__codigo">{{ sucursal.cuenta_cliente }} · {{ sucursal.nombre }}</p>
+</section>
+
+{% if form.hay_servicios %}
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">Dar de alta</button>
+      <a class="boton boton--secundario" href="{% url 'portal:sucursal_detalle' sucursal.pk %}#servicios">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% else %}
+<div class="mensaje mensaje--warning" role="status">
+  La sucursal ya tiene contratados todos los servicios activos del catálogo (cada servicio se contrata una sola vez por sucursal).
+</div>
+{% endif %}
+{% endblock %}

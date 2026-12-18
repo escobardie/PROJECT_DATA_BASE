@@ -128,12 +128,16 @@ def filtrar_sucursales(
 
     Usuario cliente sin sucursal:
         todas las sucursales de su cuenta.
+
+    Técnico:
+        todas (solo consulta; no tiene permisos de alta
+        ni edición).
     """
 
     if not _usuario_activo(usuario):
         return _sin_resultados(queryset)
 
-    if tiene_acceso_global(usuario):
+    if tiene_acceso_global(usuario) or es_tecnico(usuario):
         return queryset
 
     if es_usuario_cliente(usuario):

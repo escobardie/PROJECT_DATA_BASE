@@ -74,6 +74,20 @@ class InstalacionDispositivo(CodeModel):
         ),
     )
 
+    proyecto_detalle = models.ForeignKey(
+        "proyecto.ProyectoDetalle",
+        on_delete=models.SET_NULL,
+        related_name="dispositivos_instalados",
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name=_("Ítem del proyecto"),
+        help_text=_(
+            "Ítem del proyecto del que se importó el equipo. Permite "
+            "saber cuántos equipos previstos ya se cargaron y en qué OT."
+        ),
+    )
+
     # ======================================================
     # IDENTIFICACIÓN DEL EQUIPO
     # ======================================================

@@ -39,6 +39,7 @@ from apps.usuarios.services.roles import (
     es_superadmin,
     es_tecnico,
     es_usuario_cliente,
+    tiene_acceso_global,
 )
 
 
@@ -149,20 +150,53 @@ def puede_editar_proyecto(
         return False
 
     if es_creador_proyecto(usuario):
+        # El creador edita solo los proyectos que creó. Los
+        # anteriores al campo (sin creador) quedan para gerencia
+        # y superadmin.
         creado_por_id = getattr(
             proyecto,
             "creado_por_id",
             None,
         )
 
-        # Mientras Proyecto todavía no tenga creado_por,
-        # se utiliza el alcance definido en filtrar_proyectos().
-        if creado_por_id is None:
-            return True
-
-        return creado_por_id == usuario.pk
+        return (
+            creado_por_id is not None
+            and creado_por_id == usuario.pk
+        )
 
     return False
+
+
+ESTADOS_ITEMS_EDITABLES_PROYECTO = {
+    EstadoProyectoChoices.BORRADOR,
+    EstadoProyectoChoices.PLANIFICADO,
+    EstadoProyectoChoices.PENDIENTE_APROBACION,
+}
+
+
+def puede_modificar_items_proyecto(
+    usuario: AbstractBaseUser | None,
+    proyecto,
+) -> bool:
+    """
+    Ítems del presupuesto (agregar, cambiar, quitar).
+
+    Hasta la respuesta del cliente, quien edita el proyecto.
+    Una vez aceptado, el presupuesto queda fijo: solo superadmin
+    lo corrige, para casos excepcionales. La misma regla aplica
+    en el admin, el portal y los services (parámetro forzar).
+    """
+
+    if not puede_editar_proyecto(
+        usuario,
+        proyecto,
+    ):
+        return False
+
+    if es_superadmin(usuario):
+        return True
+
+    return proyecto.estado in ESTADOS_ITEMS_EDITABLES_PROYECTO
 
 
 def puede_eliminar_proyecto(
@@ -1127,6 +1161,8 @@ def puede_finalizar_instalacion_concreta(
     return (
         instalacion.estado
         == EstadoInstalacionChoices.EN_PROCESO
+        and instalacion.orden_trabajo.estado
+        == EstadoOrdenTrabajoChoices.EN_PROCESO
     )
 
 def puede_programar_instalacion_concreta(
@@ -1165,9 +1201,12 @@ def puede_iniciar_instalacion_concreta(
     ):
         return False
 
+    # Solo con la OT en proceso (ver instalacion.services.estado).
     return (
         instalacion.estado
         == EstadoInstalacionChoices.PROGRAMADA
+        and instalacion.orden_trabajo.estado
+        == EstadoOrdenTrabajoChoices.EN_PROCESO
     )
 
 
@@ -1294,6 +1333,10 @@ def puede_ver_sucursal(
         return False
 
     if es_superadmin(usuario) or es_gerencia(usuario) or es_auditor(usuario):
+        return True
+
+    # El técnico consulta cualquier sucursal (solo lectura).
+    if es_tecnico(usuario):
         return True
 
     if not es_usuario_cliente(usuario):
@@ -1544,6 +1587,33 @@ def puede_pausar_ot(
     )
 
 
+def puede_cancelar_ot(
+    usuario: AbstractBaseUser | None,
+    orden_trabajo,
+) -> bool:
+    """
+    Una OT abierta puede cancelarse (con su instalación, si
+    todavía no terminó; el service controla ese caso).
+
+    Cancelar es una decisión de gestión: el técnico asignado
+    puede iniciar o pausar la OT, pero no cancelarla.
+    """
+
+    if not puede_editar_orden_trabajo(
+        usuario,
+        orden_trabajo,
+    ):
+        return False
+
+    if es_tecnico(usuario) and not tiene_acceso_global(usuario):
+        return False
+
+    return orden_trabajo.estado not in {
+        EstadoOrdenTrabajoChoices.FINALIZADA,
+        EstadoOrdenTrabajoChoices.CANCELADA,
+    }
+
+
 def puede_reanudar_ot(
     usuario: AbstractBaseUser | None,
     orden_trabajo,
@@ -1615,7 +1685,7 @@ def puede_generar_ot_desde_proyecto(
     Requisitos:
 
     - poder editar el proyecto;
-    - proyecto aprobado;
+    - proyecto aprobado o en ejecución (varias OT);
     - al menos un detalle activo.
     """
 
@@ -1625,7 +1695,10 @@ def puede_generar_ot_desde_proyecto(
     ):
         return False
 
-    if not proyecto.aprobado:
+    if proyecto.estado not in {
+        EstadoProyectoChoices.APROBADO,
+        EstadoProyectoChoices.EN_EJECUCION,
+    }:
         return False
 
     if not proyecto.detalles.filter(
@@ -1761,6 +1834,50 @@ def puede_registrar_rechazo_proyecto(
         usuario,
         proyecto,
     )
+
+def puede_recotizar_proyecto(
+    usuario: AbstractBaseUser | None,
+    proyecto,
+) -> bool:
+    """
+    Después de un rechazo del cliente: reabrir el proyecto
+    para corregir el presupuesto y volver a enviarlo.
+    """
+
+    if not puede_editar_proyecto(
+        usuario,
+        proyecto,
+    ):
+        return False
+
+    return bool(
+        proyecto.estado
+        == EstadoProyectoChoices.PENDIENTE_APROBACION
+        and proyecto.respuesta_cliente
+        == RespuestaClienteProyectoChoices.RECHAZADO
+    )
+
+
+def puede_cancelar_proyecto(
+    usuario: AbstractBaseUser | None,
+    proyecto,
+) -> bool:
+    """
+    Cualquier estado salvo finalizado o cancelado. Si hay OT en
+    curso, el service lo impide y explica cuáles son.
+    """
+
+    if not puede_editar_proyecto(
+        usuario,
+        proyecto,
+    ):
+        return False
+
+    return proyecto.estado not in {
+        EstadoProyectoChoices.FINALIZADO,
+        EstadoProyectoChoices.CANCELADO,
+    }
+
 
 def puede_finalizar_proyecto(
     usuario: AbstractBaseUser | None,

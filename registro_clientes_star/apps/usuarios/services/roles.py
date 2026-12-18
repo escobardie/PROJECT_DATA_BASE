@@ -56,25 +56,61 @@ def _usuario_autenticado(usuario: AbstractBaseUser | None) -> bool:
     )
 
 
+# Atributo donde se guardan los nombres de grupo ya consultados.
+# Vive en la instancia del usuario: en una vista dura lo que dura
+# el request (request.user se carga de nuevo en cada uno).
+_ATRIBUTO_CACHE_GRUPOS = "_cache_nombres_grupos"
+
+
+def limpiar_cache_grupos(
+    usuario: AbstractBaseUser | None,
+) -> None:
+    """
+    Descarta los grupos guardados en la instancia del usuario.
+
+    Se llama automáticamente cuando cambian sus grupos
+    (señal m2m_changed, ver apps/usuarios/signals/usuario.py).
+    """
+
+    if usuario is None:
+        return
+
+    try:
+        delattr(usuario, _ATRIBUTO_CACHE_GRUPOS)
+    except AttributeError:
+        pass
+
+
 def obtener_nombres_grupos(
     usuario: AbstractBaseUser | None,
 ) -> set[str]:
     """
     Devuelve los nombres de los grupos del usuario.
 
-    Si la relación ``groups`` fue precargada mediante
-    ``prefetch_related()``, Django reutilizará dicha caché.
+    La primera consulta queda guardada en la instancia del
+    usuario, así las comprobaciones de rol siguientes
+    (es_tecnico, es_gerencia...) no vuelven a la base.
     """
 
     if not _usuario_autenticado(usuario):
         return set()
 
-    return set(
-        usuario.groups.values_list(
-            "name",
-            flat=True,
+    nombres = getattr(usuario, _ATRIBUTO_CACHE_GRUPOS, None)
+
+    if nombres is None:
+        nombres = frozenset(
+            usuario.groups.values_list(
+                "name",
+                flat=True,
+            )
         )
-    )
+
+        try:
+            setattr(usuario, _ATRIBUTO_CACHE_GRUPOS, nombres)
+        except AttributeError:
+            pass
+
+    return set(nombres)
 
 
 # ======================================================
@@ -92,9 +128,7 @@ def pertenece_a_grupo(
     if not _usuario_autenticado(usuario):
         return False
 
-    return usuario.groups.filter(
-        name=nombre_grupo,
-    ).exists()
+    return nombre_grupo in obtener_nombres_grupos(usuario)
 
 
 def pertenece_a_alguno(
@@ -109,9 +143,9 @@ def pertenece_a_alguno(
     if not _usuario_autenticado(usuario):
         return False
 
-    return usuario.groups.filter(
-        name__in=nombres_grupos,
-    ).exists()
+    return not obtener_nombres_grupos(usuario).isdisjoint(
+        nombres_grupos
+    )
 
 
 def pertenece_a_todos(

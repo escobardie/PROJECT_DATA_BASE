@@ -1,0 +1,40 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Instalaciones{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Instalaciones</h1>
+  {% if puede_exportar %}<a class="boton boton--secundario" href="{% querystring formato="csv" page=None %}">Exportar CSV</a>{% endif %}
+</section>
+
+{% include "portal/_parciales/filtros.html" with placeholder="Código, OT o sucursal" %}
+
+{% if instalaciones %}
+<ul class="lista">
+  {% for instalacion in instalaciones %}
+  {% with orden=instalacion.orden_trabajo %}
+  <li>
+    <a class="fila" href="{% url 'portal:instalacion_detalle' instalacion.pk %}">
+      <div class="fila__principal">
+        <span class="fila__codigo">{{ instalacion.codigo }} · OT {{ orden.codigo }}</span>
+        <span class="fila__titulo">{{ orden.titulo }}</span>
+        <span class="fila__detalle">{{ orden.sucursal.cuenta_cliente }} · {{ orden.sucursal.nombre }}</span>
+      </div>
+      <div class="fila__lateral">
+        <span class="estado estado--{{ instalacion.estado|lower }}">{{ instalacion.get_estado_display }}</span>
+        {% include "portal/_parciales/momento.html" with momento=instalacion.momento %}
+        {% if instalacion.fecha_programada %}
+        <span class="fila__fecha">{{ instalacion.fecha_programada|date:"d/m/Y" }}</span>
+        {% endif %}
+      </div>
+    </a>
+  </li>
+  {% endwith %}
+  {% endfor %}
+</ul>
+{% include "portal/_parciales/paginacion.html" %}
+{% else %}
+<p class="vacio">No hay instalaciones para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

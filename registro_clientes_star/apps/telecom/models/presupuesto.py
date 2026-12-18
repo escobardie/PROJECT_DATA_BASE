@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.dias_habiles import dias_de_obra, fin_de_obra
 from apps.common.models import CodeModel
 from apps.common.constants import (
     QUOTE_TELECOM_CODE_PREFIX,
@@ -107,6 +108,24 @@ class PresupuestoTelecom(CodeModel):
     fecha_solicitud = models.DateField(
         default=timezone.localdate,
         verbose_name=_("Fecha de solicitud"),
+    )
+
+    fecha_inicio_prevista = models.DateField(
+        blank=True,
+        null=True,
+        db_index=True,
+        verbose_name=_("Fecha prevista de inicio"),
+        help_text=_("Cuándo se prevé empezar el trabajo en obra."),
+    )
+
+    dias_estimados = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        verbose_name=_("Días estimados de obra"),
+        help_text=_(
+            "Días hábiles (lunes a viernes) que se estima "
+            "que lleva el trabajo. Se usan en la agenda de obras."
+        ),
     )
 
     sitio_obra = models.CharField(
@@ -256,6 +275,18 @@ class PresupuestoTelecom(CodeModel):
 
     def __str__(self):
         return f"{self.codigo} - {self.sitio_obra}"
+
+    # ======================================================
+    # AGENDA DE OBRAS
+    # ======================================================
+
+    @property
+    def dias_obra(self):
+        return dias_de_obra(self.fecha_inicio_prevista, self.dias_estimados)
+
+    @property
+    def fecha_fin_estimada(self):
+        return fin_de_obra(self.fecha_inicio_prevista, self.dias_estimados)
 
     # ======================================================
     # PERSISTENCIA

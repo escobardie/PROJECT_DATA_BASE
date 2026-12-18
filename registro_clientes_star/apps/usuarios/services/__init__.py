@@ -66,6 +66,7 @@ __all__ = (
     "ROLES_EXTERNOS",
     "ROLES_DISPONIBLES",
     "obtener_nombres_grupos",
+    "limpiar_cache_grupos",
     "pertenece_a_grupo",
     "pertenece_a_alguno",
     "pertenece_a_todos",

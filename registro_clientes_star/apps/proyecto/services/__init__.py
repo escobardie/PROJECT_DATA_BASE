@@ -5,7 +5,10 @@ from .detalle import (
 )
 
 from .estado import (
+    cancelar_proyecto,
     finalizar_proyecto,
+    recotizar_proyecto,
+    registrar_inicio_ejecucion_proyecto,
     planificar_proyecto,
     registrar_aceptacion_proyecto,
     registrar_envio_proyecto,
@@ -19,7 +22,9 @@ from .totales import (
     completar_detalle_desde_origen,
 )
 from .orden_trabajo import (
+    TIPOS_OT_DESDE_PROYECTO,
     crear_orden_trabajo_desde_proyecto,
+    tipo_ot_sugerido,
 )
 
 from .archivo import (
@@ -55,6 +60,9 @@ __all__ = (
     "registrar_recepcion_proyecto",
     "registrar_rechazo_proyecto",
     "finalizar_proyecto",
+    "recotizar_proyecto",
+    "registrar_inicio_ejecucion_proyecto",
+    "cancelar_proyecto",
 
     # Totales
     "actualizar_totales_proyecto",
@@ -63,6 +71,8 @@ __all__ = (
 
     # Orden de trabajo
     "crear_orden_trabajo_desde_proyecto",
+    "tipo_ot_sugerido",
+    "TIPOS_OT_DESDE_PROYECTO",
 
     # Archivos
     "adjuntar_archivo_proyecto",

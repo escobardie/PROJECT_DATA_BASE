@@ -1,0 +1,19 @@
+{# Lista de pendientes: espera "lista" y el texto "vacio". #}
+      {% if lista %}
+      <ul class="pendientes">
+        {% for p in lista %}
+        <li>
+          <a class="pendiente" href="{{ p.url|default:'#' }}">
+            <span class="pendiente__cantidad">{{ p.cantidad }}</span>
+            <span class="pendiente__texto">
+              <span class="pendiente__titulo">{{ p.titulo }}</span>
+              {% for linea in p.detalle %}<span class="sub">{{ linea }}</span>{% endfor %}
+              {% if p.mas %}<span class="sub">y {{ p.mas }} más…</span>{% endif %}
+            </span>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">{{ vacio }}</p>
+      {% endif %}

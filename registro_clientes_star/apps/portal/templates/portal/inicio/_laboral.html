@@ -1,0 +1,71 @@
+{# Bloque superior: ficha laboral del usuario. #}
+{% with f=ficha v=ficha.vacaciones r=ficha.vacaciones.resumen perfil=ficha.perfil persona=request.user %}
+<section class="ficha-laboral bloque" aria-labelledby="titulo-ficha">
+  <div class="ficha-laboral__persona">
+    {% include "perfil/_avatar.html" %}
+    <div class="ficha-laboral__identidad">
+      <p class="ficha-laboral__fecha">{{ f.hoy|date:"l j \d\e F \d\e Y"|capfirst }}</p>
+      <h1 id="titulo-ficha">Hola, {{ persona.first_name|default:persona.email }}</h1>
+      <p class="ficha-laboral__etiquetas">
+        <span class="estado estado-laboral--{{ f.estado.0 }}">{{ f.estado.1 }}</span>
+        {% for rol in roles %}<span class="etiqueta">{{ rol }}</span>{% endfor %}
+      </p>
+    </div>
+  </div>
+
+  <dl class="ficha-laboral__datos">
+    <div>
+      <dt>Ingreso</dt>
+      <dd>{% if perfil.fecha_ingreso %}{{ perfil.fecha_ingreso|date:"d/m/Y" }}{% else %}<span class="sub">Sin cargar</span>{% endif %}</dd>
+    </div>
+    <div>
+      <dt>Antigüedad</dt>
+      <dd>{{ f.antiguedad_texto|default:"–" }}</dd>
+    </div>
+    <div>
+      <dt>Documentación</dt>
+      <dd>{% if f.documentos_aviso %}<a class="dato-alerta" href="{% url 'perfil:datos' %}">{{ f.documentos_aviso }}</a>{% else %}Al día{% endif %}</dd>
+    </div>
+    <div class="ficha-laboral__enlaces">
+      <a href="{% url 'perfil:datos' %}">Mi perfil</a>
+      <a href="{% url 'perfil:actividad' %}">Mi actividad</a>
+    </div>
+  </dl>
+
+  <div class="ficha-laboral__vacaciones" aria-label="Mis vacaciones">
+    <div class="ficha-laboral__vac-titulo">
+      <h2>Mis vacaciones</h2>
+      <a href="{% url 'perfil:vacaciones' %}">{% if r.periodo %}Pedir o ver detalle{% else %}Ver{% endif %}</a>
+    </div>
+    {% if r.periodo %}
+    <div class="mis-vacaciones__saldo">
+      <span class="mis-vacaciones__dias">{{ r.restantes }}</span>
+      <span>días disponibles<span class="sub">{{ r.semanas_restantes }} · período {{ r.periodo.anio }}{% if r.no_gozados %} · incluye {{ r.no_gozados }} no gozados{% endif %}</span></span>
+    </div>
+    <p class="sub">Corresponden {{ r.corresponden }} · tomadas o asignadas {{ r.tomados }}{% if r.pedidos %} · pedidas {{ r.pedidos }}{% endif %}</p>
+    {% else %}
+    <p class="sub">Todavía no tenés un período asignado. Se asignan el 1 de octubre de cada año.</p>
+    {% endif %}
+
+    {% if v.actuales %}
+      <p class="mis-vacaciones__aviso mis-vacaciones__aviso--ahora">Estás de vacaciones hasta el {{ v.actuales.fecha_hasta|date:"d/m/Y" }}.</p>
+    {% elif v.proximas %}
+      <p class="mis-vacaciones__aviso">Tus próximas vacaciones empiezan {% if v.dias_para_las_proximas == 1 %}mañana{% else %}en {{ v.dias_para_las_proximas }} días{% endif %}: del {{ v.proximas.0.fecha_desde|date:"d/m" }} al {{ v.proximas.0.fecha_hasta|date:"d/m/Y" }}.</p>
+    {% endif %}
+
+    {% if v.pedidas or v.respondidas or v.proximas|length > 1 %}
+    <ul class="mis-vacaciones__lista">
+      {% for s in v.pedidas %}
+      <li><span>{{ s.fecha_desde|date:"d/m" }} al {{ s.fecha_hasta|date:"d/m/Y" }} · {{ s.dias }} días</span><span class="estado estado-vacaciones--pendiente">Esperando respuesta</span></li>
+      {% endfor %}
+      {% for s in v.respondidas %}
+      <li><span>{{ s.fecha_desde|date:"d/m" }} al {{ s.fecha_hasta|date:"d/m/Y" }}{% if s.estado == "rechazada" and s.respuesta %}<span class="sub">Motivo: {{ s.respuesta }}</span>{% endif %}</span><span class="estado estado-vacaciones--{{ s.estado }}">{{ s.get_estado_display }}</span></li>
+      {% endfor %}
+      {% for s in v.proximas|slice:"1:" %}
+      <li><span>{{ s.fecha_desde|date:"d/m" }} al {{ s.fecha_hasta|date:"d/m/Y" }} · {{ s.dias }} días</span><span class="estado estado-vacaciones--aprobada">Asignada</span></li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+</section>
+{% endwith %}

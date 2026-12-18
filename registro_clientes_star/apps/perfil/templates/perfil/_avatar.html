@@ -1,0 +1,6 @@
+{% if perfil.foto %}
+  <img class="avatar{% if chico %} avatar--chico{% endif %}" alt="Foto de {{ persona.get_full_name }}"
+       src="{% if gestiona %}{% url 'personal:foto' persona.pk %}{% else %}{% url 'perfil:foto' %}{% endif %}?v={{ perfil.updated_at|date:'U' }}">
+{% else %}
+  <span class="avatar{% if chico %} avatar--chico{% endif %}" aria-hidden="true">{{ persona.first_name|first|upper }}{{ persona.last_name|first|upper }}</span>
+{% endif %}

@@ -33,12 +33,14 @@ from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
 from reportlab.lib.fonts import addMapping
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (
     HRFlowable,
+    Image,
     KeepTogether,
     Paragraph,
     SimpleDocTemplate,
@@ -253,6 +255,8 @@ class DocumentoPresupuesto:
     mostrar_items: bool = True
     mostrar_precios: bool = True
     mostrar_totales: bool = True
+    # Firma de quien emite (Mi perfil): {"texto": str, "imagen": ruta o None}
+    firma: dict | None = None
     nombre_archivo: str = "presupuesto.pdf"
 
 
@@ -693,6 +697,64 @@ def _pie_de_pagina(total_paginas):
     return dibujar
 
 
+FIRMA_ANCHO_MAXIMO = 55 * mm
+FIRMA_ALTO_MAXIMO = 22 * mm
+
+
+def _imagen_firma(ruta):
+    """La imagen de la firma achicada a su caja, o None si no se puede leer."""
+
+    # Sólo archivos locales: reportlab también abriría una URL.
+    if not ruta or not Path(ruta).is_file():
+        return None
+
+    try:
+        ancho, alto = ImageReader(str(ruta)).getSize()
+    except Exception:  # archivo dañado: la firma sale sin imagen
+        return None
+
+    escala = min(FIRMA_ANCHO_MAXIMO / ancho, FIRMA_ALTO_MAXIMO / alto, 1)
+    imagen = Image(str(ruta), width=ancho * escala, height=alto * escala)
+    imagen.hAlign = "CENTER"
+
+    return imagen
+
+
+def _firma(doc, est, ancho):
+    """
+    Firma de quien emite, a la derecha al final del documento:
+    imagen (si hay), línea y los datos, el primero en negrita.
+    """
+
+    if not doc.firma or not (doc.firma.get("texto") or doc.firma.get("imagen")):
+        return []
+
+    ancho_firma = ancho * 0.4
+    centrado = ParagraphStyle("firma", parent=est["parte"], alignment=1)
+    centrado_nombre = ParagraphStyle("firma_nombre", parent=est["parte_nombre"], alignment=1)
+
+    bloque = []
+    if doc.firma.get("imagen"):
+        imagen = _imagen_firma(doc.firma["imagen"])
+        if imagen is not None:
+            bloque.append(imagen)
+
+    bloque.append(HRFlowable(width="100%", thickness=0.8, color=ACENTO_LINEA,
+                             spaceBefore=2, spaceAfter=4))
+
+    lineas = _lineas(doc.firma.get("texto", ""))
+    for indice, linea in enumerate(lineas):
+        bloque.append(_p(linea, centrado_nombre if indice == 0 else centrado))
+
+    tabla = Table([[bloque]], colWidths=[ancho_firma], hAlign="RIGHT")
+    tabla.setStyle(TableStyle([
+        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+    ]))
+
+    return [Spacer(1, 10 * mm), KeepTogether([tabla])]
+
+
 # ======================================================
 # GENERACIÓN
 # ======================================================
@@ -711,6 +773,7 @@ def _contenido(doc, ancho):
 
     contenido += _observaciones(doc, est, ancho)
     contenido += _aclaraciones(doc, est, ancho)
+    contenido += _firma(doc, est, ancho)
 
     return contenido
 
@@ -768,6 +831,8 @@ def aplicar_opciones(doc: DocumentoPresupuesto, opciones: dict) -> DocumentoPres
     doc.mostrar_totales = opciones.get("mostrar_totales", True)
     doc.mas_iva = opciones.get("mas_iva", True)
     doc.mostrar_importe_en_letras = opciones.get("mostrar_importe_en_letras", True)
+    # "_firma" no se guarda: la agrega quien genera el PDF (ver Mi perfil).
+    doc.firma = opciones.get("_firma") if opciones.get("mostrar_firma", True) else None
     doc.aclaraciones = (
         [
             (a.get("titulo", ""), a.get("texto", ""))

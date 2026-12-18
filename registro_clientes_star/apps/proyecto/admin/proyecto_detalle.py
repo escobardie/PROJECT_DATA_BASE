@@ -10,6 +10,7 @@ from apps.proyecto.services import (
 )
 
 from apps.usuarios.permissions import (
+    puede_modificar_items_proyecto,
     puede_editar_proyecto,
     puede_ver_costos_del_proyecto,
     puede_ver_proyecto,
@@ -469,7 +470,7 @@ class ProyectoDetalleAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin)
                 "proyecto.change_proyectodetalle"
             )
 
-        return puede_editar_proyecto(
+        return puede_modificar_items_proyecto(
             request.user,
             obj.proyecto,
         )
@@ -531,6 +532,7 @@ class ProyectoDetalleAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin)
         if change:
             detalle_guardado = (
                 actualizar_detalle_proyecto(
+                    forzar=es_superadmin(request.user),
                     detalle=obj,
                     item_catalogo=obj.item_catalogo,
                     descripcion=obj.descripcion,
@@ -551,6 +553,7 @@ class ProyectoDetalleAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin)
         else:
             detalle_guardado = (
                 crear_detalle_proyecto(
+                    forzar=es_superadmin(request.user),
                     proyecto=obj.proyecto,
                     item_catalogo=obj.item_catalogo,
                     descripcion=obj.descripcion,
@@ -588,6 +591,7 @@ class ProyectoDetalleAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin)
         """
 
         eliminar_detalle_proyecto(
+            forzar=es_superadmin(request.user),
             detalle=obj,
         )
 
@@ -612,6 +616,7 @@ class ProyectoDetalleAdmin(FichaAdminMixin, AutocompletarAdminMixin, ModelAdmin)
 
         for detalle in detalles:
             eliminar_detalle_proyecto(
+                forzar=es_superadmin(request.user),
                 detalle=detalle,
             )
 

@@ -66,9 +66,9 @@ class FlujoProyectoBase(TestCase):
             proyecto=proyecto, usuario=self.usuario, fecha=FECHA_RECEPCION
         )
 
-    def _planificado(self):
+    def _planificado(self, fecha_planificada=FECHA_PLANIFICADA):
         return planificar_proyecto(
-            proyecto=self._recibido(), fecha_planificada=FECHA_PLANIFICADA
+            proyecto=self._recibido(), fecha_planificada=fecha_planificada
         )
 
     def _enviado(self):
@@ -248,13 +248,26 @@ class RegistrarEnvioTests(FlujoProyectoBase):
 
         self.assertIn("usuario_envio_cliente", ctx.exception.message_dict)
 
-    def test_fecha_anterior_a_la_planificada_es_invalida(self):
-        """La fecha de envío no puede ser anterior a la planificada."""
+    def test_envio_antes_de_la_fecha_planificada(self):
+        """
+        La fecha planificada es el inicio previsto de la obra:
+        el presupuesto se puede enviar antes.
+        """
+        proyecto = registrar_envio_proyecto(
+            proyecto=self._planificado(fecha_planificada=date(2026, 3, 2)),
+            usuario=self.usuario,
+            fecha=_fecha_hora(2026, 1, 5, 18),
+        )
+
+        self.assertEqual(proyecto.estado, EstadoProyectoChoices.PENDIENTE_APROBACION)
+
+    def test_envio_anterior_a_la_recepcion_es_invalido(self):
+        """El envío sigue sin poder ser anterior a la recepción."""
         with self.assertRaises(ValidationError) as ctx:
             registrar_envio_proyecto(
                 proyecto=self._planificado(),
                 usuario=self.usuario,
-                fecha=_fecha_hora(2026, 1, 5, 18),
+                fecha=_fecha_hora(2026, 1, 4, 18),
             )
 
         self.assertIn("fecha_envio_cliente", ctx.exception.message_dict)

@@ -22,6 +22,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
 
+from apps.common.choices import EstadoInstalacionChoices
 from apps.instalacion.models import (
     Instalacion,
     InstalacionDispositivo,
@@ -189,6 +190,8 @@ def _obtener_detalles_dispositivo(
     return (
         proyecto.detalles
         .filter(
+            # Los ítems dados de baja no forman parte del trabajo.
+            is_active=True,
             item_catalogo__dispositivo__isnull=False,
         )
         .select_related(
@@ -204,6 +207,54 @@ def _obtener_detalles_dispositivo(
 # ======================================================
 # IMPORTAR DISPOSITIVOS DESDE PROYECTO
 # ======================================================
+
+def _cargados_por_detalle(detalles) -> dict[int, int]:
+    """
+    Equipos ya importados de cada ítem del proyecto, en cualquier
+    instalación que no esté cancelada.
+    """
+
+    from django.db.models import Count
+
+    filas = (
+        InstalacionDispositivo.objects
+        .filter(proyecto_detalle__in=detalles)
+        .exclude(instalacion__estado=EstadoInstalacionChoices.CANCELADA)
+        .values("proyecto_detalle")
+        .annotate(total=Count("id"))
+    )
+    return {fila["proyecto_detalle"]: fila["total"] for fila in filas}
+
+
+def avance_dispositivos_proyecto(proyecto) -> list[dict]:
+    """
+    Por cada ítem de dispositivo activo del proyecto: cuántos
+    equipos prevé y cuántos ya se cargaron en instalaciones (no
+    canceladas). Lo usa la ficha del proyecto.
+    """
+
+    detalles = list(
+        proyecto.detalles
+        .filter(is_active=True, item_catalogo__dispositivo__isnull=False)
+        .select_related("item_catalogo")
+        .order_by("orden", "codigo")
+    )
+    cargados = _cargados_por_detalle(detalles)
+
+    resultado = []
+    for detalle in detalles:
+        previstos = int(detalle.cantidad)
+        hechos = cargados.get(detalle.pk, 0)
+        resultado.append(
+            {
+                "detalle": detalle,
+                "previstos": previstos,
+                "cargados": hechos,
+                "pendientes": max(previstos - hechos, 0),
+            }
+        )
+    return resultado
+
 
 @transaction.atomic
 def cargar_dispositivos_desde_proyecto(
@@ -257,6 +308,21 @@ def cargar_dispositivos_desde_proyecto(
         objeto
     )
 
+    # Misma regla en admin, portal y service: no se cargan
+    # equipos en una instalación cerrada.
+    if objeto.estado in (
+        EstadoInstalacionChoices.FINALIZADA,
+        EstadoInstalacionChoices.CANCELADA,
+    ):
+        raise ValidationError(
+            {
+                "dispositivos": _(
+                    "No se pueden cargar dispositivos en una "
+                    "instalación finalizada o cancelada."
+                )
+            }
+        )
+
     _validar_instalacion_sin_dispositivos(
         objeto
     )
@@ -297,6 +363,24 @@ def cargar_dispositivos_desde_proyecto(
     # CREACIÓN DE UNIDADES FÍSICAS
     # --------------------------------------------------
 
+    # Con varias OT por proyecto, cada instalación trae solo lo
+    # que todavía no se cargó en otra.
+    cargados = _cargados_por_detalle([detalle for detalle, _ in cantidades])
+    cantidades = [
+        (detalle, max(cantidad - cargados.get(detalle.pk, 0), 0))
+        for detalle, cantidad in cantidades
+    ]
+
+    if not any(cantidad for _, cantidad in cantidades):
+        raise ValidationError(
+            {
+                "dispositivos": _(
+                    "Todos los dispositivos del proyecto ya están "
+                    "cargados en otras instalaciones."
+                )
+            }
+        )
+
     creados = []
 
     for detalle, cantidad in cantidades:
@@ -305,6 +389,7 @@ def cargar_dispositivos_desde_proyecto(
                 InstalacionDispositivo(
                     instalacion=objeto,
                     dispositivo=detalle.dispositivo,
+                    proyecto_detalle=detalle,
                 )
             )
 
@@ -321,4 +406,5 @@ def cargar_dispositivos_desde_proyecto(
 
 __all__ = (
     "cargar_dispositivos_desde_proyecto",
+    "avance_dispositivos_proyecto",
 )

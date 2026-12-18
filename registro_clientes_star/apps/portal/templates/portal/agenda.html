@@ -1,0 +1,111 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Agenda{% endblock %}
+
+{% block contenido %}
+<section class="encabezado">
+  <h1>Agenda</h1>
+  <p class="encabezado__codigo">OT e instalaciones programadas, por técnico y por día.</p>
+</section>
+
+<div class="linea-barra">
+  <div class="linea-nav">
+    <a class="boton boton--secundario" href="{% querystring semana=semana_anterior %}" aria-label="Período anterior">←</a>
+    <h2 class="linea-nav__titulo">{% if vista == "mes" %}{{ titulo_mes }}{% else %}{{ lunes|date:"d/m" }} al {{ domingo|date:"d/m/Y" }}{% endif %}</h2>
+    <a class="boton boton--secundario" href="{% querystring semana=semana_siguiente %}" aria-label="Período siguiente">→</a>
+    {% if not es_semana_actual %}<a class="boton boton--texto" href="{% querystring semana=None %}">Hoy</a>{% endif %}
+  </div>
+
+  <div class="segmentado" role="group" aria-label="Período">
+    <a class="segmentado__opcion{% if vista == 'semana' %} segmentado__opcion--activa{% endif %}" href="{% querystring vista=None %}"{% if vista == 'semana' %} aria-current="true"{% endif %}>Semana</a>
+    <a class="segmentado__opcion{% if vista == 'quincena' %} segmentado__opcion--activa{% endif %}" href="{% querystring vista='quincena' %}"{% if vista == 'quincena' %} aria-current="true"{% endif %}>2 semanas</a>
+    <a class="segmentado__opcion{% if vista == 'mes' %} segmentado__opcion--activa{% endif %}" href="{% querystring vista='mes' %}"{% if vista == 'mes' %} aria-current="true"{% endif %}>Mes</a>
+  </div>
+
+  {% if tecnicos %}
+  <form method="get" class="linea-filtros">
+    <input type="hidden" name="semana" value="{{ lunes|date:'Y-m-d' }}">
+    {% if vista != "semana" %}<input type="hidden" name="vista" value="{{ vista }}">{% endif %}
+    <select name="tecnico" onchange="this.form.submit()" aria-label="Técnico">
+      <option value="">Todos los técnicos</option>
+      {% for usuario in tecnicos %}
+      <option value="{{ usuario.pk }}"{% if tecnico == usuario.pk %} selected{% endif %}>{{ usuario.get_full_name }}</option>
+      {% endfor %}
+    </select>
+    <noscript><button type="submit" class="boton boton--secundario">Filtrar</button></noscript>
+  </form>
+  {% endif %}
+</div>
+
+<dl class="linea-resumen">
+  <div><dt>Programados</dt><dd>{{ total }} <small>{{ total_ot }} OT · {{ total_instalaciones }} instalaci{{ total_instalaciones|pluralize:"ón,ones" }}</small></dd></div>
+  <div><dt>Técnicos con trabajo</dt><dd>{{ tecnicos_ocupados }}</dd></div>
+  <div{% if sin_tecnico %} class="linea-resumen--alerta"{% endif %}><dt>Sin técnico</dt><dd>{{ sin_tecnico }}</dd></div>
+  <div><dt>Día más cargado</dt><dd>{% if dia_mas_cargado %}{{ dia_mas_cargado.nombre }} {{ dia_mas_cargado.fecha|date:"d/m" }} <small>{{ dia_mas_cargado.carga }} trabajo{{ dia_mas_cargado.carga|pluralize }}</small>{% else %}—{% endif %}</dd></div>
+</dl>
+
+<div class="linea linea--agenda linea--{{ vista }}" style="--dias: {{ total_columnas }}">
+  <div class="linea__desplazable">
+    <div class="linea__fila linea__fila--dias" aria-hidden="true">
+      <div class="linea__nombre linea__nombre--titulo">Técnico</div>
+      {% for col in columnas %}
+      <div class="linea__dia{% if col.finde %} linea__dia--finde{% endif %}{% if col.es_hoy %} linea__dia--hoy{% endif %}" style="grid-column: {{ col.columna }}">
+        <span class="linea__letra">{% if vista == "semana" %}{{ col.nombre }}{% else %}{{ col.letra }}{% endif %}</span>
+        <span class="linea__numero">{% if vista == "semana" %}{{ col.fecha|date:"d/m" }}{% else %}{{ col.fecha.day }}{% endif %}</span>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="linea__fila linea__fila--carga">
+      <div class="linea__nombre linea__nombre--titulo">Carga</div>
+      {% for col in columnas %}
+      <div class="linea__carga linea__carga--{{ col.nivel }}{% if col.es_hoy %} linea__carga--hoy{% endif %}"
+           style="grid-column: {{ col.columna }}"
+           title="{{ col.nombre }} {{ col.fecha|date:'d/m' }}: {{ col.carga }} trabajo{{ col.carga|pluralize }}">
+        {% if col.carga %}{{ col.carga }}{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+
+    {% for fila in filas %}
+    <div class="linea__fila linea__fila--obra{% if fila.sin_tecnico %} linea__fila--alerta{% endif %}">
+      <div class="linea__nombre">
+        <span class="linea__titulo">{{ fila.nombre }}</span>
+        <span class="linea__lugar">{% if fila.sin_tecnico %}Falta asignar técnico{% else %}{{ fila.total }} trabajo{{ fila.total|pluralize }}{% endif %}</span>
+      </div>
+      {% for celda in fila.celdas %}
+      <div class="linea__celda linea__celda--lista{% if celda.finde %} linea__celda--finde{% endif %}{% if celda.es_hoy %} linea__celda--hoy{% endif %}" style="grid-column: {{ celda.columna }}">
+        {% for item in celda.items %}
+        <a class="turno turno--{{ item.estado|lower }}" href="{{ item.url }}"
+           title="{{ item.codigo }} · {{ item.titulo }} — {{ item.sucursal.nombre }}. {{ item.estado_texto }}{% if item.hora %}, {{ item.hora }}{% endif %}">
+          {% if vista == "semana" %}
+          <span class="turno__hora">{{ item.hora|default:"Todo el día" }}</span>
+          <span class="turno__codigo">{{ item.codigo }}</span>
+          <span class="turno__titulo">{{ item.titulo }}</span>
+          <span class="turno__lugar">{{ item.sucursal.nombre }}</span>
+          {% else %}
+          <span class="turno__hora">{{ item.hora|default:"Día" }}</span>
+          <span class="turno__codigo">{{ item.codigo_corto }}</span>
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+
+    {% if not filas %}
+    <div class="linea__vacia">No hay OT ni instalaciones programadas en este período.</div>
+    {% endif %}
+  </div>
+</div>
+
+<ul class="linea-leyenda" aria-label="Referencias">
+  <li><span class="muestra muestra--estado turno--programada"></span> Programada</li>
+  <li><span class="muestra muestra--estado turno--en_proceso"></span> En proceso</li>
+  <li><span class="muestra muestra--estado turno--pendiente"></span> Pendiente</li>
+  <li><span class="muestra muestra--estado turno--pausada"></span> Pausada</li>
+  <li><span class="muestra muestra--estado turno--finalizada"></span> Finalizada</li>
+  <li><span class="muestra muestra--carga"></span> Carga del día</li>
+</ul>
+{% endblock %}

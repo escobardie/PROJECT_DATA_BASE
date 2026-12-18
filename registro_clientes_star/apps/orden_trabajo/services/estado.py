@@ -900,7 +900,7 @@ def iniciar_orden_trabajo(
     # VALIDAR Y GUARDAR
     # ==================================================
 
-    return _validar_y_guardar(
+    orden = _validar_y_guardar(
         orden,
         campos=(
             "fecha_inicio",
@@ -908,6 +908,19 @@ def iniciar_orden_trabajo(
             "estado",
         ),
     )
+
+    # La primera OT que arranca pone el proyecto en ejecución.
+    if orden.proyecto_id:
+        from apps.proyecto.services.estado import (
+            registrar_inicio_ejecucion_proyecto,
+        )
+
+        registrar_inicio_ejecucion_proyecto(
+            proyecto=orden.proyecto,
+            fecha=timezone.localdate(orden.fecha_inicio),
+        )
+
+    return orden
 
 
 # ======================================================
@@ -1194,6 +1207,9 @@ def finalizar_orden_trabajo(
 def cancelar_orden_trabajo(
     *,
     orden_trabajo: OrdenTrabajo,
+    usuario: Usuario | None = None,
+    motivo: str = "",
+    fecha: datetime | None = None,
 ) -> OrdenTrabajo:
     """
     Cancela una orden de trabajo.
@@ -1201,8 +1217,14 @@ def cancelar_orden_trabajo(
     Una OT finalizada o ya cancelada no puede
     pasar nuevamente a CANCELADA.
 
-    Actualmente no existe una fecha específica
-    de cancelación dentro del modelo.
+    Si la OT tiene una instalación:
+
+    - finalizada: no se cancela (corresponde finalizar la OT);
+    - en cualquier otro estado abierto: se cancela con ella,
+      para que no quede una instalación activa colgando.
+
+    Registra fecha, usuario y motivo cuando se indican
+    (las pantallas exigen el motivo).
     """
 
     orden = _bloquear_orden(
@@ -1216,14 +1238,39 @@ def cancelar_orden_trabajo(
         ),
     )
 
+    if orden.tiene_instalacion:
+        instalacion = orden.instalacion
+
+        if instalacion.estado == EstadoInstalacionChoices.FINALIZADA:
+            raise ValidationError(
+                {
+                    "estado": _(
+                        "La instalación %(codigo)s ya está finalizada: "
+                        "corresponde finalizar la orden, no cancelarla."
+                    )
+                    % {"codigo": instalacion.codigo}
+                }
+            )
+
+        if instalacion.estado != EstadoInstalacionChoices.CANCELADA:
+            from apps.instalacion.services.estado import cancelar_instalacion
+
+            cancelar_instalacion(instalacion=instalacion)
+
     orden.estado = (
         EstadoOrdenTrabajoChoices.CANCELADA
     )
+    orden.fecha_cancelacion = fecha or timezone.now()
+    orden.usuario_cancelacion = usuario
+    orden.motivo_cancelacion = (motivo or "").strip()
 
     return _validar_y_guardar(
         orden,
         campos=(
             "estado",
+            "fecha_cancelacion",
+            "usuario_cancelacion",
+            "motivo_cancelacion",
         ),
     )
 

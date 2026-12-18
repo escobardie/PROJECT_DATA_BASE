@@ -1,0 +1,49 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Sucursales{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Sucursales</h1>
+  <span class="acciones-encabezado">
+    {% if perms.cuenta_cliente.add_cuentacliente %}<a class="boton boton--secundario" href="{% url 'portal:cliente_nuevo' %}">Nuevo cliente</a>{% endif %}
+    {% if perms.cuenta_cliente.add_sucursal %}<a class="boton boton--primario" href="{% url 'portal:sucursal_nueva' %}">Nueva sucursal</a>{% endif %}
+  </span>
+</section>
+
+<form method="get" class="filtros" role="search">
+  <label class="campo campo--compacto campo--crece">
+    <span class="campo__etiqueta">Buscar</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Cliente, sucursal, ciudad, dirección o código">
+  </label>
+  <label class="campo campo--compacto campo--check">
+    <input type="checkbox" name="inactivas" value="1"{% if inactivas %} checked{% endif %} onchange="this.form.submit()">
+    <span>Incluir inactivas</span>
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+</form>
+
+{% if sucursales %}
+<ul class="lista">
+  {% for sucursal in sucursales %}
+  <li>
+    <a class="fila" href="{% url 'portal:sucursal_detalle' sucursal.pk %}">
+      <div class="fila__principal">
+        <span class="fila__codigo">{{ sucursal.cuenta_cliente }}</span>
+        <span class="fila__titulo">{{ sucursal.nombre }}</span>
+        <span class="fila__detalle">{{ sucursal.direccion }} {{ sucursal.numero }}, {{ sucursal.ciudad }}</span>
+      </div>
+      <div class="fila__lateral">
+        {% if not sucursal.is_active %}<span class="etiqueta etiqueta--neutra">Inactiva</span>{% endif %}
+        {% if sucursal.ot_abiertas %}<span class="fila__detalle">{{ sucursal.ot_abiertas }} OT abierta{{ sucursal.ot_abiertas|pluralize }}</span>{% endif %}
+        {% if sucursal.equipos %}<span class="fila__detalle">{{ sucursal.equipos }} equipo{{ sucursal.equipos|pluralize }} instalado{{ sucursal.equipos|pluralize }}</span>{% endif %}
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% include "portal/_parciales/paginacion.html" %}
+{% else %}
+<p class="vacio">No hay sucursales para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

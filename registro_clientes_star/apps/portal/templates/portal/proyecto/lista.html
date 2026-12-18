@@ -1,0 +1,50 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Proyectos{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Proyectos</h1>
+  <span class="acciones-encabezado">
+    {% if puede_exportar %}<a class="boton boton--secundario" href="{% querystring formato="csv" page=None %}">Exportar CSV</a>{% endif %}
+    {% if puede_crear %}<a class="boton boton--primario" href="{% url 'portal:proyecto_nuevo' %}">Nuevo proyecto</a>{% endif %}
+  </span>
+</section>
+
+{% if esperando_respuesta %}
+<div class="mensaje mensaje--warning filtro-activo" role="status">
+  <span>Mostrando: <strong>Proyectos esperando respuesta del cliente</strong></span>
+  <a href="{% url 'portal:proyecto_lista' %}">Quitar filtro</a>
+</div>
+{% else %}
+{% include "portal/_parciales/filtros.html" with placeholder="Código, nombre, sucursal o cliente" etiqueta_abiertas="En curso" %}
+{% endif %}
+
+{% if proyectos %}
+<ul class="lista">
+  {% for proyecto in proyectos %}
+  <li>
+    <a class="fila" href="{% url 'portal:proyecto_detalle' proyecto.pk %}">
+      <div class="fila__principal">
+        <span class="fila__codigo">{{ proyecto.codigo }}</span>
+        <span class="fila__titulo">{{ proyecto.nombre }}</span>
+        <span class="fila__detalle">{{ proyecto.sucursal.cuenta_cliente }} · {{ proyecto.sucursal.nombre }}</span>
+        <span class="fila__detalle">Responsable: {{ proyecto.responsable.get_full_name|default:"—" }}</span>
+      </div>
+      <div class="fila__lateral">
+        <span class="estado estado--{{ proyecto.estado|lower }}">{{ proyecto.get_estado_display }}</span>
+        {% if proyecto.fecha_envio_cliente %}
+        <span class="respuesta respuesta--{{ proyecto.respuesta_cliente|lower }}">Cliente: {{ proyecto.get_respuesta_cliente_display|lower }}</span>
+        {% endif %}
+        {% if ver_importes %}<span class="fila__importe">{{ proyecto.moneda }} {{ proyecto.total|floatformat:"2g" }}</span>{% endif %}
+        <span class="fila__fecha">{{ proyecto.fecha_creacion|date:"d/m/Y" }}</span>
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% include "portal/_parciales/paginacion.html" %}
+{% else %}
+<p class="vacio">No hay proyectos para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

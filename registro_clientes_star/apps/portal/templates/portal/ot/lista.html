@@ -1,0 +1,60 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Órdenes de trabajo{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Órdenes de trabajo</h1>
+  {% if puede_exportar %}<a class="boton boton--secundario" href="{% querystring formato="csv" page=None %}">Exportar CSV</a>{% endif %}
+</section>
+
+{% if sucursal_filtro %}
+<div class="mensaje mensaje--info filtro-activo" role="status">
+  <span>Sucursal: <strong>{{ sucursal_filtro.cuenta_cliente }} · {{ sucursal_filtro.nombre }}</strong></span>
+  <a href="{% querystring sucursal=None page=None %}">Quitar filtro</a>
+</div>
+{% endif %}
+{% if alerta %}
+<div class="mensaje mensaje--warning filtro-activo" role="status">
+  <span>Mostrando: <strong>{{ alerta.titulo }}</strong></span>
+  <a href="{% url 'portal:ot_lista' %}">Quitar filtro</a>
+</div>
+{% else %}
+{% include "portal/_parciales/filtros.html" with placeholder="Código, título, sucursal o cliente" %}
+{% endif %}
+
+{% if ordenes %}
+<ul class="lista">
+  {% for orden in ordenes %}
+  <li>
+    <a class="fila" href="{% url 'portal:ot_detalle' orden.pk %}">
+      <div class="fila__principal">
+        <span class="fila__codigo">{{ orden.codigo }}</span>
+        <span class="fila__titulo">{{ orden.titulo }}</span>
+        <span class="fila__detalle">
+          {{ orden.sucursal.cuenta_cliente }} · {{ orden.sucursal.nombre }}
+        </span>
+        {% if orden.tecnicos_activos %}
+        <span class="fila__detalle">
+          {% for asignacion in orden.tecnicos_activos %}{{ asignacion.tecnico.get_full_name }}{% if asignacion.es_principal %} (principal){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </span>
+        {% else %}
+        <span class="fila__detalle fila__detalle--alerta">Sin técnico asignado</span>
+        {% endif %}
+      </div>
+      <div class="fila__lateral">
+        <span class="estado estado--{{ orden.estado|lower }}">{{ orden.get_estado_display }}</span>
+        {% include "portal/_parciales/momento.html" with momento=orden.momento %}
+        {% if orden.fecha_programada %}
+        <span class="fila__fecha">{{ orden.fecha_programada|date:"d/m/Y H:i" }}</span>
+        {% endif %}
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% include "portal/_parciales/paginacion.html" %}
+{% else %}
+<p class="vacio">No hay órdenes para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

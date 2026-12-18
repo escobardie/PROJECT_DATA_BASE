@@ -1,0 +1,34 @@
+{% extends base_template %}
+
+{% block titulo %}Actividad{% endblock %}
+
+{% block perfil %}
+<form method="get" class="filtros">
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Tipo</span>
+    <select name="categoria" onchange="this.form.submit()">
+      <option value="">Toda la actividad</option>
+      {% for clave, nombre in categorias %}<option value="{{ clave }}"{% if categoria == clave %} selected{% endif %}>{{ nombre }}</option>{% endfor %}
+    </select>
+  </label>
+  <noscript><button type="submit" class="boton boton--secundario">Filtrar</button></noscript>
+</form>
+
+<section class="panel">
+  {% if eventos %}
+  <ol class="actividad">
+    {% for e in eventos %}
+    {% ifchanged e.fecha.date %}<li class="actividad__dia">{{ e.fecha|date:"l j \d\e F \d\e Y"|capfirst }}</li>{% endifchanged %}
+    <li class="actividad__evento">
+      <span class="actividad__hora">{{ e.fecha|time:"H:i" }}</span>
+      <span class="actividad__categoria actividad__categoria--{{ e.categoria }}">{{ e.categoria_nombre }}</span>
+      <span class="actividad__texto">{% if e.url %}<a href="{{ e.url }}">{{ e.texto }}</a>{% else %}{{ e.texto }}{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% include "portal/_parciales/paginacion.html" %}
+  {% else %}
+  <p class="vacio">No hay actividad registrada{% if categoria %} de este tipo{% endif %}.</p>
+  {% endif %}
+</section>
+{% endblock %}

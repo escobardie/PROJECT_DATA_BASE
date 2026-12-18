@@ -1,0 +1,72 @@
+{# Equipo técnico: totales, tabla por técnico e historial (gerencia y superadmin). #}
+<div class="equipo-totales">
+  {% for t in equipo_totales %}
+  <div class="equipo-total{% if t.aviso and t.valor %} equipo-total--aviso{% endif %}">
+    <span class="equipo-total__valor">{{ t.valor }}</span>
+    <span class="equipo-total__titulo">{{ t.titulo }}</span>
+  </div>
+  {% endfor %}
+</div>
+
+  <div class="panel">
+    {% if equipo %}
+    <div class="tabla-desplazable">
+    <table class="tabla-equipo">
+      <thead>
+        <tr>
+          <th>Técnico</th><th>Hoy</th>
+          <th class="num" title="Pendientes y programadas">Por hacer</th><th class="num">En curso</th>
+          <th class="num">Pausadas</th><th class="num">Atrasadas</th>
+          <th class="num" title="Últimos {{ dias_historial }} días">Finalizadas</th>
+          <th>Próxima</th><th>Último movimiento</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for f in equipo %}
+        <tr>
+          <td>
+            <a class="tecnico" href="{% url 'personal:datos' f.tecnico.pk %}">
+              {% with persona=f.tecnico perfil=f.perfil chico=True gestiona=True %}{% include "perfil/_avatar.html" %}{% endwith %}
+              <span>{{ f.tecnico.get_full_name|default:f.tecnico.email }}</span>
+            </a>
+          </td>
+          <td>
+            {% with clave=f.estado.0 %}
+            {% if clave == "trabajando" %}<a class="estado-tecnico estado-tecnico--{{ clave }}" href="{% url 'portal:ot_detalle' f.trabajando_en.pk %}">{{ f.estado.1 }}</a>
+            {% else %}<span class="estado-tecnico estado-tecnico--{{ clave }}">{{ f.estado.1 }}</span>{% endif %}
+            {% endwith %}
+          </td>
+          <td class="num"><a href="{% url 'portal:ot_lista' %}?tecnico={{ f.tecnico.pk }}">{{ f.abiertas }}</a></td>
+          <td class="num">{{ f.en_proceso|default:"–" }}</td>
+          <td class="num">{{ f.pausadas|default:"–" }}</td>
+          <td class="num">{% if f.atrasadas %}<span class="dato-alerta">{{ f.atrasadas }}</span>{% else %}–{% endif %}</td>
+          <td class="num">{{ f.finalizadas|default:"–" }}</td>
+          <td>{% if f.proxima %}<a href="{% url 'portal:ot_detalle' f.proxima.pk %}">{{ f.proxima.codigo }}</a><span class="sub">{{ f.proxima.fecha_programada|date:"d/m H:i" }}</span>{% else %}–{% endif %}</td>
+          <td>{% if f.ultimo_movimiento %}{{ f.ultimo_movimiento|timesince }}<span class="sub">{{ f.ultimo_movimiento|date:"d/m H:i" }}</span>{% else %}<span class="sub">Sin registros</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="vacio">No hay técnicos activos.</p>
+    {% endif %}
+  </div>
+
+<section class="panel">
+  <h2>Historial de los últimos {{ dias_historial }} días</h2>
+      {% if historial %}
+      <ol class="actividad">
+        {% for m in historial %}
+        {% ifchanged m.fecha.date %}<li class="actividad__dia">{{ m.fecha|date:"l j \d\e F"|capfirst }}</li>{% endifchanged %}
+        <li class="actividad__evento actividad__evento--equipo">
+          <span class="actividad__hora">{{ m.fecha|time:"H:i" }}</span>
+          <span class="actividad__quien">{{ m.tecnico.get_full_name|default:m.tecnico.email }}</span>
+          <span class="actividad__texto">{% if m.url %}<a href="{{ m.url }}">{{ m.texto }}</a>{% else %}{{ m.texto }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="vacio">Sin movimientos de los técnicos en los últimos {{ dias_historial }} días.</p>
+      {% endif %}
+    </section>

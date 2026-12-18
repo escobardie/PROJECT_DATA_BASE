@@ -33,6 +33,7 @@ from apps.orden_trabajo.services import (
     finalizar_orden_trabajo,
     iniciar_orden_trabajo,
     pausar_orden_trabajo,
+    cancelar_orden_trabajo,
     programar_orden_trabajo,
     reanudar_orden_trabajo,
     registrar_aceptacion_cliente,
@@ -57,6 +58,7 @@ from apps.usuarios.permissions import (
     puede_gestionar_tecnicos_ot,
     puede_iniciar_ot,
     puede_pausar_ot,
+    puede_cancelar_ot,
     puede_programar_ot,
     puede_reanudar_ot,
     puede_registrar_aceptacion_ot,
@@ -749,14 +751,76 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
                 "usuario_aceptacion",
                 "usuario_facturacion",
                 "usuario_cobro",
+                "fecha_cancelacion",
+                "usuario_cancelacion",
+                "motivo_cancelacion",
             )
         )
+
+        if obj and obj.pk:
+            # El origen se fija al crear la OT: cambiarlo después
+            # saltearía la aprobación del proyecto o presupuesto.
+            campos.extend(
+                (
+                    "proyecto",
+                    "presupuesto_telecom",
+                    "servicio_contratado",
+                    "instalacion_relacionada",
+                )
+            )
+            if any(
+                (
+                    obj.proyecto_id,
+                    obj.presupuesto_telecom_id,
+                    obj.servicio_contratado_id,
+                    obj.instalacion_relacionada_id,
+                )
+            ):
+                campos.append("sucursal")
+
+            # El tipo queda fijo una vez aceptada o con instalación
+            # (cambiarlo esquivaría la regla de instalación).
+            if obj.fue_aceptada or obj.tiene_instalacion:
+                campos.append("tipo")
 
         return tuple(
             dict.fromkeys(
                 campos
             )
         )
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        """
+        En el alta, solo orígenes válidos: proyectos aprobados o en
+        ejecución (lo normal es generar la OT desde el proyecto) y
+        presupuestos Telecom no rechazados ni cancelados.
+        """
+
+        from apps.common.choices import (
+            EstadoPresupuestoTelecomChoices,
+            EstadoProyectoChoices,
+        )
+
+        if db_field.name == "proyecto":
+            from apps.proyecto.models import Proyecto
+
+            kwargs["queryset"] = Proyecto.objects.filter(
+                estado__in=(
+                    EstadoProyectoChoices.APROBADO,
+                    EstadoProyectoChoices.EN_EJECUCION,
+                )
+            )
+        elif db_field.name == "presupuesto_telecom":
+            from apps.telecom.models import PresupuestoTelecom
+
+            kwargs["queryset"] = PresupuestoTelecom.objects.exclude(
+                estado__in=(
+                    EstadoPresupuestoTelecomChoices.RECHAZADO,
+                    EstadoPresupuestoTelecomChoices.CANCELADO,
+                )
+            )
+
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
 
     # ======================================================
     # FORMULARIO
@@ -932,6 +996,11 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
             {
                 "fields": (
                     "observaciones",
+                    (
+                        "fecha_cancelacion",
+                        "usuario_cancelacion",
+                    ),
+                    "motivo_cancelacion",
                 ),
             },
         ),
@@ -1122,6 +1191,14 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
             # ==================================================
             # PAUSA
             # ==================================================
+
+            path(
+                "<path:object_id>/cancelar/",
+                self.admin_site.admin_view(
+                    self.cancelar_view
+                ),
+                name="orden_trabajo_ordentrabajo_cancelar",
+            ),
 
             path(
                 "<path:object_id>/pausar/",
@@ -2720,6 +2797,53 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
     # PAUSA
     # ======================================================
 
+    def cancelar_view(self, request, object_id):
+        """
+        Cancela la OT con motivo (y su instalación, si todavía
+        no terminó; el service controla ese caso).
+        """
+
+        respuesta = self._validar_post(request)
+        if respuesta:
+            return respuesta
+
+        obj = self._obtener_objeto(request, object_id)
+        if obj is None:
+            return self._redirect_changelist()
+
+        if not puede_cancelar_ot(request.user, obj):
+            self.message_user(
+                request,
+                _("La orden no puede cancelarse."),
+                level=messages.ERROR,
+            )
+            return self._redirect_change(obj)
+
+        motivo = request.POST.get("motivo_cancelacion", "").strip()
+        if not motivo:
+            self.message_user(
+                request,
+                _("Indicá el motivo de la cancelación."),
+                level=messages.ERROR,
+            )
+            return self._redirect_change(obj)
+
+        try:
+            cancelar_orden_trabajo(
+                orden_trabajo=obj,
+                usuario=request.user,
+                motivo=motivo,
+            )
+        except ValidationError as exc:
+            self._mostrar_error(request, exc)
+        else:
+            self.message_user(
+                request,
+                _("Orden cancelada."),
+                level=messages.WARNING,
+            )
+        return self._redirect_change(obj)
+
     def pausar_view(
         self,
         request,
@@ -3343,6 +3467,9 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
                             request.user,
                             obj,
                         )
+                    ),
+                    "puede_cancelar_ot": (
+                        puede_cancelar_ot(request.user, obj)
                     ),
 
                     "puede_reanudar_ot": (

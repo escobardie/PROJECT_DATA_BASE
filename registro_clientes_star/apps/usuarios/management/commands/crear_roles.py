@@ -436,6 +436,12 @@ CONFIGURACION_ROLES: dict[str, tuple[PermisoModelo, ...]] = {
             "aclaracionpresupuesto",
             GESTION_COMPLETA,
         ),
+        # Personal: datos laborales, documentación y vacaciones.
+        permiso("perfil", "perfil", (VER, EDITAR)),
+        permiso("perfil", "documentopersonal", GESTION_COMPLETA),
+        permiso("perfil", "periodovacaciones", GESTION_COMPLETA),
+        permiso("perfil", "solicitudvacaciones", GESTION_COMPLETA),
+        permiso("perfil", "registroingreso", SOLO_LECTURA),
         *CUENTAS_GESTION,
         *PROYECTOS_GESTION,
         *ORDENES_GESTION,
@@ -462,6 +468,13 @@ CONFIGURACION_ROLES: dict[str, tuple[PermisoModelo, ...]] = {
     ),
 
     ROL_TECNICOS: (
+        # Consulta de sucursales (dirección, contacto, historial):
+        # solo lectura, sin alta ni edición.
+        permiso(
+            "cuenta_cliente",
+            "sucursal",
+            SOLO_LECTURA,
+        ),
         permiso(
             "orden_trabajo",
             "ordentrabajo",

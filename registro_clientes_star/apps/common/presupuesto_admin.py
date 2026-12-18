@@ -84,8 +84,10 @@ class PresupuestoPDFAdminMixin:
 
         return obj
 
-    def _respuesta_pdf(self, obj, opciones):
-        contenido, nombre = self.presupuesto_pdf_generar(obj, opciones)
+    def _respuesta_pdf(self, request, obj, opciones):
+        contenido, nombre = self.presupuesto_pdf_generar(
+            obj, op.con_firma(opciones, request.user),
+        )
 
         respuesta = HttpResponse(contenido, content_type="application/pdf")
         # inline: se abre en el navegador, desde donde se descarga.
@@ -97,7 +99,7 @@ class PresupuestoPDFAdminMixin:
         obj = self._documento_presupuesto(request, object_id)
         opciones = op.cargar_opciones(obj, self.presupuesto_pdf_contexto(obj))
 
-        return self._respuesta_pdf(obj, opciones)
+        return self._respuesta_pdf(request, obj, opciones)
 
     def presupuesto_pdf_preparar_view(self, request, object_id):
         obj = self._documento_presupuesto(request, object_id)
@@ -113,7 +115,7 @@ class PresupuestoPDFAdminMixin:
                 accion = request.POST.get("accion")
 
                 if accion == "vista_previa":
-                    return self._respuesta_pdf(obj, nuevas)
+                    return self._respuesta_pdf(request, obj, nuevas)
 
                 if accion == "restablecer":
                     nuevas = op.opciones_por_defecto(contexto)

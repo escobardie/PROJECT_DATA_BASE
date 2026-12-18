@@ -1,0 +1,229 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{{ sucursal.nombre }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:sucursal_lista' %}">← Sucursales</a></p>
+
+<section class="encabezado encabezado--con-boton">
+  <div>
+  <p class="encabezado__codigo">
+    {% if ver_cliente %}<a href="{% url 'portal:cliente_detalle' sucursal.cuenta_cliente.pk %}">{{ sucursal.cuenta_cliente }}</a>{% else %}{{ sucursal.cuenta_cliente }}{% endif %}
+    · {{ sucursal.codigo }}
+  </p>
+  <h1>{{ sucursal.nombre }}</h1>
+  <p class="encabezado__roles">
+    {% if not sucursal.is_active %}<span class="etiqueta etiqueta--neutra">Inactiva</span>{% endif %}
+    {% if ot_abiertas is not None %}<span class="etiqueta etiqueta--neutra">{{ ot_abiertas }} OT abierta{{ ot_abiertas|pluralize }}</span>{% endif %}
+    {% if equipos is not None %}<span class="etiqueta etiqueta--neutra">{{ equipos|length }} equipo{{ equipos|length|pluralize }} instalado{{ equipos|length|pluralize }}</span>{% endif %}
+    {% if proyectos_en_curso %}<span class="etiqueta etiqueta--neutra">{{ proyectos_en_curso }} proyecto{{ proyectos_en_curso|pluralize }} en curso</span>{% endif %}
+  </p>
+  </div>
+  {% if perms.cuenta_cliente.change_sucursal %}
+  <span class="acciones-encabezado"><a class="boton boton--secundario" href="{% url 'portal:sucursal_editar' sucursal.pk %}">Editar sucursal</a></span>
+  {% endif %}
+</section>
+
+<div class="columnas">
+  <div class="columna">
+    <section class="panel">
+      <h2>Datos</h2>
+      <dl class="datos">
+        <div>
+          <dt>Dirección</dt>
+          <dd>
+            {% with s=sucursal %}
+            {{ s.direccion }} {{ s.numero }}{% if s.piso %}, piso {{ s.piso }}{% endif %}{% if s.departamento %} {{ s.departamento }}{% endif %}, {{ s.ciudad }}, {{ s.provincia }}{% if s.codigo_postal %} ({{ s.codigo_postal }}){% endif %}
+            <br><a href="https://www.google.com/maps/search/?api=1&amp;query={{ s.direccion|add:' '|add:s.numero|add:', '|add:s.ciudad|add:', '|add:s.provincia|urlencode }}" target="_blank" rel="noopener noreferrer">Ver en el mapa</a>
+            {% endwith %}
+          </dd>
+        </div>
+        {% if sucursal.telefono %}<div><dt>Teléfono</dt><dd><a href="tel:{{ sucursal.telefono }}">{{ sucursal.telefono }}</a></dd></div>{% endif %}
+        {% if sucursal.email %}<div><dt>Email</dt><dd><a href="mailto:{{ sucursal.email }}">{{ sucursal.email }}</a></dd></div>{% endif %}
+      </dl>
+      {% if sucursal.observaciones %}
+      <h3>Observaciones</h3>
+      <p class="texto">{{ sucursal.observaciones|linebreaksbr }}</p>
+      {% endif %}
+    </section>
+
+    {% if equipos is not None %}
+    <section class="panel" id="equipos">
+      <div class="panel__titulo">
+        <h2>Equipos instalados</h2>
+        {% if instalaciones_para_equipos %}
+        <details class="accion">
+          <summary class="boton boton--secundario">Agregar equipo</summary>
+          <form method="get" action="{% url 'portal:sucursal_equipo_nuevo' sucursal.pk %}" class="formulario accion__form">
+            <label class="campo">
+              <span class="campo__etiqueta">Instalación</span>
+              <select name="instalacion" required>
+                {% for instalacion in instalaciones_para_equipos %}
+                <option value="{{ instalacion.pk }}">{{ instalacion.codigo }} · {{ instalacion.orden_trabajo.titulo }}</option>
+                {% endfor %}
+              </select>
+            </label>
+            <button type="submit" class="boton boton--primario">Seguir</button>
+          </form>
+        </details>
+        {% endif %}
+      </div>
+      {% if equipos %}
+      <ul class="items">
+        {% for equipo in equipos %}
+        <li class="item">
+          <div class="item__principal">
+            <span class="item__descripcion">{{ equipo.dispositivo }}</span>
+            <span class="fila__detalle">{{ equipo.ubicacion|default:"Sin ubicación cargada" }}</span>
+            <span class="fila__detalle">{% if equipo.numero_serie %}Serie {{ equipo.numero_serie }}{% endif %}{% if equipo.direccion_ip %}{% if equipo.numero_serie %} · {% endif %}IP {{ equipo.direccion_ip }}{% endif %}</span>
+          </div>
+          <div class="item__lateral">
+            <a class="fila__detalle" href="{% url 'portal:instalacion_detalle' equipo.instalacion.pk %}">{{ equipo.instalacion.codigo }}</a>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">No hay equipos instalados.</p>
+      {% endif %}
+      {% if equipos_historicos %}
+      <details class="bloque-superior">
+        <summary>Retirados, reemplazados o fuera de servicio ({{ equipos_historicos|length }})</summary>
+        <ul class="items">
+          {% for equipo in equipos_historicos %}
+          <li class="item">
+            <div class="item__principal">
+              <span class="item__descripcion">{{ equipo.dispositivo }}</span>
+              <span class="fila__detalle">{{ equipo.ubicacion|default:"Sin ubicación" }}{% if equipo.numero_serie %} · Serie {{ equipo.numero_serie }}{% endif %}</span>
+            </div>
+            <div class="item__lateral">
+              <span class="estado estado--{{ equipo.estado|lower }}">{{ equipo.get_estado_display }}</span>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </details>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if servicios is not None %}
+    <section class="panel" id="servicios">
+      <div class="panel__titulo">
+        <h2>Servicios contratados</h2>
+        {% if puede_crear_servicio %}<a class="boton boton--secundario" href="{% url 'portal:sucursal_servicio_nuevo' sucursal.pk %}">Nuevo servicio</a>{% endif %}
+      </div>
+      {% if servicios %}
+      <ul class="items">
+        {% for servicio in servicios %}
+        <li class="item">
+          <div class="item__principal">
+            <span class="item__descripcion">{{ servicio.nombre_comercial|default:servicio.servicio.nombre }}</span>
+            <span class="fila__detalle">Alta {{ servicio.fecha_alta|date:"d/m/Y" }}{% if servicio.fecha_baja %} · baja {{ servicio.fecha_baja|date:"d/m/Y" }}{% endif %}</span>
+          </div>
+          <div class="item__lateral">
+            <span class="estado estado--servicio-{{ servicio.estado|lower }}">{{ servicio.get_estado_display }}</span>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Sin servicios contratados.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+
+  <div class="columna">
+    {% if ordenes is not None %}
+    <section class="panel">
+      <div class="panel__titulo">
+        <h2>Órdenes de trabajo</h2>
+        <span class="acciones-encabezado">
+          {% if total_ordenes %}<a class="boton boton--texto" href="{% url 'portal:ot_lista' %}?estado=todas&amp;sucursal={{ sucursal.pk }}">Ver todas ({{ total_ordenes }})</a>{% endif %}
+          {% if puede_crear_ot %}<a class="boton boton--secundario" href="{% url 'portal:sucursal_ot_nueva' sucursal.pk %}">Nueva OT</a>{% endif %}
+        </span>
+      </div>
+      {% if ordenes %}
+      <ul class="lista lista--compacta">
+        {% for orden in ordenes %}
+        <li>
+          <a class="fila" href="{% url 'portal:ot_detalle' orden.pk %}">
+            <div class="fila__principal">
+              <span class="fila__codigo">{{ orden.codigo }} · {{ orden.get_tipo_display }}</span>
+              <span class="fila__titulo">{{ orden.titulo }}</span>
+            </div>
+            <div class="fila__lateral">
+              <span class="estado estado--{{ orden.estado|lower }}">{{ orden.get_estado_display }}</span>
+              {% if orden.fecha_programada %}<span class="fila__fecha">{{ orden.fecha_programada|date:"d/m/Y" }}</span>{% endif %}
+            </div>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Sin órdenes de trabajo.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if proyectos is not None %}
+    <section class="panel">
+      <div class="panel__titulo">
+        <h2>Proyectos</h2>
+        {% if puede_crear_proyecto %}<a class="boton boton--secundario" href="{% url 'portal:proyecto_nuevo' %}?sucursal={{ sucursal.pk }}">Nuevo proyecto</a>{% endif %}
+      </div>
+      {% if proyectos %}
+      <ul class="lista lista--compacta">
+        {% for proyecto in proyectos %}
+        <li>
+          <a class="fila" href="{% url 'portal:proyecto_detalle' proyecto.pk %}">
+            <div class="fila__principal">
+              <span class="fila__codigo">{{ proyecto.codigo }}</span>
+              <span class="fila__titulo">{{ proyecto.nombre }}</span>
+            </div>
+            <div class="fila__lateral">
+              <span class="estado estado--{{ proyecto.estado|lower }}">{{ proyecto.get_estado_display }}</span>
+              <span class="fila__fecha">{{ proyecto.fecha_creacion|date:"d/m/Y" }}</span>
+            </div>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Sin proyectos.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    {% if instalaciones is not None %}
+    <section class="panel">
+      <div class="panel__titulo">
+        <h2>Instalaciones</h2>
+        {% if puede_crear_ot %}<a class="boton boton--secundario" href="{% url 'portal:sucursal_ot_nueva' sucursal.pk %}?tipo=INSTALACION">Nueva instalación</a>{% endif %}
+      </div>
+      {% if instalaciones %}
+      <ul class="lista lista--compacta">
+        {% for instalacion in instalaciones %}
+        <li>
+          <a class="fila" href="{% url 'portal:instalacion_detalle' instalacion.pk %}">
+            <div class="fila__principal">
+              <span class="fila__codigo">{{ instalacion.codigo }}</span>
+              <span class="fila__titulo">{{ instalacion.orden_trabajo.titulo }}</span>
+            </div>
+            <div class="fila__lateral">
+              <span class="estado estado--{{ instalacion.estado|lower }}">{{ instalacion.get_estado_display }}</span>
+              {% if instalacion.fecha_programada %}<span class="fila__fecha">{{ instalacion.fecha_programada|date:"d/m/Y" }}</span>{% endif %}
+            </div>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Sin instalaciones.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "perfil/_base.html" %}
+
+{% block titulo %}Mi firma{% endblock %}
+
+{% block perfil %}
+<section class="panel panel--angosto">
+  <h2>Firma para los presupuestos</h2>
+  <p class="campo__ayuda">Se imprime al pie de los presupuestos en PDF que prepares o emitas.</p>
+
+  <h3>Así se va a ver</h3>
+  <div class="firma-muestra">
+    {% if perfil.firma_imagen %}<img src="{% url 'perfil:firma_imagen' %}?v={{ perfil.updated_at|date:'U' }}" alt="Tu firma">{% endif %}
+    <div class="firma-muestra__texto">{{ texto_firma }}</div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="formulario" novalidate style="margin-top:16px">
+    {% csrf_token %}
+    <label class="campo">
+      <span class="campo__etiqueta">{{ form.firma_texto.label }}</span>
+      <textarea name="firma_texto" rows="4" placeholder="{{ texto_por_defecto }}">{{ form.firma_texto.value|default:'' }}</textarea>
+      <span class="campo__ayuda">{{ form.firma_texto.help_text }}</span>
+      {% for error in form.firma_texto.errors %}<span class="campo__error">{{ error }}</span>{% endfor %}
+    </label>
+
+    <label class="campo">
+      <span class="campo__etiqueta">{{ form.firma_imagen.label }}</span>
+      <input type="file" name="firma_imagen" accept="image/jpeg,image/png,image/webp">
+      <span class="campo__ayuda">{{ form.firma_imagen.help_text }}</span>
+      {% for error in form.firma_imagen.errors %}<span class="campo__error">{{ error }}</span>{% endfor %}
+    </label>
+    {% if perfil.firma_imagen %}
+    <label class="campo campo--check">
+      <input type="checkbox" name="quitar_imagen" value="1"> <span>{{ form.quitar_imagen.label }}</span>
+    </label>
+    {% endif %}
+
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">Guardar firma</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

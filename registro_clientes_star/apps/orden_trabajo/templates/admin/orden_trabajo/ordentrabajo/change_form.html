@@ -505,6 +505,30 @@
 
 
         {# ================================================== #}
+        {# CANCELAR OT                                        #}
+        {# ================================================== #}
+
+        {% if puede_cancelar_ot %}
+            <li class="cs-action">
+                <form
+                    method="post"
+                    action="{% url 'admin:orden_trabajo_ordentrabajo_cancelar' original.pk %}"
+                    style="display: inline;"
+                    onsubmit="
+                        var motivo = prompt('{% translate "Motivo de la cancelación (si tiene una instalación sin terminar, se cancela con ella):" %}');
+                        if (!motivo || !motivo.trim()) { return false; }
+                        this.motivo_cancelacion.value = motivo;
+                    "
+                >
+                    {% csrf_token %}
+                    <input type="hidden" name="motivo_cancelacion" value="">
+                    <button type="submit" class="button">{% translate "Cancelar OT" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+
+        {# ================================================== #}
         {# REANUDAR OT                                        #}
         {# ================================================== #}
 

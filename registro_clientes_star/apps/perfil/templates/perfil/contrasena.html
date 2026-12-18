@@ -1,0 +1,16 @@
+{% extends "perfil/_base.html" %}
+
+{% block titulo %}Cambiar contraseña{% endblock %}
+
+{% block perfil %}
+<section class="panel panel--angosto">
+  <h2>Cambiar contraseña</h2>
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" with form=form %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">Cambiar contraseña</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

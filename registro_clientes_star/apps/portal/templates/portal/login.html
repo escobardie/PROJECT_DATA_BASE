@@ -1,0 +1,42 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>Ingresar · Star</title>
+  <link rel="stylesheet" href="{% static 'portal/css/portal.css' %}">
+</head>
+<body class="pagina-acceso">
+  <main class="acceso">
+    <h1 class="acceso__marca">Star</h1>
+    <p class="acceso__subtitulo">Ingresá con tu correo y contraseña.</p>
+
+    {% if form.non_field_errors %}
+    <div class="mensaje mensaje--error" role="alert">
+      {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+    </div>
+    {% endif %}
+
+    <form method="post" class="formulario" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+
+      <label class="campo">
+        <span class="campo__etiqueta">Correo electrónico</span>
+        <input type="email" name="username" autocomplete="username" required autofocus
+               value="{{ form.username.value|default:'' }}">
+        {% for error in form.username.errors %}<span class="campo__error">{{ error }}</span>{% endfor %}
+      </label>
+
+      <label class="campo">
+        <span class="campo__etiqueta">Contraseña</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+        {% for error in form.password.errors %}<span class="campo__error">{{ error }}</span>{% endfor %}
+      </label>
+
+      <button type="submit" class="boton boton--primario boton--ancho">Ingresar</button>
+    </form>
+  </main>
+</body>
+</html>

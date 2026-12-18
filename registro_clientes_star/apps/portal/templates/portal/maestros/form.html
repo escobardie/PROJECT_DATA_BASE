@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{{ titulo }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{{ volver_url }}">← {{ volver_texto }}</a></p>
+
+<section class="encabezado">
+  <h1>{{ titulo }}</h1>
+</section>
+
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">{{ boton }}</button>
+      <a class="boton boton--secundario" href="{{ volver_url }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

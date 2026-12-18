@@ -1,0 +1,160 @@
+{% extends base_template %}
+
+{% block titulo %}Vacaciones{% endblock %}
+
+{% block perfil %}
+{% with r=resumen %}
+{% if r.periodo %}
+<p class="vacaciones-vigencia">Período vigente <strong>{{ r.periodo.anio }}</strong>: vacaciones que empiezan entre el {{ r.periodo.fecha_inicio|date:"d/m/Y" }} y el 30/09/{{ r.periodo.anio|add:1 }}.</p>
+<section class="tarjetas vacaciones-resumen" aria-label="Resumen de vacaciones">
+  <article class="tarjeta">
+    <h2 class="tarjeta__titulo">Asignadas {{ r.periodo.anio }}</h2>
+    <p class="tarjeta__total">{{ r.corresponden }} <small>días</small></p>
+    <p class="tarjeta__nota">{{ r.semanas_corresponden }} · {{ r.periodo.antiguedad_anios }} año{{ r.periodo.antiguedad_anios|pluralize }} de antigüedad al 31/12</p>
+  </article>
+  <article class="tarjeta">
+    <h2 class="tarjeta__titulo">No gozadas</h2>
+    <p class="tarjeta__total">{{ r.no_gozados }} <small>días</small></p>
+    <p class="tarjeta__nota">Arrastradas de períodos anteriores{% if r.ajuste %} · ajuste {{ r.ajuste|stringformat:"+d" }}{% endif %}</p>
+  </article>
+  <article class="tarjeta">
+    <h2 class="tarjeta__titulo">Tomadas</h2>
+    <p class="tarjeta__total">{{ r.tomados }} <small>días</small></p>
+    <p class="tarjeta__nota">{% if r.pedidos %}{{ r.pedidos }} días pedidos sin respuesta{% else %}Sin pedidos pendientes{% endif %}</p>
+  </article>
+  <article class="tarjeta tarjeta--destacada">
+    <h2 class="tarjeta__titulo">Restantes</h2>
+    <p class="tarjeta__total">{{ r.restantes }} <small>días</small></p>
+    <p class="tarjeta__nota">{{ r.semanas_restantes }}{% if r.tomados %} de {{ r.semanas_totales }}{% endif %}{% if r.pedidos %} · {{ r.disponibles }} disponibles para pedir{% endif %}</p>
+  </article>
+</section>
+{% else %}
+<section class="panel vacaciones-vacio">
+  <p class="vacio">{% if gestiona %}Todavía no tiene períodos de vacaciones.{% else %}Todavía no tenés un período de vacaciones asignado. Se asignan el 1 de octubre de cada año.{% endif %}</p>
+</section>
+{% endif %}
+
+<div class="perfil-columnas">
+  <div class="perfil-columna">
+  {% if gestiona %}
+  <section class="panel">
+    <h2>Períodos</h2>
+    {% if not perfil.fecha_ingreso %}
+      <p class="campo__error">Falta cargar la fecha de alta en la empresa (pestaña Perfil): con ella se arma la historia de vacaciones.</p>
+    {% elif faltantes %}
+      <p class="campo__ayuda">Ingresó el {{ perfil.fecha_ingreso|date:"d/m/Y" }}: le corresponden períodos desde {{ primer_anio }}. Faltan {{ faltantes|length }} ({{ faltantes|first }}{% if faltantes|length > 1 %} a {{ faltantes|last }}{% endif %}).</p>
+      <form method="post" action="{% url 'personal:abrir_periodo' persona.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="anio" value="{{ anio_vigente }}">
+        <button type="submit" class="boton boton--primario">{% if faltantes|length == 1 %}Abrir período {{ faltantes|first }}{% else %}Generar períodos {{ faltantes|first }}–{{ anio_vigente }}{% endif %}</button>
+      </form>
+      <p class="campo__ayuda">Después cargá abajo las vacaciones que ya tomó en cada año, así el saldo arrastrado queda correcto.</p>
+    {% else %}
+      <p class="campo__ayuda">Tiene todos los períodos desde {{ primer_anio }}. El de {{ anio_vigente|add:1 }} se asigna el 01/10/{{ anio_vigente|add:1 }}.</p>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if periodos %}
+  <section class="panel">
+    <h2>{% if gestiona %}Asignar o cargar vacaciones tomadas{% else %}Pedir vacaciones{% endif %}</h2>
+    <p class="campo__ayuda">Días corridos, incluidos el primero y el último. Se descuentan del período en que empiezan (del 1/10 al 30/9 del año siguiente).{% if gestiona %} Podés cargar fechas pasadas para completar la historia.{% else %} El pedido queda pendiente hasta que gerencia lo asigne o rechace.{% endif %}</p>
+    <form method="post" class="formulario" novalidate>
+      {% csrf_token %}
+      {% include "portal/_parciales/campos.html" with form=form %}
+      <div class="acciones">
+        <button type="submit" class="boton boton--primario">{% if gestiona %}Asignar{% else %}Enviar pedido{% endif %}</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
+  </div>
+
+  <section class="panel">
+    <h2>Solicitudes</h2>
+    {% if solicitudes %}
+    <ul class="lista lista--compacta">
+      {% for s in solicitudes %}
+      <li>
+        <div class="fila">
+          <div class="fila__principal">
+            <span class="fila__titulo">{{ s.fecha_desde|date:"d/m/Y" }} al {{ s.fecha_hasta|date:"d/m/Y" }} · {{ s.dias }} días</span>
+            <span class="fila__detalle">Período {{ s.periodo.anio }}{% if s.solicitada_por_id != s.usuario_id %} · cargada por {{ s.solicitada_por.get_full_name|default:s.solicitada_por.email }}{% endif %}</span>
+            {% if s.comentario %}<span class="fila__detalle">“{{ s.comentario }}”</span>{% endif %}
+            {% if s.respuesta %}<span class="fila__detalle">Respuesta: {{ s.respuesta }}</span>{% endif %}
+            {% if s.respondida_por and s.estado != 'pendiente' %}<span class="fila__detalle">{{ s.get_estado_display }} por {{ s.respondida_por.get_full_name|default:s.respondida_por.email }} el {{ s.fecha_respuesta|date:"d/m/Y" }}</span>{% endif %}
+          </div>
+          <div class="fila__lateral">
+            <span class="estado estado-vacaciones--{{ s.estado }}">{{ s.get_estado_display }}</span>
+            {% if gestiona and s.estado == 'pendiente' %}
+              <form method="post" action="{% url 'personal:solicitud_accion' persona.pk s.pk 'aprobar' %}">{% csrf_token %}<button type="submit" class="boton boton--texto">Asignar</button></form>
+              <form method="post" action="{% url 'personal:solicitud_accion' persona.pk s.pk 'rechazar' %}" onsubmit="var m=prompt('Motivo del rechazo'); if(!m){return false;} this.respuesta.value=m;">{% csrf_token %}<input type="hidden" name="respuesta"><button type="submit" class="boton boton--texto-peligro">Rechazar</button></form>
+            {% endif %}
+            {% if s.estado == 'pendiente' or gestiona and s.estado == 'aprobada' %}
+              <form method="post" action="{% if gestiona %}{% url 'personal:solicitud_accion' persona.pk s.pk 'cancelar' %}{% else %}{% url 'perfil:solicitud_accion' s.pk 'cancelar' %}{% endif %}" onsubmit="return confirm('¿Cancelar estas vacaciones? Los días vuelven a quedar disponibles.')">{% csrf_token %}<button type="submit" class="boton boton--texto">Cancelar</button></form>
+            {% endif %}
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="vacio">Todavía no hay solicitudes.</p>
+    {% endif %}
+  </section>
+</div>
+
+{% if periodos %}
+<section class="panel vacaciones-historial">
+  <h2>Historia de vacaciones{% if primer_anio %} desde {{ primer_anio }}{% endif %}</h2>
+  <div class="tabla-desplazable">
+  <table class="tabla-simple">
+    <thead>
+      <tr>
+        <th>Período</th><th>Antigüedad</th><th class="num">Corresponden</th><th class="num">No gozados</th>
+        <th class="num">Ajuste</th><th class="num">Total</th><th class="num">Tomados</th><th class="num">Pedidos</th>
+        <th class="num">Restantes</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for p in periodos %}
+      <tr{% if not p.cerrado %} class="fila-vigente"{% endif %}>
+        <td><strong>{{ p.anio }}</strong><span class="tabla-simple__sub">01/10/{{ p.anio }} – {{ p.fecha_fin|date:"d/m/Y" }}</span></td>
+        <td>{{ p.antiguedad_anios }} año{{ p.antiguedad_anios|pluralize }}</td>
+        <td class="num">{{ p.dias_corresponden }}{% if p.dias_corresponden_manual is not None %}<span class="manual" title="Valor cargado a mano en el admin">*</span>{% endif %}</td>
+        <td class="num">{{ p.dias_no_gozados }}{% if p.dias_no_gozados_manual is not None %}<span class="manual" title="Valor cargado a mano en el admin">*</span>{% endif %}</td>
+        <td class="num">{% if p.dias_ajuste %}{{ p.dias_ajuste|stringformat:"+d" }}{% else %}–{% endif %}</td>
+        <td class="num">{{ p.dias_totales }}</td>
+        <td class="num">{{ p.tomados }}</td>
+        <td class="num">{{ p.pedidos|default:"–" }}</td>
+        <td class="num"><strong>{{ p.restantes }}</strong></td>
+        <td>{% if p.cerrado %}<span class="etiqueta etiqueta--neutra">Cerrado</span>{% else %}<span class="etiqueta">Vigente</span>{% endif %}</td>
+      </tr>
+      {% if p.solicitudes_del_periodo or p.observaciones or gestiona %}
+      <tr class="fila-detalle">
+        <td colspan="10">
+          {% for s in p.solicitudes_del_periodo %}<span class="chip-vacaciones chip-vacaciones--{{ s.estado }}">{{ s.fecha_desde|date:"d/m/y" }}–{{ s.fecha_hasta|date:"d/m/y" }} · {{ s.dias }} d</span>{% endfor %}
+          {% if p.observaciones %}<span class="tabla-simple__sub">{{ p.observaciones }}</span>{% endif %}
+          {% if gestiona %}
+          <details class="ajuste">
+            <summary>Ajustar {{ p.anio }}</summary>
+            <form method="post" action="{% url 'personal:periodo_editar' persona.pk p.pk %}" class="formulario formulario--fila">
+              {% csrf_token %}
+              <label class="campo campo--compacto"><span class="campo__etiqueta">Ajuste (días)</span><input type="number" name="dias_ajuste" value="{{ p.dias_ajuste }}" min="-365" max="365" required></label>
+              <label class="campo campo--compacto campo--crece"><span class="campo__etiqueta">Motivo</span><input type="text" name="observaciones" value="{{ p.observaciones }}" placeholder="Por ejemplo: acuerdo con el empleado"></label>
+              <button type="submit" class="boton boton--secundario">Guardar</button>
+            </form>
+          </details>
+          {% endif %}
+        </td>
+      </tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="campo__ayuda">* Valor cargado a mano (no sale del cálculo). Lo que queda disponible en un período (sin contar lo pedido y todavía sin respuesta) pasa como no gozado al siguiente.</p>
+</section>
+{% endif %}
+{% endwith %}
+{% endblock %}

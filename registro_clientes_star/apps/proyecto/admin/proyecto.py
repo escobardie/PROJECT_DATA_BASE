@@ -29,6 +29,10 @@ from apps.proyecto.services import (
     crear_orden_trabajo_desde_proyecto,
     eliminar_detalle_proyecto,
     finalizar_proyecto,
+    cancelar_proyecto,
+    recotizar_proyecto,
+    tipo_ot_sugerido,
+    TIPOS_OT_DESDE_PROYECTO,
     planificar_proyecto,
     registrar_aceptacion_proyecto,
     registrar_envio_proyecto,
@@ -50,6 +54,8 @@ from apps.usuarios.permissions import (
     puede_editar_proyecto,
     puede_eliminar_proyecto,
     puede_finalizar_proyecto,
+    puede_cancelar_proyecto,
+    puede_recotizar_proyecto,
     puede_generar_ot_desde_proyecto,
     puede_planificar_proyecto,
     puede_registrar_aceptacion_proyecto,
@@ -68,6 +74,7 @@ from apps.usuarios.services.permisos import (
     puede_ver_proyectos,
 )
 
+from apps.usuarios.services.roles import es_superadmin
 from apps.usuarios.services.querysets import (
     filtrar_proyectos,
 )
@@ -419,6 +426,7 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
         # Auditoría base
         "created_at",
         "updated_at",
+        "creado_por",
     )
 
     def get_readonly_fields(
@@ -448,6 +456,9 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
                 "usuario_recepcion_solicitud",
                 "usuario_envio_cliente",
                 "usuario_respuesta_cliente",
+                "fecha_cancelacion",
+                "usuario_cancelacion",
+                "motivo_cancelacion",
             )
         )
 
@@ -502,6 +513,7 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
                     (
                         "fecha_creacion",
                         "fecha_planificada",
+                        "dias_estimados",
                     ),
                     (
                         "fecha_envio_cliente",
@@ -531,6 +543,11 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
                         "fecha_inicio",
                         "fecha_finalizacion",
                     ),
+                    (
+                        "fecha_cancelacion",
+                        "usuario_cancelacion",
+                    ),
+                    "motivo_cancelacion",
                 ),
             },
         ),
@@ -554,8 +571,11 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
                     "tab",
                 ),
                 "fields": (
-                    "created_at",
-                    "updated_at",
+                    "creado_por",
+                    (
+                        "created_at",
+                        "updated_at",
+                    ),
                 ),
             },
         ),
@@ -988,6 +1008,21 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
             # ==================================================
             # FINALIZACIÓN
             # ==================================================
+
+            path(
+                "<path:object_id>/recotizar/",
+                self.admin_site.admin_view(
+                    self.recotizar_view
+                ),
+                name="proyecto_proyecto_recotizar",
+            ),
+            path(
+                "<path:object_id>/cancelar/",
+                self.admin_site.admin_view(
+                    self.cancelar_proyecto_view
+                ),
+                name="proyecto_proyecto_cancelar",
+            ),
 
             path(
                 "<path:object_id>/finalizar/",
@@ -1871,6 +1906,75 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
     # GENERAR OT
     # ======================================================
 
+    def recotizar_view(self, request, object_id):
+        """Reabre un proyecto rechazado para corregir y reenviar."""
+
+        respuesta = self._validar_post(request)
+        if respuesta:
+            return respuesta
+
+        proyecto = self._obtener_proyecto(request, object_id)
+        if proyecto is None:
+            return self._redirect_changelist()
+
+        if not puede_recotizar_proyecto(request.user, proyecto):
+            self.message_user(
+                request,
+                _("Solo se puede recotizar un proyecto que el cliente rechazó."),
+                level=messages.ERROR,
+            )
+            return self._redirect_change(proyecto)
+
+        try:
+            recotizar_proyecto(proyecto=proyecto, usuario=request.user)
+        except ValidationError as exc:
+            self._mostrar_error(request, exc)
+        else:
+            self.message_user(
+                request,
+                _(
+                    "Proyecto reabierto para recotizar: corregí los ítems "
+                    "y registrá el nuevo envío al cliente."
+                ),
+                level=messages.SUCCESS,
+            )
+        return self._redirect_change(proyecto)
+
+    def cancelar_proyecto_view(self, request, object_id):
+        """Cancela el proyecto (y sus OT que no empezaron) con motivo."""
+
+        respuesta = self._validar_post(request)
+        if respuesta:
+            return respuesta
+
+        proyecto = self._obtener_proyecto(request, object_id)
+        if proyecto is None:
+            return self._redirect_changelist()
+
+        if not puede_cancelar_proyecto(request.user, proyecto):
+            self.message_user(
+                request,
+                _("No puede cancelar este proyecto."),
+                level=messages.ERROR,
+            )
+            return self._redirect_change(proyecto)
+
+        try:
+            cancelar_proyecto(
+                proyecto=proyecto,
+                usuario=request.user,
+                motivo=request.POST.get("motivo_cancelacion", ""),
+            )
+        except ValidationError as exc:
+            self._mostrar_error(request, exc)
+        else:
+            self.message_user(
+                request,
+                _("Proyecto cancelado."),
+                level=messages.WARNING,
+            )
+        return self._redirect_change(proyecto)
+
     def generar_ot_view(
         self,
         request,
@@ -1917,6 +2021,7 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
             orden = (
                 crear_orden_trabajo_desde_proyecto(
                     proyecto=proyecto,
+                    tipo=request.POST.get("tipo") or None,
                 )
             )
 
@@ -2048,6 +2153,17 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
                             proyecto,
                         )
                     ),
+                    "puede_recotizar_proyecto": (
+                        puede_recotizar_proyecto(request.user, proyecto)
+                    ),
+                    "puede_cancelar_proyecto": (
+                        puede_cancelar_proyecto(request.user, proyecto)
+                    ),
+                    "tipos_ot": [
+                        (tipo.value, tipo.label)
+                        for tipo in TIPOS_OT_DESDE_PROYECTO
+                    ],
+                    "tipo_ot_sugerido": tipo_ot_sugerido(proyecto) or "",
                     # ==========================================
                     # ARCHIVOS
                     # ==========================================
@@ -3169,6 +3285,13 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
     # ======================================================
 
     @transaction.atomic
+    def save_model(self, request, obj, form, change):
+        """En el alta registra quién creó el proyecto."""
+
+        if not change and not obj.creado_por_id:
+            obj.creado_por = request.user
+        super().save_model(request, obj, form, change)
+
     def save_formset(
         self,
         request,
@@ -3208,6 +3331,7 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
             formset.deleted_objects
         ):
             eliminar_detalle_proyecto(
+                forzar=es_superadmin(request.user),
                 detalle=detalle_eliminado,
             )
 
@@ -3220,6 +3344,7 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
             if instancia.pk:
                 detalle_guardado = (
                     actualizar_detalle_proyecto(
+                        forzar=es_superadmin(request.user),
                         detalle=instancia,
                         item_catalogo=(
                             instancia.item_catalogo
@@ -3250,6 +3375,7 @@ class ProyectoAdmin(PresupuestoPDFAdminMixin, FichaAdminMixin, ModelAdmin):
             else:
                 detalle_guardado = (
                     crear_detalle_proyecto(
+                        forzar=es_superadmin(request.user),
                         proyecto=form.instance,
                         item_catalogo=(
                             instancia.item_catalogo

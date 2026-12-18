@@ -33,7 +33,19 @@ SECCIONES = (
     ("mostrar_importe_en_letras", "Importe en letras debajo de los totales", True),
     ("mostrar_observaciones", "Observaciones", True),
     ("mostrar_aclaraciones", "Aclaraciones comerciales", True),
+    ("mostrar_firma", "Firma de quien emite (se carga en Mi perfil)", True),
 )
+
+
+def con_firma(opciones: dict, usuario) -> dict:
+    """
+    Copia de las opciones con la firma de ``usuario`` para el PDF.
+    La firma no forma parte de lo guardado: es de quien lo genera.
+    """
+
+    from apps.perfil.servicios import datos_firma
+
+    return {**opciones, "_firma": datos_firma(usuario)}
 
 
 # ======================================================

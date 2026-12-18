@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{% if equipo.pk %}Editar equipo{% else %}Agregar equipo{% endif %}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:instalacion_detalle' instalacion.pk %}">← {{ instalacion.codigo }}</a></p>
+
+<section class="encabezado">
+  <h1>{% if equipo.pk %}Editar {{ equipo.codigo }}{% else %}Agregar equipo{% endif %}</h1>
+</section>
+
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">Guardar</button>
+      <a class="boton boton--secundario" href="{% url 'portal:instalacion_detalle' instalacion.pk %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -285,12 +285,18 @@ class ReglasProyectoTests(_ConRoles):
         self.assertIn(respuesta.status_code, (302, 403, 404))
 
     def test_puede_editar_proyecto_por_rol(self):
-        """Editan gerencia y creadores; auditores y técnicos no."""
+        """Editan gerencia y el creador (solo los suyos); auditores y técnicos no."""
 
         proyecto = self.proyecto_tecnico
 
         self.assertTrue(rules.puede_editar_proyecto(self.gerencia, proyecto))
+        # Sin creador registrado (proyectos anteriores): solo gerencia.
+        self.assertFalse(rules.puede_editar_proyecto(self.creador, proyecto))
+        proyecto.creado_por = self.creador
         self.assertTrue(rules.puede_editar_proyecto(self.creador, proyecto))
+        proyecto.creado_por = self.gerencia
+        self.assertFalse(rules.puede_editar_proyecto(self.creador, proyecto))
+        proyecto.creado_por = None
         self.assertFalse(rules.puede_editar_proyecto(self.auditor, proyecto))
         self.assertFalse(rules.puede_editar_proyecto(self.tecnico, proyecto))
 
@@ -384,3 +390,29 @@ class ReglasOrdenTrabajoTests(_ConRoles):
         self.assertFalse(
             rules.puede_ver_instalacion(self.tecnico, self.instalacion_ajena)
         )
+
+
+class CacheGruposTests(TestCase):
+    """La consulta de grupos se guarda en el usuario y se renueva sola."""
+
+    def test_los_roles_se_consultan_una_vez(self):
+        usuario = t.crear_usuario(rol=t.ROL_TECNICOS)
+
+        with self.assertNumQueries(1):
+            self.assertTrue(roles.es_tecnico(usuario))
+            self.assertFalse(roles.es_gerencia(usuario))
+            self.assertTrue(roles.es_usuario_interno(usuario))
+            self.assertFalse(roles.tiene_acceso_global(usuario))
+
+    def test_cambiar_grupos_limpia_la_cache(self):
+        from django.contrib.auth.models import Group
+
+        usuario = t.crear_usuario(rol=t.ROL_TECNICOS)
+        self.assertFalse(roles.es_gerencia(usuario))
+
+        gerencia, _ = Group.objects.get_or_create(name=t.ROL_GERENCIA)
+        usuario.groups.add(gerencia)
+        self.assertTrue(roles.es_gerencia(usuario))
+
+        usuario.groups.clear()
+        self.assertFalse(roles.es_tecnico(usuario))

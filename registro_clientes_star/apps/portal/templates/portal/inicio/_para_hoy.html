@@ -1,0 +1,29 @@
+{# OT en curso o programadas hasta hoy. #}
+<section class="panel">
+  <div class="panel__titulo">
+    <h2>Para hoy</h2>
+    <a href="{% url 'portal:ot_lista' %}">Ver todas</a>
+  </div>
+  {% if para_hoy %}
+  <ul class="lista">
+    {% for orden in para_hoy %}
+    <li>
+      <a class="fila" href="{% url 'portal:ot_detalle' orden.pk %}">
+        <div class="fila__principal">
+          <span class="fila__codigo">{{ orden.codigo }}</span>
+          <span class="fila__titulo">{{ orden.titulo }}</span>
+          <span class="fila__detalle">{{ orden.sucursal.cuenta_cliente }} · {{ orden.sucursal.nombre }}</span>
+        </div>
+        <div class="fila__lateral">
+          <span class="estado estado--{{ orden.estado|lower }}">{{ orden.get_estado_display }}</span>
+          {% include "portal/_parciales/momento.html" with momento=orden.momento %}
+          {% if orden.fecha_programada %}<span class="fila__fecha">{{ orden.fecha_programada|date:"d/m H:i" }}</span>{% endif %}
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="vacio">No hay órdenes en curso ni programadas para hoy.</p>
+  {% endif %}
+</section>

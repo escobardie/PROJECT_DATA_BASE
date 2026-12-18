@@ -448,6 +448,25 @@
 
 
         {# ================================================== #}
+        {# RECOTIZAR (después de un rechazo)                  #}
+        {# ================================================== #}
+
+        {% if puede_recotizar_proyecto %}
+            <li class="cs-action">
+                <form
+                    method="post"
+                    action="{% url 'admin:proyecto_proyecto_recotizar' original.pk %}"
+                    style="display: inline;"
+                    onsubmit="return confirm('{% translate "¿Reabrir el proyecto para corregir el presupuesto? El rechazo queda anotado en las observaciones." %}');"
+                >
+                    {% csrf_token %}
+                    <button type="submit" class="button">{% translate "Recotizar" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+
+        {# ================================================== #}
         {# GENERAR ORDEN DE TRABAJO                           #}
         {# ================================================== #}
 
@@ -458,9 +477,17 @@
                     method="post"
                     action="{% url 'admin:proyecto_proyecto_generar_ot' original.pk %}"
                     style="display: inline;"
+                    onsubmit="if (!this.tipo.value) { alert('{% translate "Elegí el tipo de orden." %}'); return false; }"
                 >
 
                     {% csrf_token %}
+
+                    <select name="tipo" aria-label="{% translate 'Tipo de orden' %}" title="{% translate 'Instalación: para finalizarla hace falta cargar la instalación con sus equipos.' %}">
+                        <option value="">{% translate "Tipo de OT…" %}</option>
+                        {% for valor, etiqueta in tipos_ot %}
+                        <option value="{{ valor }}"{% if valor == tipo_ot_sugerido %} selected{% endif %}>{{ etiqueta }}</option>
+                        {% endfor %}
+                    </select>
 
 
                     <button
@@ -473,6 +500,30 @@
                 </form>
             </li>
 
+        {% endif %}
+
+
+        {# ================================================== #}
+        {# CANCELAR PROYECTO                                  #}
+        {# ================================================== #}
+
+        {% if puede_cancelar_proyecto %}
+            <li class="cs-action">
+                <form
+                    method="post"
+                    action="{% url 'admin:proyecto_proyecto_cancelar' original.pk %}"
+                    style="display: inline;"
+                    onsubmit="
+                        var motivo = prompt('{% translate "Motivo de la cancelación (se cancelan también las OT que no empezaron):" %}');
+                        if (!motivo || !motivo.trim()) { return false; }
+                        this.motivo_cancelacion.value = motivo;
+                    "
+                >
+                    {% csrf_token %}
+                    <input type="hidden" name="motivo_cancelacion" value="">
+                    <button type="submit" class="button">{% translate "Cancelar proyecto" %}</button>
+                </form>
+            </li>
         {% endif %}
 
 

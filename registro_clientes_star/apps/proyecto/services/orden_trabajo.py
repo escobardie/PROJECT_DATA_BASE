@@ -20,6 +20,7 @@ from apps.common.choices import (
     PrioridadOrdenTrabajoChoices,
     PrioridadProyectoChoices,
     RespuestaClienteProyectoChoices,
+    TipoOrdenTrabajoChoices,
 )
 
 from apps.orden_trabajo.models import OrdenTrabajo
@@ -49,6 +50,45 @@ MAPEO_PRIORIDAD_PROYECTO_OT = {
 # ======================================================
 # VALIDACIONES PRIVADAS
 # ======================================================
+
+# Tipos que tiene sentido generar desde un proyecto (los de
+# reinstalación, desinstalación o garantía parten de una
+# instalación existente, no de una cotización).
+TIPOS_OT_DESDE_PROYECTO = (
+    TipoOrdenTrabajoChoices.INSTALACION,
+    TipoOrdenTrabajoChoices.MANTENIMIENTO,
+    TipoOrdenTrabajoChoices.REPARACION,
+    TipoOrdenTrabajoChoices.VISITA_TECNICA,
+    TipoOrdenTrabajoChoices.INSPECCION,
+)
+
+# Estados del proyecto desde los que se generan OT: aprobado y,
+# una vez arrancada la primera, en ejecución (varias OT).
+ESTADOS_GENERAN_OT = (
+    EstadoProyectoChoices.APROBADO,
+    EstadoProyectoChoices.EN_EJECUCION,
+)
+
+
+def proyecto_tiene_dispositivos(proyecto: Proyecto) -> bool:
+    return proyecto.detalles.filter(
+        is_active=True,
+        item_catalogo__dispositivo__isnull=False,
+    ).exists()
+
+
+def tipo_ot_sugerido(proyecto: Proyecto) -> str | None:
+    """
+    Instalación si el proyecto tiene equipos para instalar;
+    si no, ninguno: que lo elija quien genera la OT (una OT de
+    instalación exige una instalación con dispositivos para
+    poder finalizarse).
+    """
+
+    if proyecto_tiene_dispositivos(proyecto):
+        return TipoOrdenTrabajoChoices.INSTALACION
+    return None
+
 
 def _validar_proyecto_guardado(
     proyecto: Proyecto | None,
@@ -120,15 +160,12 @@ def _validar_proyecto_aprobado(
     un Proyecto aprobado.
     """
 
-    if (
-        proyecto.estado
-        != EstadoProyectoChoices.APROBADO
-    ):
+    if proyecto.estado not in ESTADOS_GENERAN_OT:
         raise ValidationError(
             {
                 "estado": _(
-                    "Solo se puede generar una orden "
-                    "de trabajo desde un proyecto aprobado."
+                    "Solo se puede generar una orden de trabajo "
+                    "desde un proyecto aprobado o en ejecución."
                 )
             }
         )
@@ -258,6 +295,7 @@ def _resolver_prioridad_ot(
 def crear_orden_trabajo_desde_proyecto(
     *,
     proyecto: Proyecto,
+    tipo: str | None = None,
 ) -> OrdenTrabajo:
     """
     Genera una nueva OrdenTrabajo a partir
@@ -279,7 +317,8 @@ def crear_orden_trabajo_desde_proyecto(
     - Fecha de aceptación.
     - Usuario que registró la aceptación.
 
-    La OT se crea en BORRADOR.
+    La OT se crea en BORRADOR, con el tipo indicado (o el
+    sugerido: instalación si el proyecto tiene dispositivos).
 
     La fecha programada NO se copia automáticamente
     porque Proyecto.fecha_planificada es DateField
@@ -330,6 +369,16 @@ def crear_orden_trabajo_desde_proyecto(
         objeto
     )
 
+    tipo = tipo or tipo_ot_sugerido(objeto) or TipoOrdenTrabajoChoices.MANTENIMIENTO
+    if tipo not in TIPOS_OT_DESDE_PROYECTO:
+        raise ValidationError(
+            {
+                "tipo": _(
+                    "Ese tipo de orden no se genera desde un proyecto."
+                )
+            }
+        )
+
     # ==================================================
     # CREACIÓN DE LA OT
     # ==================================================
@@ -364,6 +413,7 @@ def crear_orden_trabajo_desde_proyecto(
         ),
 
         prioridad=prioridad_ot,
+        tipo=tipo,
 
         # ----------------------------------------------
         # RECEPCIÓN
@@ -438,5 +488,8 @@ def crear_orden_trabajo_desde_proyecto(
 # ======================================================
 
 __all__ = (
+    "TIPOS_OT_DESDE_PROYECTO",
     "crear_orden_trabajo_desde_proyecto",
+    "proyecto_tiene_dispositivos",
+    "tipo_ot_sugerido",
 )

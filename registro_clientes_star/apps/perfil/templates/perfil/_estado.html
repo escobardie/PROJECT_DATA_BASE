@@ -1,0 +1,2 @@
+{% if de_vacaciones %}<span class="estado estado--programada">De vacaciones hasta el {{ de_vacaciones.fecha_hasta|date:"d/m/Y" }}</span>
+{% elif perfil %}<span class="estado estado-personal--{{ perfil.estado }}">{{ perfil.get_estado_display }}</span>{% endif %}

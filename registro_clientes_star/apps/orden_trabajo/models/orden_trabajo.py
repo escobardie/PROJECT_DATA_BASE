@@ -388,6 +388,32 @@ class OrdenTrabajo(CodeModel):
     )
 
     # ======================================================
+    # CANCELACIÓN
+    # ======================================================
+
+    fecha_cancelacion = models.DateTimeField(
+        blank=True,
+        null=True,
+        verbose_name=_("Fecha de cancelación"),
+    )
+
+    usuario_cancelacion = models.ForeignKey(
+        Usuario,
+        on_delete=models.PROTECT,
+        related_name="ordenes_trabajo_canceladas",
+        blank=True,
+        null=True,
+        verbose_name=_("Cancelado por"),
+    )
+
+    motivo_cancelacion = models.TextField(
+        blank=True,
+        default="",
+        verbose_name=_("Motivo de cancelación"),
+        help_text=_("Por qué se canceló la orden."),
+    )
+
+    # ======================================================
     # OBSERVACIONES
     # ======================================================
 
@@ -454,6 +480,33 @@ class OrdenTrabajo(CodeModel):
         # ==================================================
         # ORIGEN
         # ==================================================
+
+        # Una OT nueva no puede colgarse de un proyecto que el
+        # cliente todavía no aceptó (o que ya se cerró), ni de un
+        # presupuesto Telecom rechazado o cancelado: sería un
+        # segundo circuito de aprobación.
+        if self._state.adding:
+            from apps.common.choices import (
+                EstadoPresupuestoTelecomChoices,
+                EstadoProyectoChoices,
+            )
+
+            if self.proyecto_id and self.proyecto.estado not in (
+                EstadoProyectoChoices.APROBADO,
+                EstadoProyectoChoices.EN_EJECUCION,
+            ):
+                errores["proyecto"] = _(
+                    "Solo se generan órdenes de proyectos aprobados "
+                    "o en ejecución."
+                )
+
+            if self.presupuesto_telecom_id and self.presupuesto_telecom.estado in (
+                EstadoPresupuestoTelecomChoices.RECHAZADO,
+                EstadoPresupuestoTelecomChoices.CANCELADO,
+            ):
+                errores["presupuesto_telecom"] = _(
+                    "El presupuesto Telecom está rechazado o cancelado."
+                )
 
         tiene_origen = any(
             (

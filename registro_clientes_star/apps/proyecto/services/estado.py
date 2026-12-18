@@ -8,7 +8,10 @@ Centraliza:
 - planificación;
 - envío al cliente;
 - aceptación;
-- rechazo.
+- rechazo y recotización;
+- inicio de ejecución (lo dispara la primera OT que arranca);
+- finalización;
+- cancelación.
 
 Las fechas pueden cargarse previamente desde el Admin.
 Si ya existe una fecha, el service la conserva.
@@ -803,6 +806,250 @@ def finalizar_proyecto(
         ),
     )
 
+# ======================================================
+# RECOTIZACIÓN (después de un rechazo)
+# ======================================================
+
+@transaction.atomic
+def recotizar_proyecto(
+    *,
+    proyecto: Proyecto,
+    usuario: Usuario,
+) -> Proyecto:
+    """
+    Reabre un proyecto rechazado para corregir el presupuesto
+    y volver a enviarlo.
+
+    Vuelve a PLANIFICADO y limpia el envío y la respuesta, que
+    se vuelven a registrar con el nuevo envío. El rechazo queda
+    asentado en las observaciones para no perder el historial.
+    """
+
+    _validar_usuario(
+        usuario
+    )
+
+    objeto = _bloquear_proyecto(
+        proyecto
+    )
+
+    if not (
+        objeto.estado == EstadoProyectoChoices.PENDIENTE_APROBACION
+        and objeto.respuesta_cliente == RespuestaClienteProyectoChoices.RECHAZADO
+    ):
+        raise ValidationError(
+            {
+                "estado": _(
+                    "Solo se puede recotizar un proyecto "
+                    "que el cliente rechazó."
+                )
+            }
+        )
+
+    def _texto(momento):
+        return timezone.localtime(momento).strftime("%d/%m/%Y %H:%M") if momento else "sin fecha"
+
+    nombre = usuario.get_full_name() or usuario.get_username()
+    registro = (
+        f"[{_texto(timezone.now())}] Recotizado por {nombre}. "
+        f"Envío anterior: {_texto(objeto.fecha_envio_cliente)}; "
+        f"rechazo del cliente: {_texto(objeto.fecha_respuesta_cliente)}."
+    )
+    objeto.observaciones = "\n".join(
+        parte for parte in (objeto.observaciones.strip(), registro) if parte
+    )
+
+    objeto.estado = EstadoProyectoChoices.PLANIFICADO
+    objeto.fecha_envio_cliente = None
+    objeto.usuario_envio_cliente = None
+    objeto.respuesta_cliente = RespuestaClienteProyectoChoices.PENDIENTE
+    objeto.fecha_respuesta_cliente = None
+    objeto.usuario_respuesta_cliente = None
+
+    return _validar_y_guardar(
+        objeto,
+        campos=(
+            "observaciones",
+            "estado",
+            "fecha_envio_cliente",
+            "usuario_envio_cliente",
+            "respuesta_cliente",
+            "fecha_respuesta_cliente",
+            "usuario_respuesta_cliente",
+        ),
+    )
+
+
+# ======================================================
+# INICIO DE EJECUCIÓN
+# ======================================================
+
+@transaction.atomic
+def registrar_inicio_ejecucion_proyecto(
+    *,
+    proyecto: Proyecto,
+    fecha: date | None = None,
+) -> Proyecto:
+    """
+    Lo llama el inicio de una OT del proyecto.
+
+    - APROBADO pasa a EN_EJECUCION (las siguientes OT no
+      cambian nada);
+    - si el proyecto no tiene fecha de inicio, toma la de la
+      OT, salvo que sea anterior a la creación o a la
+      aceptación del cliente (en ese caso queda para cargarla
+      a mano y la OT arranca igual).
+    """
+
+    objeto = _bloquear_proyecto(
+        proyecto
+    )
+
+    campos = []
+
+    if objeto.estado == EstadoProyectoChoices.APROBADO:
+        objeto.estado = EstadoProyectoChoices.EN_EJECUCION
+        campos.append("estado")
+
+    fecha = fecha or timezone.localdate()
+    limites = [objeto.fecha_creacion]
+    if objeto.fecha_respuesta_cliente:
+        limites.append(timezone.localdate(objeto.fecha_respuesta_cliente))
+
+    if (
+        not objeto.fecha_inicio
+        and objeto.estado == EstadoProyectoChoices.EN_EJECUCION
+        and fecha >= max(limites)
+    ):
+        objeto.fecha_inicio = fecha
+        campos.append("fecha_inicio")
+
+    if not campos:
+        return objeto
+
+    return _validar_y_guardar(
+        objeto,
+        campos=tuple(campos),
+    )
+
+
+# ======================================================
+# CANCELACIÓN
+# ======================================================
+
+ESTADOS_OT_SIN_EMPEZAR = (
+    EstadoOrdenTrabajoChoices.BORRADOR,
+    EstadoOrdenTrabajoChoices.PENDIENTE,
+    EstadoOrdenTrabajoChoices.PROGRAMADA,
+)
+
+ESTADOS_OT_EN_CURSO = (
+    EstadoOrdenTrabajoChoices.EN_PROCESO,
+    EstadoOrdenTrabajoChoices.PAUSADA,
+)
+
+
+@transaction.atomic
+def cancelar_proyecto(
+    *,
+    proyecto: Proyecto,
+    usuario: Usuario,
+    motivo: str,
+    fecha: datetime | None = None,
+) -> Proyecto:
+    """
+    Cancela un proyecto en cualquier estado salvo
+    FINALIZADO o CANCELADO.
+
+    - El motivo es obligatorio.
+    - Si alguna OT está en curso (en proceso o pausada), no
+      se cancela: primero hay que finalizarla o cancelarla.
+    - Las OT que todavía no empezaron se cancelan con el
+      proyecto (y sus instalaciones abiertas, con ellas).
+    - Las OT finalizadas o canceladas quedan como están.
+    """
+
+    from apps.orden_trabajo.services.estado import cancelar_orden_trabajo
+
+    _validar_usuario(
+        usuario
+    )
+
+    objeto = _bloquear_proyecto(
+        proyecto
+    )
+
+    if objeto.estado in (
+        EstadoProyectoChoices.FINALIZADO,
+        EstadoProyectoChoices.CANCELADO,
+    ):
+        raise ValidationError(
+            {
+                "estado": _(
+                    "Un proyecto finalizado o cancelado "
+                    "no se puede cancelar."
+                )
+            }
+        )
+
+    motivo = (motivo or "").strip()
+    if not motivo:
+        raise ValidationError(
+            {
+                "motivo_cancelacion": _(
+                    "Indicá el motivo de la cancelación."
+                )
+            }
+        )
+
+    ordenes = list(
+        objeto.ordenes_trabajo
+        .select_for_update()
+        .order_by("id")
+    )
+
+    en_curso = [
+        orden.codigo
+        for orden in ordenes
+        if orden.estado in ESTADOS_OT_EN_CURSO
+    ]
+    if en_curso:
+        raise ValidationError(
+            {
+                "estado": _(
+                    "No se puede cancelar el proyecto porque hay "
+                    "órdenes de trabajo en curso: %(ordenes)s. "
+                    "Finalizalas o cancelalas primero."
+                )
+                % {"ordenes": ", ".join(en_curso)}
+            }
+        )
+
+    for orden in ordenes:
+        if orden.estado in ESTADOS_OT_SIN_EMPEZAR:
+            cancelar_orden_trabajo(
+                orden_trabajo=orden,
+                usuario=usuario,
+                motivo=_("Se canceló el proyecto %(codigo)s: %(motivo)s")
+                % {"codigo": objeto.codigo, "motivo": motivo},
+            )
+
+    objeto.estado = EstadoProyectoChoices.CANCELADO
+    objeto.fecha_cancelacion = fecha or timezone.now()
+    objeto.usuario_cancelacion = usuario
+    objeto.motivo_cancelacion = motivo
+
+    return _validar_y_guardar(
+        objeto,
+        campos=(
+            "estado",
+            "fecha_cancelacion",
+            "usuario_cancelacion",
+            "motivo_cancelacion",
+        ),
+    )
+
+
 __all__ = (
     "registrar_recepcion_proyecto",
     "planificar_proyecto",
@@ -810,4 +1057,7 @@ __all__ = (
     "registrar_aceptacion_proyecto",
     "registrar_rechazo_proyecto",
     "finalizar_proyecto",
+    "recotizar_proyecto",
+    "registrar_inicio_ejecucion_proyecto",
+    "cancelar_proyecto",
 )

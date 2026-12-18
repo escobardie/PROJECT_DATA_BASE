@@ -1,0 +1,30 @@
+{# Filtro por estado, técnico (si hay lista) y búsqueda. Recibe: estado, estados, q, placeholder, tecnicos, tecnico y, opcional, etiqueta_abiertas. #}
+<form method="get" class="filtros" role="search">
+  {% if sucursal_filtro %}<input type="hidden" name="sucursal" value="{{ sucursal_filtro.pk }}">{% endif %}
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Estado</span>
+    <select name="estado" onchange="this.form.submit()">
+      <option value="abiertas"{% if estado == "abiertas" %} selected{% endif %}>{{ etiqueta_abiertas|default:"Abiertas" }}</option>
+      <option value="todas"{% if estado == "todas" %} selected{% endif %}>Todas</option>
+      {% for valor, etiqueta in estados %}
+      <option value="{{ valor }}"{% if estado == valor %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% if tecnicos %}
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Técnico</span>
+    <select name="tecnico" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for usuario in tecnicos %}
+      <option value="{{ usuario.pk }}"{% if tecnico == usuario.pk %} selected{% endif %}>{{ usuario.get_full_name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label class="campo campo--compacto campo--crece">
+    <span class="campo__etiqueta">Buscar</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="{{ placeholder }}">
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+</form>

@@ -1,0 +1,70 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Catálogo{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Catálogo</h1>
+  <span class="acciones-encabezado">
+    {% if puede_crear_categoria %}<a class="boton boton--secundario" href="{% url 'portal:categoria_catalogo_nueva' %}">Nueva categoría</a>{% endif %}
+    {% if puede_gestionar %}<a class="boton boton--primario" href="{% url 'portal:item_catalogo_nuevo' %}{% if categoria_elegida %}?categoria={{ categoria_elegida }}{% endif %}">Nuevo ítem</a>{% endif %}
+  </span>
+</section>
+
+<form method="get" class="filtros" role="search">
+  <label class="campo campo--compacto campo--crece">
+    <span class="campo__etiqueta">Buscar</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Nombre, código, descripción o categoría">
+  </label>
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Categoría</span>
+    <select name="categoria" onchange="this.form.submit()">
+      <option value="">Todas</option>
+      {% for categoria in categorias %}
+      <option value="{{ categoria.pk }}"{% if categoria_elegida == categoria.pk|stringformat:"s" %} selected{% endif %}>{{ categoria.nombre }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Tipo</span>
+    <select name="tipo" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in tipos %}
+      <option value="{{ valor }}"{% if tipo_elegido == valor %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="campo campo--compacto campo--check">
+    <input type="checkbox" name="inactivos" value="1"{% if inactivos %} checked{% endif %} onchange="this.form.submit()">
+    <span>Incluir inactivos</span>
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+</form>
+
+{% if items %}
+<ul class="lista">
+  {% for item in items %}
+  <li>
+    <div class="fila">
+      <div class="fila__principal">
+        <span class="fila__codigo">{{ item.codigo }} · {{ item.categoria.nombre }}</span>
+        <span class="fila__titulo">{{ item.nombre }}</span>
+        <span class="fila__detalle">{{ item.get_tipo_display }} · {{ item.get_unidad_display }}{% if item.descripcion %} · {{ item.descripcion|truncatechars:90 }}{% endif %}</span>
+      </div>
+      <div class="fila__lateral">
+        {% if not item.is_active %}<span class="etiqueta etiqueta--neutra">Inactivo</span>{% endif %}
+        {% if ver_importes %}
+        <span class="fila__detalle">Costo ${{ item.costo|floatformat:"2g" }}</span>
+        <span class="fila__fecha">Venta ${{ item.precio_venta|floatformat:"2g" }}</span>
+        {% endif %}
+        {% if puede_gestionar %}<a class="boton boton--texto" href="{% url 'portal:item_catalogo_editar' item.pk %}">Editar</a>{% endif %}
+      </div>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% include "portal/_parciales/paginacion.html" %}
+{% else %}
+<p class="vacio">No hay ítems para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

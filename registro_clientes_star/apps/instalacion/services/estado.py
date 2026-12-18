@@ -39,6 +39,7 @@ from django.utils.translation import gettext_lazy as _
 from apps.common.choices import (
     EstadoDispositivoInstaladoChoices,
     EstadoInstalacionChoices,
+    EstadoOrdenTrabajoChoices,
 )
 
 from apps.instalacion.models import Instalacion
@@ -225,6 +226,30 @@ def _resolver_fecha_hora(
 # ======================================================
 # GUARDADO
 # ======================================================
+
+def _validar_ot_en_proceso(instalacion: Instalacion) -> None:
+    """
+    La instalación es parte de la ejecución de su OT: solo se
+    inicia o finaliza mientras la OT está en proceso (pausada,
+    hay que reanudarla; cancelada o finalizada, no corresponde).
+    """
+
+    orden = instalacion.orden_trabajo
+
+    if orden.estado != EstadoOrdenTrabajoChoices.EN_PROCESO:
+        raise ValidationError(
+            {
+                "estado": _(
+                    "La orden %(codigo)s está %(estado)s: la instalación "
+                    "solo avanza con la orden en proceso."
+                )
+                % {
+                    "codigo": orden.codigo,
+                    "estado": orden.get_estado_display().lower(),
+                }
+            }
+        )
+
 
 def _validar_y_guardar(
     instalacion: Instalacion,
@@ -542,6 +567,10 @@ def iniciar_instalacion(
     # VALIDAR TRANSICIÓN
     # ==================================================
 
+    _validar_ot_en_proceso(
+        objeto
+    )
+
     _validar_transicion(
         estado_actual=objeto.estado,
         nuevo_estado=(
@@ -622,6 +651,10 @@ def finalizar_instalacion(
     # ==================================================
     # VALIDAR TRANSICIÓN
     # ==================================================
+
+    _validar_ot_en_proceso(
+        objeto
+    )
 
     _validar_transicion(
         estado_actual=objeto.estado,

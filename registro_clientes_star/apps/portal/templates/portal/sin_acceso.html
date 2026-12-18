@@ -1,0 +1,23 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sin acceso · Star</title>
+  <link rel="stylesheet" href="{% static 'portal/css/portal.css' %}">
+</head>
+<body class="pagina-acceso">
+  <main class="acceso">
+    <h1 class="acceso__marca">Star</h1>
+    <p>{{ mensaje|default:"Tu usuario no tiene acceso a esta sección." }}</p>
+    <p>Si creés que es un error, pedile a un administrador que revise tu rol.</p>
+
+    {% if request.user.is_authenticated %}
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button type="submit" class="boton boton--primario boton--ancho">Ingresar con otro usuario</button>
+    </form>
+    {% endif %}
+  </main>
+</body>
+</html>

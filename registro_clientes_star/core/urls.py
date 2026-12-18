@@ -15,14 +15,21 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 from django.views.generic import RedirectView
 
 from apps.common.autocompletar import urls as autocompletar_urls
+from apps.portal.views import PortalLoginView, PortalLogoutView
 
 urlpatterns = [
     *autocompletar_urls(),
     path('admin/', admin.site.urls),
-    # El sistema vive en el admin: la raíz lleva directo a él.
-    path('', RedirectView.as_view(pattern_name='admin:index', permanent=False)),
+    # Portal para el trabajo diario. Los usuarios externos que
+    # trabajan en el admin son redirigidos allí desde el portal.
+    path('login/', PortalLoginView.as_view(), name='login'),
+    path('logout/', PortalLogoutView.as_view(), name='logout'),
+    path('app/perfil/', include('apps.perfil.urls')),
+    path('app/personal/', include('apps.perfil.urls_personal')),
+    path('app/', include('apps.portal.urls')),
+    path('', RedirectView.as_view(pattern_name='portal:inicio', permanent=False)),
 ]

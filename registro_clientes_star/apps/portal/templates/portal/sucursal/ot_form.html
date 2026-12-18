@@ -1,0 +1,35 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Nueva OT · {{ sucursal.nombre }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:sucursal_detalle' sucursal.pk %}">← {{ sucursal.cuenta_cliente }} · {{ sucursal.nombre }}</a></p>
+
+<section class="encabezado">
+  <h1>{% if para_instalacion %}Nueva instalación{% else %}Nueva orden de trabajo{% endif %}</h1>
+  <p class="encabezado__codigo">{{ sucursal.cuenta_cliente }} · {{ sucursal.nombre }}</p>
+</section>
+
+<div class="mensaje" role="status" data-mostrar-si="tipo=INSTALACION"{% if not para_instalacion %} hidden{% endif %}>
+  Una instalación nace de una orden de trabajo de tipo <strong>Instalación</strong>: creá la orden acá
+  y, cuando tenga técnico y una novedad cargada, usá «Generar instalación» desde su ficha.
+</div>
+
+{% if form.hay_origenes %}
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">Crear orden</button>
+      <a class="boton boton--secundario" href="{% url 'portal:sucursal_detalle' sucursal.pk %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% else %}
+<div class="mensaje mensaje--warning" role="status">
+  Esta sucursal no tiene servicios contratados vigentes ni instalaciones, y toda OT necesita uno de esos orígenes
+  (o un proyecto aprobado). Cargá el servicio contratado desde el admin, o generá la OT desde el proyecto.
+</div>
+{% endif %}
+{% endblock %}

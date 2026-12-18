@@ -1,0 +1,28 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{% if proyecto %}Editar {{ proyecto.codigo }}{% else %}Nuevo proyecto{% endif %}{% endblock %}
+
+{% block contenido %}
+{% if proyecto %}
+<p class="migas"><a href="{% url 'portal:proyecto_detalle' proyecto.pk %}">← {{ proyecto.codigo }}</a></p>
+{% elif volver_sucursal %}
+<p class="migas"><a href="{% url 'portal:sucursal_detalle' volver_sucursal %}">← Sucursal</a></p>
+{% else %}
+<p class="migas"><a href="{% url 'portal:proyecto_lista' %}">← Proyectos</a></p>
+{% endif %}
+
+<section class="encabezado">
+  <h1>{% if proyecto %}Editar {{ proyecto.codigo }}{% else %}Nuevo proyecto{% endif %}</h1>
+</section>
+
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">{% if proyecto %}Guardar{% else %}Crear proyecto{% endif %}</button>
+      <a class="boton boton--secundario" href="{% if proyecto %}{% url 'portal:proyecto_detalle' proyecto.pk %}{% else %}{% url 'portal:proyecto_lista' %}{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
