@@ -17,6 +17,12 @@
       <a class="marca" href="{% url 'portal:inicio' %}">Star</a>
 
       <div class="usuario">
+        <a class="campana{% if notificaciones_sin_leer %} campana--nuevas{% endif %}" href="{% url 'notificaciones:lista' %}"
+           title="Notificaciones{% if notificaciones_sin_leer %}: {{ notificaciones_sin_leer }} sin leer{% endif %}"
+           aria-label="Notificaciones{% if notificaciones_sin_leer %}, {{ notificaciones_sin_leer }} sin leer{% endif %}">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          {% if notificaciones_sin_leer %}<span class="campana__cantidad">{% if notificaciones_sin_leer > 99 %}99+{% else %}{{ notificaciones_sin_leer }}{% endif %}</span>{% endif %}
+        </a>
         <a class="usuario__enlace" href="{% url 'perfil:datos' %}" title="Mi perfil">
           <span class="usuario__nombre">{{ request.user.get_full_name|default:request.user.email }}</span>
         </a>

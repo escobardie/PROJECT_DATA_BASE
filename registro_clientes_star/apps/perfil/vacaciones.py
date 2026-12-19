@@ -240,8 +240,12 @@ def abrir_periodo_para_todos(usuarios, anio: int, por) -> dict:
 
     for usuario in usuarios:
         try:
-            abrir_periodo(usuario, anio, por)
+            periodo = abrir_periodo(usuario, anio, por)
             resultado["abiertos"] += 1
+
+            from apps.notificaciones import eventos
+
+            eventos.periodo_abierto(periodo)
         except ValidationError as error:
             mensaje = " ".join(error.messages)
             if "ya está abierto" in mensaje:
@@ -407,6 +411,13 @@ def solicitar(usuario, desde, hasta, comentario, por, asignar=False) -> Solicitu
 
     recalcular(usuario)
     validar_saldos(usuario)
+
+    from apps.notificaciones import eventos
+
+    if asignar:
+        eventos.vacaciones_respondidas(solicitud, por=por)
+    else:
+        eventos.vacaciones_pedidas(solicitud)
     return solicitud
 
 
@@ -428,6 +439,10 @@ def aprobar(solicitud, por, respuesta=""):
 
     _responder(solicitud, SolicitudVacaciones.Estado.APROBADA, por, respuesta)
     validar_saldos(solicitud.usuario)
+
+    from apps.notificaciones import eventos
+
+    eventos.vacaciones_respondidas(solicitud, por=por)
     return solicitud
 
 
@@ -442,6 +457,10 @@ def rechazar(solicitud, por, respuesta):
         raise ValidationError("Indicá el motivo del rechazo.")
 
     _responder(solicitud, SolicitudVacaciones.Estado.RECHAZADA, por, respuesta.strip())
+
+    from apps.notificaciones import eventos
+
+    eventos.vacaciones_respondidas(solicitud, por=por)
     return solicitud
 
 

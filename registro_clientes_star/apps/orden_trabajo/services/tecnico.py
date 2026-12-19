@@ -68,6 +68,12 @@ def _validar_disponibilidad(tecnico: Usuario, orden: OrdenTrabajo) -> None:
         _validar_estado_laboral(tecnico)
 
 
+def _avisar_asignacion(asignacion, usuario) -> None:
+    from apps.notificaciones import eventos
+
+    eventos.ot_asignada(asignacion, por=usuario)
+
+
 def _validar_estado_laboral(tecnico: Usuario) -> None:
     from apps.perfil.disponibilidad import ESTADOS_NO_DISPONIBLES
     from apps.perfil.models import Perfil
@@ -404,6 +410,7 @@ def asignar_tecnico_ot(
             )
         )
 
+        _avisar_asignacion(asignacion, usuario)
         return asignacion
 
     # ==================================================
@@ -423,6 +430,7 @@ def asignar_tecnico_ot(
     asignacion.full_clean()
     asignacion.save()
 
+    _avisar_asignacion(asignacion, usuario)
     return asignacion
 
 

@@ -28,6 +28,7 @@ urlpatterns = [
     # trabajan en el admin son redirigidos allí desde el portal.
     path('login/', PortalLoginView.as_view(), name='login'),
     path('logout/', PortalLogoutView.as_view(), name='logout'),
+    path('app/notificaciones/', include('apps.notificaciones.urls')),
     path('app/perfil/', include('apps.perfil.urls')),
     path('app/personal/', include('apps.perfil.urls_personal')),
     path('app/', include('apps.portal.urls')),

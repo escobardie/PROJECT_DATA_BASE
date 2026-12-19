@@ -433,13 +433,19 @@ def programar_orden_trabajo(
     # VALIDAR Y GUARDAR
     # ==================================================
 
-    return _validar_y_guardar(
+    orden = _validar_y_guardar(
         orden,
         campos=(
             "fecha_programada",
             "estado",
         ),
     )
+
+    from apps.notificaciones import eventos
+
+    eventos.ot_programada(orden)
+
+    return orden
 
 
 # ======================================================

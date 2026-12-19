@@ -345,6 +345,14 @@ class SolicitudVacacionesAdmin(ModelAdmin):
         super().save_model(request, obj, form, change)
         vac.recalcular(obj.usuario)
 
+        if "estado" in form.changed_data or not change:
+            from apps.notificaciones import eventos
+
+            if obj.estado in (SolicitudVacaciones.Estado.APROBADA, SolicitudVacaciones.Estado.RECHAZADA):
+                eventos.vacaciones_respondidas(obj, por=request.user)
+            elif obj.estado == SolicitudVacaciones.Estado.PENDIENTE:
+                eventos.vacaciones_pedidas(obj)
+
     def delete_model(self, request, obj):
         usuario = obj.usuario
         super().delete_model(request, obj)

@@ -1,0 +1,47 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Notificaciones{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <div>
+    <h1>Notificaciones</h1>
+    <p class="panel__nota">{% if cantidad_sin_leer %}{{ cantidad_sin_leer }} sin leer{% else %}Estás al día.{% endif %}</p>
+  </div>
+  {% if cantidad_sin_leer %}
+  <form method="post" action="{% url 'notificaciones:marcar_todas' %}">{% csrf_token %}
+    <button type="submit" class="boton boton--secundario">Marcar todas como leídas</button>
+  </form>
+  {% endif %}
+</section>
+
+<nav class="segmentado bloque" aria-label="Filtrar">
+  <a href="?"{% if not solo_sin_leer %} aria-current="page" class="segmentado__opcion segmentado__opcion--activa"{% else %} class="segmentado__opcion"{% endif %}>Todas</a>
+  <a href="?ver=sin_leer"{% if solo_sin_leer %} aria-current="page" class="segmentado__opcion segmentado__opcion--activa"{% else %} class="segmentado__opcion"{% endif %}>Sin leer</a>
+</nav>
+
+<section class="panel">
+  {% if notificaciones %}
+  <ul class="lista notificaciones">
+    {% for n in notificaciones %}
+    <li>
+      <a class="fila notificacion{% if not n.leida %} notificacion--nueva{% endif %}" href="{% url 'notificaciones:abrir' n.pk %}">
+        <div class="fila__principal">
+          <span class="fila__codigo">{{ n.get_tipo_display }}</span>
+          <span class="fila__titulo">{{ n.titulo }}</span>
+          {% if n.texto %}<span class="fila__detalle">{{ n.texto }}</span>{% endif %}
+        </div>
+        <div class="fila__lateral">
+          {% if not n.leida %}<span class="estado estado--programada">Nueva</span>{% endif %}
+          <span class="fila__fecha" title="{{ n.created_at|date:'d/m/Y H:i' }}">hace {{ n.created_at|timesince }}</span>
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% include "portal/_parciales/paginacion.html" %}
+  {% else %}
+  <p class="vacio">{% if solo_sin_leer %}No tenés notificaciones sin leer.{% else %}Todavía no tenés notificaciones.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

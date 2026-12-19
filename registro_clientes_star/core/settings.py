@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     # Frontend para el trabajo diario (fuera del admin).
     'apps.portal',
     'apps.perfil',
+    'apps.notificaciones',
 
 ]
 
@@ -110,6 +111,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'apps.notificaciones.context_processors.notificaciones',
             ],
         },
     },
@@ -201,6 +203,22 @@ LOCALE_PATHS = [BASE_DIR / 'locale']
 
 USE_TZ = True
 
+
+# Mail y notificaciones
+# Sin configurar, los mails se escriben en la consola y no se manda nada.
+EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
+EMAIL_HOST = config('EMAIL_HOST', default='localhost')
+EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
+EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
+EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
+EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
+EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)
+EMAIL_TIMEOUT = config('EMAIL_TIMEOUT', default=10, cast=int)
+DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='Star <no-responder@localhost>')
+# Si es True, cada notificación del portal también se manda por mail.
+NOTIFICACIONES_POR_MAIL = config('NOTIFICACIONES_POR_MAIL', default=False, cast=bool)
+# Dirección pública del portal, para los enlaces de los mails.
+SITE_URL = config('SITE_URL', default='')
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
