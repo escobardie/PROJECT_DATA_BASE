@@ -160,3 +160,57 @@ class PeriodoForm(forms.Form):
 
 class AbrirPeriodoForm(forms.Form):
     anio = forms.IntegerField(label="Año", min_value=2000, max_value=2100)
+
+
+# ======================================================
+# LICENCIAS
+# ======================================================
+
+_CERTIFICADO = forms.ClearableFileInput(attrs={"accept": ".pdf,.jpg,.jpeg,.png,.webp"})
+
+
+def _validar_certificado(archivo):
+    if archivo and archivo.size > TAMANIO_MAXIMO_DOCUMENTO:
+        raise forms.ValidationError("El archivo no puede superar los 10 MB.")
+    if archivo:
+        from pathlib import Path
+
+        from .models import Licencia
+
+        if Path(archivo.name).suffix.lower().lstrip(".") not in Licencia.EXTENSIONES:
+            raise forms.ValidationError("Subí un PDF, JPG, PNG o WEBP.")
+    return archivo
+
+
+class LicenciaForm(forms.Form):
+    tipo = forms.ChoiceField(label="Tipo de licencia")
+    fecha_desde = forms.DateField(label="Desde", widget=_FECHA)
+    fecha_hasta = forms.DateField(label="Hasta (incluido)", widget=_FECHA)
+    motivo = forms.CharField(label="Detalle", required=False, max_length=300)
+    certificado = forms.FileField(
+        label="Certificado", required=False, widget=_CERTIFICADO,
+        help_text="PDF, JPG, PNG o WEBP de hasta 10 MB. Si todavía no lo tenés, lo podés adjuntar después.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .models import Licencia
+
+        self.fields["tipo"].choices = [("", "Elegí el tipo")] + list(Licencia.Tipo.choices)
+
+    def clean_certificado(self):
+        return _validar_certificado(self.cleaned_data.get("certificado"))
+
+    def clean(self):
+        datos = super().clean()
+        desde, hasta = datos.get("fecha_desde"), datos.get("fecha_hasta")
+        if desde and hasta and hasta < desde:
+            self.add_error("fecha_hasta", "No puede ser anterior a la fecha desde.")
+        return datos
+
+
+class CertificadoForm(forms.Form):
+    certificado = forms.FileField(label="Certificado", widget=_CERTIFICADO)
+
+    def clean_certificado(self):
+        return _validar_certificado(self.cleaned_data.get("certificado"))

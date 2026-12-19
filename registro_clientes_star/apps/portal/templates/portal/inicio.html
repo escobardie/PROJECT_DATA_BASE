@@ -3,7 +3,7 @@
 
 {% block titulo %}Inicio{% endblock %}
 
-{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}?v={{ version_estaticos }}">{% endblock %}
 
 {% block contenido %}
 {# 1. Ficha laboral: para todos. #}

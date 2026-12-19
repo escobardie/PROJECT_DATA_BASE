@@ -33,7 +33,7 @@
         {% if instalacion.fecha_inicio %}<div><dt>Inicio</dt><dd>{{ instalacion.fecha_inicio|date:"d/m/Y H:i" }}</dd></div>{% endif %}
         {% if instalacion.fecha_finalizacion %}<div><dt>Finalización</dt><dd>{{ instalacion.fecha_finalizacion|date:"d/m/Y H:i" }}</dd></div>{% endif %}
         {% if instalacion.usuario_conformidad_id %}
-        <div><dt>Conformidad</dt><dd>{{ instalacion.recibido_por }} · {{ instalacion.fecha_conformidad|date:"d/m/Y H:i" }}</dd></div>
+        <div><dt>Conformidad</dt><dd>{{ instalacion.recibido_por }} · {{ instalacion.fecha_conformidad|date:"d/m/Y H:i" }}{% if instalacion.firma_conformidad %}<img class="firma-imagen" src="{% url 'portal:instalacion_firma' instalacion.pk %}" alt="Firma de {{ instalacion.recibido_por }}">{% endif %}</dd></div>
         {% endif %}
       </dl>
       {% if instalacion.observaciones %}

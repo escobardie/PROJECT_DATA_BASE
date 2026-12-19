@@ -164,6 +164,11 @@ ORDENES_LECTURA = (
         "ordentrabajoarchivo",
         SOLO_LECTURA,
     ),
+    permiso(
+        "orden_trabajo",
+        "ordentrabajotramo",
+        SOLO_LECTURA,
+    ),
 )
 
 ORDENES_GESTION = (
@@ -186,6 +191,12 @@ ORDENES_GESTION = (
         "orden_trabajo",
         "ordentrabajoarchivo",
         GESTION_SIN_ELIMINAR,
+    ),
+    # Corrección de horarios de los tramos de trabajo.
+    permiso(
+        "orden_trabajo",
+        "ordentrabajotramo",
+        (VER, EDITAR),
     ),
 )
 
@@ -441,6 +452,7 @@ CONFIGURACION_ROLES: dict[str, tuple[PermisoModelo, ...]] = {
         permiso("perfil", "documentopersonal", GESTION_COMPLETA),
         permiso("perfil", "periodovacaciones", GESTION_COMPLETA),
         permiso("perfil", "solicitudvacaciones", GESTION_COMPLETA),
+        permiso("perfil", "licencia", GESTION_COMPLETA),
         permiso("perfil", "registroingreso", SOLO_LECTURA),
         *CUENTAS_GESTION,
         *PROYECTOS_GESTION,

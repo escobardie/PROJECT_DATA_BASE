@@ -25,6 +25,7 @@ from apps.orden_trabajo.models import (
 )
 from apps.perfil.models import Perfil, SolicitudVacaciones
 from apps.perfil.permisos import puede_gestionar_personal
+from apps.perfil.licencias import de_licencia_hoy
 from apps.perfil.vacaciones import de_vacaciones_hoy
 from apps.usuarios.models import Usuario
 from apps.usuarios.services.roles import ROL_TECNICOS
@@ -74,10 +75,13 @@ class FilaTecnico:
     proxima: OrdenTrabajo | None
     ultimo_movimiento: datetime | None
     vacaciones: SolicitudVacaciones | None
+    licencia: object = None
 
     @property
     def estado(self):
         """(clave, texto) de lo que está haciendo hoy."""
+        if self.licencia:
+            return "licencia", f"De licencia hasta el {self.licencia.fecha_hasta:%d/%m}"
         if self.vacaciones:
             return "vacaciones", f"De vacaciones hasta el {self.vacaciones.fecha_hasta:%d/%m}"
         if self.trabajando_en:
@@ -159,6 +163,7 @@ def resumen_equipo(hoy=None) -> list[FilaTecnico]:
             proxima=proxima,
             ultimo_movimiento=max((m for m in movimientos if m), default=None),
             vacaciones=de_vacaciones_hoy(tecnico, hoy),
+            licencia=de_licencia_hoy(tecnico, hoy),
         ))
 
     return filas
@@ -170,7 +175,7 @@ def totales_equipo(filas: list[FilaTecnico]) -> list[dict]:
         {"titulo": "Técnicos", "valor": len(filas)},
         {"titulo": "Trabajando ahora", "valor": claves.count("trabajando")},
         {"titulo": "Con OT para hoy", "valor": sum(1 for f in filas if f.para_hoy)},
-        {"titulo": "De vacaciones", "valor": claves.count("vacaciones")},
+        {"titulo": "De vacaciones o licencia", "valor": claves.count("vacaciones") + claves.count("licencia")},
         {"titulo": "Sin OT asignadas", "valor": claves.count("libre"), "aviso": True},
         {"titulo": "OT atrasadas", "valor": sum(f.atrasadas for f in filas), "aviso": True},
     ]
@@ -210,6 +215,25 @@ def pendientes_de_respuesta(usuario) -> list[Pendiente]:
                 f"{s.usuario.get_full_name() or s.usuario.email}: "
                 f"{s.fecha_desde:%d/%m} al {s.fecha_hasta:%d/%m} ({s.dias} días)"
                 for s in vacaciones[:3]
+            ],
+        ))
+
+    from apps.perfil.models import Licencia
+
+    licencias = list(
+        Licencia.objects.filter(estado=Licencia.Estado.PENDIENTE)
+        .select_related("usuario").order_by("fecha_desde")[:50]
+    )
+    if licencias:
+        resultado.append(Pendiente(
+            "Licencias para aprobar o rechazar",
+            len(licencias),
+            _url("personal:lista"),
+            [
+                f"{l.usuario.get_full_name() or l.usuario.email}: {l.get_tipo_display().lower()}, "
+                f"{l.fecha_desde:%d/%m} al {l.fecha_hasta:%d/%m}"
+                + (" (falta certificado)" if l.falta_certificado else "")
+                for l in licencias[:3]
             ],
         ))
 
@@ -457,6 +481,22 @@ def mis_pendientes(usuario, hoy=None) -> list[Pendiente]:
         ).order_by("vencimiento"),
         _url("perfil:datos"),
         lambda d: f"{d.get_tipo_display()}: {'venció' if d.vencimiento < hoy else 'vence'} el {d.vencimiento:%d/%m/%Y}",
+    )
+
+    from apps.perfil.licencias import REGLAS
+    from apps.perfil.models import Licencia
+
+    con_certificado = [t for t, regla in REGLAS.items() if regla.certificado]
+    agregar(
+        "Licencias sin certificado",
+        Licencia.objects.filter(
+            usuario=usuario,
+            estado__in=(Licencia.Estado.PENDIENTE, Licencia.Estado.APROBADA),
+            tipo__in=con_certificado,
+            certificado="",
+        ).order_by("fecha_desde"),
+        _url("perfil:licencias"),
+        lambda l: f"{l.get_tipo_display()}: {l.fecha_desde:%d/%m} al {l.fecha_hasta:%d/%m}",
     )
 
     return resultado

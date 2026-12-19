@@ -1,0 +1,6 @@
+<div class="firma" data-firma>
+  <canvas class="firma__lienzo" aria-label="Recuadro para firmar" role="img"></canvas>
+  <span class="firma__guia" aria-hidden="true">Firmá acá</span>
+  <button type="button" class="boton boton--texto firma__borrar" data-firma-borrar>Borrar</button>
+  <input type="hidden" name="{{ widget.name }}"{% if widget.value != None %} value="{{ widget.value }}"{% endif %}{% include "django/forms/widgets/attrs.html" %}>
+</div>

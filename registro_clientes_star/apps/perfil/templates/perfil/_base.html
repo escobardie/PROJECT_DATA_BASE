@@ -1,7 +1,7 @@
 {% extends "portal/base.html" %}
 {% load static %}
 
-{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}?v={{ version_estaticos }}">{% endblock %}
 
 {% block contenido %}
 <section class="encabezado">
@@ -11,6 +11,7 @@
 <nav class="segmentado perfil-pestanas" aria-label="Secciones del perfil">
   <a class="segmentado__opcion{% if seccion == 'datos' %} segmentado__opcion--activa{% endif %}" href="{% url 'perfil:datos' %}"{% if seccion == 'datos' %} aria-current="page"{% endif %}>Perfil</a>
   <a class="segmentado__opcion{% if seccion == 'vacaciones' %} segmentado__opcion--activa{% endif %}" href="{% url 'perfil:vacaciones' %}"{% if seccion == 'vacaciones' %} aria-current="page"{% endif %}>Vacaciones</a>
+  <a class="segmentado__opcion{% if seccion == 'licencias' %} segmentado__opcion--activa{% endif %}" href="{% url 'perfil:licencias' %}"{% if seccion == 'licencias' %} aria-current="page"{% endif %}>Licencias</a>
   <a class="segmentado__opcion{% if seccion == 'actividad' %} segmentado__opcion--activa{% endif %}" href="{% url 'perfil:actividad' %}"{% if seccion == 'actividad' %} aria-current="page"{% endif %}>Detalles</a>
   <a class="segmentado__opcion{% if seccion == 'firma' %} segmentado__opcion--activa{% endif %}" href="{% url 'perfil:firma' %}"{% if seccion == 'firma' %} aria-current="page"{% endif %}>Firma</a>
   <a class="segmentado__opcion{% if seccion == 'contrasena' %} segmentado__opcion--activa{% endif %}" href="{% url 'perfil:contrasena' %}"{% if seccion == 'contrasena' %} aria-current="page"{% endif %}>Contraseña</a>

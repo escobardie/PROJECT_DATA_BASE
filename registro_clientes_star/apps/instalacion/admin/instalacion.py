@@ -465,6 +465,7 @@ class InstalacionAdmin(FichaAdminMixin, ModelAdmin):
     # ======================================================
 
     readonly_fields = (
+        "firma_conformidad",
         "codigo",
         "mostrar_orden_trabajo",
         "mostrar_proyecto",
@@ -595,6 +596,7 @@ class InstalacionAdmin(FichaAdminMixin, ModelAdmin):
                         "fecha_conformidad",
                         "usuario_conformidad",
                     ),
+                    "firma_conformidad",
                     "observaciones_conformidad",
                 ),
                 "description": _(

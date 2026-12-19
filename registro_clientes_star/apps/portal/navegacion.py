@@ -83,6 +83,11 @@ ENTRADAS = (
         puede_gestionar_personal,
     ),
     EntradaMenu(
+        "Informes",
+        "portal:informes",
+        puede_gestionar_personal,
+    ),
+    EntradaMenu(
         "Administración",
         "admin:index",
         _accede_al_admin,

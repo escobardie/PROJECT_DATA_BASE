@@ -84,6 +84,7 @@ from .orden_trabajo_seguimiento import (
 from .orden_trabajo_tecnico import (
     OrdenTrabajoTecnicoInline,
 )
+from .orden_trabajo_tramo import OrdenTrabajoTramoInline
 from unfold.admin import ModelAdmin
 from apps.common.admin_layout import FichaAdminMixin
 
@@ -1027,6 +1028,7 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
         OrdenTrabajoTecnicoInline,
         OrdenTrabajoSeguimientoInline,
         OrdenTrabajoArchivoInline,
+        OrdenTrabajoTramoInline,
     )
 
     # ======================================================
@@ -2890,6 +2892,7 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
         try:
             pausar_orden_trabajo(
                 orden_trabajo=obj,
+                usuario=request.user,
             )
 
         except ValidationError as exc:
@@ -2961,6 +2964,7 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
         try:
             reanudar_orden_trabajo(
                 orden_trabajo=obj,
+                usuario=request.user,
             )
 
         except ValidationError as exc:

@@ -411,6 +411,11 @@
         evento.preventDefault();
         return;
       }
+      // Todavía se están achicando las fotos.
+      if (form.dataset.procesando) {
+        evento.preventDefault();
+        return;
+      }
       if (!validar(form)) {
         evento.preventDefault();
         return;
@@ -473,7 +478,171 @@
     contenedor.scrollLeft = Math.max(0, columna - fijo - hoy.offsetWidth * 2);
   }
 
+  // ------------------------------------------------------------
+  // Fotos: el celular saca fotos de 4 a 10 MB. Antes de enviarlas
+  // se achican a 1920 px de lado mayor (JPEG), así suben rápido
+  // con datos móviles. Otros archivos (PDF, Word...) no se tocan.
+  // ------------------------------------------------------------
+  var LADO_MAXIMO = 1920;
+  var ACHICAR_DESDE = 1.5 * 1024 * 1024;
+
+  function megas(bytes) {
+    return (bytes / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+  }
+
+  function achicarFoto(archivo) {
+    return new Promise(function (resolver) {
+      if (!/^image\/(jpeg|png|webp)$/.test(archivo.type) || archivo.size < ACHICAR_DESDE) {
+        resolver(archivo);
+        return;
+      }
+      var url = URL.createObjectURL(archivo);
+      var imagen = new Image();
+      imagen.onload = function () {
+        URL.revokeObjectURL(url);
+        var escala = Math.min(1, LADO_MAXIMO / Math.max(imagen.width, imagen.height));
+        var lienzo = document.createElement("canvas");
+        lienzo.width = Math.round(imagen.width * escala);
+        lienzo.height = Math.round(imagen.height * escala);
+        lienzo.getContext("2d").drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
+        lienzo.toBlob(function (blob) {
+          if (!blob || blob.size >= archivo.size) { resolver(archivo); return; }
+          var nombre = archivo.name.replace(/\.[^.]+$/, "") + ".jpg";
+          resolver(new File([blob], nombre, { type: "image/jpeg", lastModified: archivo.lastModified }));
+        }, "image/jpeg", 0.82);
+      };
+      imagen.onerror = function () { URL.revokeObjectURL(url); resolver(archivo); };
+      imagen.src = url;
+    });
+  }
+
+  function prepararFotos(input) {
+    if (typeof DataTransfer === "undefined" || !window.Promise) return;
+    var aviso = document.createElement("span");
+    aviso.className = "campo__ayuda campo__ayuda--fotos";
+    aviso.setAttribute("aria-live", "polite");
+    input.insertAdjacentElement("afterend", aviso);
+
+    input.addEventListener("change", function () {
+      var originales = Array.prototype.slice.call(input.files || []);
+      if (!originales.length || input.dataset.achicando) return;
+      var form = input.form;
+      var antes = originales.reduce(function (t, a) { return t + a.size; }, 0);
+      input.dataset.achicando = "1";
+      if (form) form.dataset.procesando = "1";
+      aviso.textContent = "Preparando " + (originales.length === 1 ? "la foto" : "las fotos") + "…";
+
+      Promise.all(originales.map(achicarFoto)).then(function (listos) {
+        var transferencia = new DataTransfer();
+        listos.forEach(function (a) { transferencia.items.add(a); });
+        input.files = transferencia.files;
+        var despues = listos.reduce(function (t, a) { return t + a.size; }, 0);
+        var cantidad = listos.length === 1 ? "1 archivo" : listos.length + " archivos";
+        aviso.textContent = despues < antes
+          ? cantidad + " · " + megas(antes) + " → " + megas(despues)
+          : cantidad + " · " + megas(despues);
+      }).catch(function () {
+        aviso.textContent = "";
+      }).then(function () {
+        delete input.dataset.achicando;
+        if (form) delete form.dataset.procesando;
+      });
+    });
+  }
+
+  // ------------------------------------------------------------
+  // Firma en pantalla: se dibuja con el dedo (o el mouse) y se
+  // guarda como PNG en el campo oculto al soltar cada trazo.
+  // ------------------------------------------------------------
+  function prepararFirma(caja) {
+    var lienzo = caja.querySelector("canvas");
+    var campo = caja.querySelector("input[type=hidden]");
+    var borrar = caja.querySelector("[data-firma-borrar]");
+    var ctx = lienzo.getContext("2d");
+    var dibujando = false;
+    var ultimo = null;
+
+    function ajustarTamanio() {
+      var escala = window.devicePixelRatio || 1;
+      var ancho = lienzo.clientWidth;
+      var alto = lienzo.clientHeight;
+      if (!ancho || !alto) return;
+      var previa = campo.value;
+      lienzo.width = Math.round(ancho * escala);
+      lienzo.height = Math.round(alto * escala);
+      ctx.setTransform(escala, 0, 0, escala, 0, 0);
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#111827";
+      if (previa) {
+        var imagen = new Image();
+        imagen.onload = function () { ctx.drawImage(imagen, 0, 0, ancho, alto); };
+        imagen.src = previa;
+      }
+    }
+
+    function punto(evento) {
+      var caja = lienzo.getBoundingClientRect();
+      return { x: evento.clientX - caja.left, y: evento.clientY - caja.top };
+    }
+
+    lienzo.addEventListener("pointerdown", function (evento) {
+      evento.preventDefault();
+      if (!lienzo.width) ajustarTamanio();
+      lienzo.setPointerCapture(evento.pointerId);
+      dibujando = true;
+      ultimo = punto(evento);
+      ctx.beginPath();
+      ctx.arc(ultimo.x, ultimo.y, ctx.lineWidth / 2, 0, Math.PI * 2);
+      ctx.fillStyle = ctx.strokeStyle;
+      ctx.fill();
+      caja.classList.add("firma--con-trazo");
+    });
+    lienzo.addEventListener("pointermove", function (evento) {
+      if (!dibujando) return;
+      evento.preventDefault();
+      var nuevo = punto(evento);
+      ctx.beginPath();
+      ctx.moveTo(ultimo.x, ultimo.y);
+      ctx.lineTo(nuevo.x, nuevo.y);
+      ctx.stroke();
+      ultimo = nuevo;
+    });
+    function terminar() {
+      if (!dibujando) return;
+      dibujando = false;
+      campo.value = lienzo.toDataURL("image/png");
+      limpiarError(campo);
+    }
+    lienzo.addEventListener("pointerup", terminar);
+    lienzo.addEventListener("pointercancel", terminar);
+
+    borrar.addEventListener("click", function () {
+      ctx.clearRect(0, 0, lienzo.width, lienzo.height);
+      campo.value = "";
+      caja.classList.remove("firma--con-trazo");
+    });
+
+    // Dentro de un <details> cerrado mide 0: se ajusta al abrirlo.
+    var detalles = caja.closest("details");
+    if (detalles) detalles.addEventListener("toggle", function () { if (detalles.open) ajustarTamanio(); });
+    window.addEventListener("resize", function () { if (lienzo.clientWidth) ajustarTamanio(); });
+    ajustarTamanio();
+    if (campo.value) caja.classList.add("firma--con-trazo");
+  }
+
+  // Portal instalable: registra el service worker (aviso sin conexión).
+  function registrarServiceWorker() {
+    var url = document.body && document.body.dataset.serviceWorker;
+    if (!url || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register(url, { scope: document.body.dataset.alcance }).catch(function () {});
+  }
+
   function iniciar() {
+    registrarServiceWorker();
+    document.querySelectorAll("input[type=file][data-comprimir-fotos]").forEach(prepararFotos);
+    document.querySelectorAll("[data-firma]").forEach(prepararFirma);
     document.querySelectorAll("[data-buscador]").forEach(prepararBuscador);
     document.querySelectorAll("[data-autocompletar]").forEach(prepararAutocompletar);
     document.querySelectorAll("[data-mostrar-si]").forEach(prepararCondicion);

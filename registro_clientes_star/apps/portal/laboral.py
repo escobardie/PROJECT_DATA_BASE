@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from apps.perfil import vacaciones as vac
 from apps.perfil.models import DocumentoPersonal, Perfil
+from apps.perfil.licencias import de_licencia_hoy
 from apps.perfil.servicios import perfil_de
 
 from .tecnicos import DIAS_AVISO_DOCUMENTOS, MisVacaciones, mis_vacaciones
@@ -27,9 +28,13 @@ class FichaLaboral:
     documentos_vencidos: int
     documentos_por_vencer: int
 
+    licencia: object = None
+
     @property
     def estado(self):
         """(clave CSS, texto) del estado laboral de hoy."""
+        if self.licencia:
+            return "licencia", "De licencia"
         if self.vacaciones.actuales:
             return "vacaciones", "De vacaciones"
         estado = self.perfil.estado
@@ -77,6 +82,7 @@ def ficha_laboral(usuario, hoy=None) -> FichaLaboral:
         hoy=hoy,
         antiguedad=vac.antiguedad_anios(perfil.fecha_ingreso, hoy) if perfil.fecha_ingreso else None,
         vacaciones=mis_vacaciones(usuario, hoy),
+        licencia=de_licencia_hoy(usuario, hoy),
         documentos_vencidos=documentos.filter(vencimiento__lt=hoy).count(),
         documentos_por_vencer=documentos.filter(
             vencimiento__gte=hoy, vencimiento__lte=hoy + timedelta(days=DIAS_AVISO_DOCUMENTOS),

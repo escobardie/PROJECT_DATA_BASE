@@ -5,6 +5,7 @@ de estado, seguimiento y archivos.
 
 from django.contrib import messages
 from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.db.models import F, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import redirect
@@ -43,7 +44,7 @@ from apps.usuarios.services.roles import es_tecnico, tiene_acceso_global
 from ..acciones import ACCIONES_OT, acciones_disponibles
 from ..alertas import aplicar_alerta
 from ..forms import (
-    ArchivoForm,
+    ArchivosOTForm,
     AsignarTecnicoForm,
     RetirarArchivoForm,
     SeguimientoForm,
@@ -240,6 +241,11 @@ class OrdenTrabajoDetalleView(_OrdenTrabajoMixin, ObjetoAutorizadoMixin, DetailV
 
         contexto["acciones"] = acciones_disponibles(usuario, orden, ACCIONES_OT)
         contexto["faltantes_instalacion"] = faltantes_para_instalacion(orden)
+
+        from apps.orden_trabajo.services.tramos import horas_de
+
+        contexto["tramos"] = list(orden.tramos.select_related("usuario_inicio", "usuario_fin"))
+        contexto["horas"] = horas_de(orden, contexto["tramos"])
         contexto["seguimientos"] = (
             orden.seguimientos
             .select_related("usuario")
@@ -256,7 +262,7 @@ class OrdenTrabajoDetalleView(_OrdenTrabajoMixin, ObjetoAutorizadoMixin, DetailV
             contexto["form_seguimiento"] = SeguimientoForm()
 
         if puede_adjuntar_archivo_ot(usuario, orden):
-            contexto["form_archivo"] = ArchivoForm()
+            contexto["form_archivo"] = ArchivosOTForm()
 
         for archivo in contexto["archivos"]:
             archivo.puede_retirar = puede_retirar_archivo_ot(usuario, archivo)
@@ -326,23 +332,30 @@ class ArchivoSubirView(_OrdenTrabajoMixin, ObjetoPostView):
             messages.error(request, "No podés adjuntar archivos a esta orden.")
             return self.redirigir()
 
-        form = ArchivoForm(request.POST, request.FILES)
+        form = ArchivosOTForm(request.POST, request.FILES)
 
         if not form.is_valid():
             messages.error(request, errores_de_formulario(form))
             return self.redirigir()
 
+        archivos = form.cleaned_data["archivo"]
         try:
-            adjuntar_archivo_ot(
-                orden_trabajo=orden,
-                usuario=request.user,
-                archivo=form.cleaned_data["archivo"],
-                descripcion=form.cleaned_data["descripcion"],
-            )
+            # Todos o ninguno: si uno falla no queda la mitad subida.
+            with transaction.atomic():
+                for archivo in archivos:
+                    adjuntar_archivo_ot(
+                        orden_trabajo=orden,
+                        usuario=request.user,
+                        archivo=archivo,
+                        descripcion=form.cleaned_data["descripcion"],
+                    )
         except ValidationError as exc:
-            messages.error(request, mensajes_de_error(exc))
+            nombre = f" ({archivo.name})" if len(archivos) > 1 else ""
+            messages.error(request, f"{mensajes_de_error(exc)}{nombre}")
         else:
-            messages.success(request, "Archivo adjuntado.")
+            messages.success(
+                request, "Archivo adjuntado." if len(archivos) == 1 else f"Se adjuntaron {len(archivos)} archivos.",
+            )
 
         return self.redirigir()
 

@@ -388,6 +388,11 @@ def solicitar(usuario, desde, hasta, comentario, por, asignar=False) -> Solicitu
     if _superpuestas(usuario, desde, hasta):
         raise ValidationError("Ya hay vacaciones pedidas o asignadas en esas fechas.")
 
+    from .licencias import superpuestas as licencias_superpuestas
+
+    if licencias_superpuestas(usuario, desde, hasta).exists():
+        raise ValidationError("Esas fechas se cruzan con una licencia pedida o aprobada.")
+
     dias = (hasta - desde).days + 1
     disponibles = periodo.dias_disponibles()
     if dias > disponibles:

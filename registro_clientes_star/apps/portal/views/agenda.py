@@ -209,7 +209,7 @@ class AgendaView(PermisoModuloMixin, TemplateView):
         """
 
         from apps.perfil.disponibilidad import ESTADOS_NO_DISPONIBLES
-        from apps.perfil.models import SolicitudVacaciones
+        from apps.perfil.models import Licencia, SolicitudVacaciones
 
         fin = inicio + timedelta(days=dias - 1)
         tecnicos = usuarios_tecnicos().select_related("perfil")
@@ -236,6 +236,17 @@ class AgendaView(PermisoModuloMixin, TemplateView):
             dia = max(vacaciones.fecha_desde, inicio)
             while dia <= min(vacaciones.fecha_hasta, fin):
                 marcar(tecnicos[vacaciones.usuario_id], dia, "Vacaciones")
+                dia += timedelta(days=1)
+
+        for licencia in Licencia.objects.filter(
+            usuario_id__in=list(tecnicos),
+            estado=Licencia.Estado.APROBADA,
+            fecha_desde__lte=fin,
+            fecha_hasta__gte=inicio,
+        ):
+            dia = max(licencia.fecha_desde, inicio)
+            while dia <= min(licencia.fecha_hasta, fin):
+                marcar(tecnicos[licencia.usuario_id], dia, "Licencia")
                 dia += timedelta(days=1)
 
         return resultado

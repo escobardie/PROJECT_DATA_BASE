@@ -1,0 +1,19 @@
+{% load static %}<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1d4ed8">
+  <title>Sin conexión · Star</title>
+  <link rel="stylesheet" href="{% static 'portal/css/portal.css' %}?v={{ version_estaticos }}">
+</head>
+<body>
+  <main class="contenido sin-conexion">
+    <img src="{% static 'portal/iconos/icono-192.png' %}" alt="" width="72" height="72">
+    <h1>Sin conexión</h1>
+    <p>No hay señal en este momento. Cuando vuelva, tocá el botón para seguir donde estabas.</p>
+    <p>Lo que estabas cargando no se envió: revisalo antes de guardar de nuevo.</p>
+    <button type="button" class="boton boton--primario" onclick="location.reload()">Reintentar</button>
+  </main>
+</body>
+</html>

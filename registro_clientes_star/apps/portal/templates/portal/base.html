@@ -4,12 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#1d4ed8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Star">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="{% url 'portal:manifiesto' %}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{% static 'portal/iconos/favicon-32.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'portal/iconos/apple-touch-icon.png' %}">
   <title>{% block titulo %}Inicio{% endblock %} · Star</title>
-  <link rel="stylesheet" href="{% static 'portal/css/portal.css' %}">
-  <script src="{% static 'portal/js/portal.js' %}" defer></script>
+  <link rel="stylesheet" href="{% static 'portal/css/portal.css' %}?v={{ version_estaticos }}">
+  <script src="{% static 'portal/js/portal.js' %}?v={{ version_estaticos }}" defer></script>
   {% block head %}{% endblock %}
 </head>
-<body>
+<body data-service-worker="{% url 'portal:service_worker' %}" data-alcance="{% url 'portal:inicio' %}">
   <a class="saltar" href="#contenido">Ir al contenido</a>
 
   <header class="barra">

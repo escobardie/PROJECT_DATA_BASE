@@ -87,6 +87,7 @@ from apps.usuarios.permissions import (
 
 from .reglas import puede_cargar_dispositivos_proyecto
 from .forms import (
+    FinalizarOrdenForm,
     ConformidadForm,
     CrearInstalacionForm,
     FechaOpcionalForm,
@@ -119,6 +120,39 @@ class Accion:
 # ======================================================
 # ÓRDENES DE TRABAJO
 # ======================================================
+
+def _finalizar_ot(usuario, ot, datos):
+    """
+    Finaliza la OT y, si quien recibe firmó en la pantalla, guarda
+    la firma como archivo de la OT (o deja una novedad con el nombre
+    si no firmó). Todo junto: si algo falla, la OT no se finaliza.
+    """
+
+    from django.db import transaction
+
+    from apps.orden_trabajo.services.archivo import adjuntar_archivo_ot
+    from apps.orden_trabajo.services.seguimiento import registrar_seguimiento_ot
+
+    recibido_por = (datos.get("recibido_por") or "").strip()
+    firma = datos.get("firma")
+
+    with transaction.atomic():
+        if firma:
+            firma.name = f"conformidad-{ot.codigo or ot.pk}.png"
+            adjuntar_archivo_ot(
+                orden_trabajo=ot,
+                usuario=usuario,
+                archivo=firma,
+                descripcion=f"Firma de conformidad de {recibido_por}",
+            )
+        elif recibido_por:
+            registrar_seguimiento_ot(
+                orden_trabajo=ot,
+                usuario=usuario,
+                comentario=f"Trabajo recibido por {recibido_por} (sin firma).",
+            )
+        return finalizar_orden_trabajo(orden_trabajo=ot, usuario=usuario, fecha=datos.get("fecha"))
+
 
 ACCIONES_OT = {
     accion.clave: accion
@@ -206,6 +240,7 @@ ACCIONES_OT = {
             regla=puede_pausar_ot,
             ejecutar=lambda usuario, ot, datos: pausar_orden_trabajo(
                 orden_trabajo=ot,
+                usuario=usuario,
             ),
             mensaje="Orden pausada.",
             estilo="secundario",
@@ -216,6 +251,7 @@ ACCIONES_OT = {
             regla=puede_reanudar_ot,
             ejecutar=lambda usuario, ot, datos: reanudar_orden_trabajo(
                 orden_trabajo=ot,
+                usuario=usuario,
             ),
             mensaje="Orden reanudada.",
         ),
@@ -234,13 +270,9 @@ ACCIONES_OT = {
             clave="finalizar",
             etiqueta="Finalizar orden",
             regla=puede_finalizar_ot,
-            ejecutar=lambda usuario, ot, datos: finalizar_orden_trabajo(
-                orden_trabajo=ot,
-                usuario=usuario,
-                fecha=datos.get("fecha"),
-            ),
+            ejecutar=lambda usuario, ot, datos: _finalizar_ot(usuario, ot, datos),
             mensaje="Orden finalizada.",
-            formulario=FechaOpcionalForm,
+            formulario=FinalizarOrdenForm,
             confirmar="¿Finalizar la orden? Después no se puede reabrir.",
         ),
         # Facturación y cobro: solo la trazabilidad en la OT.
@@ -354,6 +386,7 @@ ACCIONES_INSTALACION = {
                 recibido_por=datos["recibido_por"],
                 fecha=datos.get("fecha"),
                 observaciones=datos.get("observaciones", ""),
+                firma=datos.get("firma"),
             ),
             mensaje="Conformidad registrada.",
             formulario=ConformidadForm,

@@ -381,3 +381,93 @@ class RegistroIngreso(models.Model):
 
     def __str__(self):
         return f"{self.usuario} – {self.fecha:%d/%m/%Y %H:%M}"
+
+
+def ruta_certificado(instancia, nombre):
+    extension = Path(nombre).suffix.lower()
+    return f"perfiles/{instancia.usuario_id}/licencias/{uuid.uuid4().hex}{extension}"
+
+
+class Licencia(BaseModel):
+    """
+    Licencia del empleado (enfermedad, examen, matrimonio, etc.).
+    Igual que las vacaciones: el empleado la pide y gerencia la
+    aprueba o la rechaza; gerencia también la puede cargar aprobada.
+    Mientras está aprobada, el empleado no está disponible.
+    """
+
+    class Tipo(models.TextChoices):
+        ENFERMEDAD = "enfermedad", "Enfermedad inculpable"
+        ACCIDENTE = "accidente", "Accidente o enfermedad laboral (ART)"
+        EXAMEN = "examen", "Examen de estudios"
+        MATRIMONIO = "matrimonio", "Matrimonio"
+        NACIMIENTO = "nacimiento", "Nacimiento de hijo"
+        FALLECIMIENTO = "fallecimiento", "Fallecimiento de cónyuge, hijo o padres"
+        FALLECIMIENTO_HERMANO = "fallecimiento_hermano", "Fallecimiento de hermano"
+        MATERNIDAD = "maternidad", "Maternidad"
+        OTRA = "otra", "Otra (según convenio o sin goce)"
+
+    class Estado(models.TextChoices):
+        PENDIENTE = "pendiente", "Pendiente"
+        APROBADA = "aprobada", "Aprobada"
+        RECHAZADA = "rechazada", "Rechazada"
+        CANCELADA = "cancelada", "Cancelada"
+
+    EXTENSIONES = DocumentoPersonal.EXTENSIONES
+
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="licencias",
+        verbose_name="Empleado",
+    )
+    tipo = models.CharField(max_length=30, choices=Tipo.choices, verbose_name="Tipo")
+    fecha_desde = models.DateField(verbose_name="Desde")
+    fecha_hasta = models.DateField(verbose_name="Hasta")
+    dias = models.PositiveSmallIntegerField(default=0, verbose_name="Días corridos")
+    estado = models.CharField(
+        max_length=20, choices=Estado.choices, default=Estado.PENDIENTE, verbose_name="Estado",
+    )
+    motivo = models.CharField(max_length=300, blank=True, default="", verbose_name="Detalle")
+    certificado = models.FileField(
+        upload_to=ruta_certificado,
+        validators=[FileExtensionValidator(EXTENSIONES)],
+        blank=True,
+        verbose_name="Certificado",
+    )
+    certificado_nombre = models.CharField(max_length=255, blank=True, default="", verbose_name="Nombre del certificado")
+    respuesta = models.CharField(max_length=300, blank=True, default="", verbose_name="Respuesta")
+    solicitada_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="licencias_cargadas",
+        verbose_name="Cargada por",
+    )
+    respondida_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="licencias_respondidas",
+        verbose_name="Respondida por",
+    )
+    fecha_respuesta = models.DateTimeField(null=True, blank=True, verbose_name="Fecha de respuesta")
+
+    class Meta:
+        verbose_name = "Licencia"
+        verbose_name_plural = "Licencias"
+        ordering = ("-fecha_desde", "-pk")
+        indexes = [models.Index(fields=("usuario", "estado", "fecha_desde"))]
+
+    def __str__(self):
+        return f"{self.usuario} – {self.get_tipo_display()} {self.fecha_desde:%d/%m/%Y}"
+
+    @property
+    def requiere_certificado(self):
+        from .licencias import REGLAS
+
+        return REGLAS[self.tipo].certificado
+
+    @property
+    def falta_certificado(self):
+        return self.requiere_certificado and not self.certificado

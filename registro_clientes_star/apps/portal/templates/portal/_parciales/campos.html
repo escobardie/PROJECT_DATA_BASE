@@ -1,10 +1,19 @@
 {# Campos de un formulario de Django con el estilo del portal. #}
 {% for campo in form.visible_fields %}
+{% if campo.field.widget.sin_label %}
+<div class="campo" role="group" aria-label="{{ campo.label }}">
+  <span class="campo__etiqueta">{{ campo.label }}{% if campo.field.required %} *{% endif %}</span>
+  {{ campo }}
+  {% if campo.help_text %}<span class="campo__ayuda">{{ campo.help_text }}</span>{% endif %}
+  {% for error in campo.errors %}<span class="campo__error">{{ error }}</span>{% endfor %}
+</div>
+{% else %}
 <label class="campo">
   <span class="campo__etiqueta">{{ campo.label }}{% if campo.field.required %} *{% endif %}</span>
   {{ campo }}
   {% if campo.help_text %}<span class="campo__ayuda">{{ campo.help_text }}</span>{% endif %}
   {% for error in campo.errors %}<span class="campo__error">{{ error }}</span>{% endfor %}
 </label>
+{% endif %}
 {% endfor %}
 {% for error in form.non_field_errors %}<p class="campo__error">{{ error }}</p>{% endfor %}

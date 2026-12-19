@@ -112,6 +112,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'apps.notificaciones.context_processors.notificaciones',
+                'apps.portal.context_processors.estaticos',
             ],
         },
     },

@@ -179,3 +179,11 @@
 .panel__subtitulo { margin: 0 0 10px; font-size: 1rem; }
 .bloque-inicio .tarjeta__titulo { font-size: 0.95rem; }
 .ficha-laboral__vacaciones .mis-vacaciones__aviso--nuevo { margin: 0 0 8px; background: #ecfdf5; color: var(--color-exito); }
+
+/* Licencias */
+.reglas-licencia > div { grid-template-columns: minmax(140px, 40%) 1fr; }
+.licencia__certificado { margin-top: 4px; font-size: 0.85rem; }
+.licencia__certificado summary { cursor: pointer; color: var(--color-primario); }
+.licencia__certificado form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+.estado-tecnico--licencia { background: #e0e7ff; color: #3730a3; }
+.tabla-equipo__total th { color: var(--color-texto); border-top: 2px solid var(--color-borde); border-bottom: none; }

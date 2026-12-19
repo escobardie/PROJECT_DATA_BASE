@@ -28,9 +28,12 @@ from django.views.generic import TemplateView
 from apps.portal.mixins import PortalAccesoMixin, respuesta_sin_acceso
 
 from . import servicios
+from . import licencias as lic
 from . import vacaciones as vac
 from .actividad import CATEGORIAS, actividad
 from .forms import (
+    CertificadoForm,
+    LicenciaForm,
     AbrirPeriodoForm,
     CambioContrasenaForm,
     DatosLaboralesForm,
@@ -42,7 +45,7 @@ from .forms import (
     RespuestaForm,
     SolicitudForm,
 )
-from .models import DocumentoPersonal, Perfil, PeriodoVacaciones, SolicitudVacaciones
+from .models import DocumentoPersonal, Licencia, Perfil, PeriodoVacaciones, SolicitudVacaciones
 from .permisos import personal_queryset, puede_gestionar_personal
 
 ACTIVIDAD_POR_PAGINA = 50
@@ -101,6 +104,7 @@ class PersonaMixin(PortalAccesoMixin):
             gestiona=self.modo == "gestion",
             base_template="perfil/personal/_base.html" if self.modo == "gestion" else "perfil/_base.html",
             de_vacaciones=vac.de_vacaciones_hoy(persona),
+            de_licencia=lic.de_licencia_hoy(persona),
             hoy=timezone.localdate(),
             antiguedad=(
                 vac.antiguedad_anios(perfil.fecha_ingreso, timezone.localdate())
@@ -545,6 +549,7 @@ class PersonalListaView(PortalAccesoMixin, TemplateView):
                     if perfil and perfil.fecha_ingreso else None
                 ),
                 "de_vacaciones": vac.de_vacaciones_hoy(persona, hoy),
+                "de_licencia": lic.de_licencia_hoy(persona, hoy),
             })
 
         contexto.update(
@@ -552,6 +557,9 @@ class PersonalListaView(PortalAccesoMixin, TemplateView):
             q=q,
             estado=estado,
             estados=Perfil.Estado.choices,
+            licencias_pendientes=Licencia.objects.filter(
+                estado=Licencia.Estado.PENDIENTE,
+            ).select_related("usuario").order_by("fecha_desde"),
             pendientes=_marcar_cruces(list(SolicitudVacaciones.objects.filter(
                 estado=SolicitudVacaciones.Estado.PENDIENTE,
             ).select_related("usuario", "periodo").order_by("fecha_desde"))),
@@ -593,3 +601,121 @@ class AbrirPeriodoTodosView(PortalAccesoMixin, View):
         for detalle in r["otros"]:
             messages.warning(request, detalle)
         return redirect("personal:lista")
+
+
+# ======================================================
+# LICENCIAS
+# ======================================================
+
+class LicenciasView(PersonaMixin, TemplateView):
+    """
+    Licencias de la persona. El empleado las pide (quedan pendientes);
+    quien gestiona al personal las carga ya aprobadas.
+    """
+
+    template_name = "perfil/licencias.html"
+    seccion = "licencias"
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        persona = self.persona()
+        licencias = list(
+            Licencia.objects.filter(usuario=persona)
+            .select_related("solicitada_por", "respondida_por")
+        )
+        hoy = timezone.localdate()
+        if contexto["gestiona"]:
+            from .disponibilidad import ordenes_en_vacaciones
+
+            for licencia in licencias:
+                licencia.ot_cruzadas = (
+                    list(ordenes_en_vacaciones(persona, licencia.fecha_desde, licencia.fecha_hasta)[:5])
+                    if licencia.estado == Licencia.Estado.PENDIENTE else []
+                )
+        aprobadas_del_anio = [
+            l for l in licencias if l.estado == Licencia.Estado.APROBADA and l.fecha_desde.year == hoy.year
+        ]
+        contexto.update(
+            licencias=licencias,
+            reglas=lic.reglas_para_mostrar(),
+            de_licencia=lic.de_licencia_hoy(persona),
+            dias_en_el_anio=sum(l.dias for l in aprobadas_del_anio),
+            cantidad_en_el_anio=len(aprobadas_del_anio),
+            certificado_form=CertificadoForm(),
+        )
+        contexto.setdefault("form", LicenciaForm())
+        return contexto
+
+    def post(self, request, *args, **kwargs):
+        form = LicenciaForm(request.POST, request.FILES)
+        if form.is_valid():
+            aprobar = self.modo == "gestion"
+            datos = form.cleaned_data
+            try:
+                licencia = lic.solicitar(
+                    self.persona(), datos["tipo"], datos["fecha_desde"], datos["fecha_hasta"],
+                    datos["motivo"], por=request.user, certificado=datos["certificado"], aprobar=aprobar,
+                )
+            except ValidationError as error:
+                form.add_error(None, error)
+            else:
+                messages.success(
+                    request,
+                    "Se cargó la licencia aprobada." if aprobar
+                    else "Se envió tu pedido de licencia: queda pendiente de aprobación.",
+                )
+                if aprobar:
+                    _avisar_ordenes(request, self.persona(), licencia.fecha_desde, licencia.fecha_hasta)
+                return redirect(self.url("licencias"))
+        return self.render_to_response(self.get_context_data(form=form))
+
+
+class LicenciaAccionView(PersonaMixin, View):
+    """aprobar / rechazar / cancelar / certificado."""
+
+    def post(self, request, *args, **kwargs):
+        persona = self.persona()
+        licencia = get_object_or_404(Licencia, pk=kwargs["licencia"], usuario=persona)
+        accion = kwargs["accion"]
+        texto = (request.POST.get("respuesta") or "").strip()[:300]
+        gestiona = self.modo == "gestion"
+
+        try:
+            if accion == "cancelar":
+                lic.cancelar(licencia, request.user, gestiona=gestiona)
+                messages.success(request, "Se canceló la licencia.")
+            elif accion == "certificado":
+                form = CertificadoForm(request.POST, request.FILES)
+                if not form.is_valid():
+                    raise ValidationError([e for lista in form.errors.values() for e in lista])
+                lic.adjuntar_certificado(licencia, form.cleaned_data["certificado"], request.user)
+                messages.success(request, "Se adjuntó el certificado.")
+            elif gestiona and accion == "aprobar":
+                lic.aprobar(licencia, request.user, texto)
+                messages.success(request, "Se aprobó la licencia.")
+                _avisar_ordenes(request, persona, licencia.fecha_desde, licencia.fecha_hasta)
+            elif gestiona and accion == "rechazar":
+                lic.rechazar(licencia, request.user, texto)
+                messages.success(request, "Se rechazó la licencia.")
+            else:
+                raise Http404
+        except ValidationError as error:
+            _mensaje_error(request, error)
+
+        if request.POST.get("siguiente") == "lista" and gestiona:
+            return redirect("personal:lista")
+        return redirect(self.url("licencias"))
+
+
+class CertificadoView(PersonaMixin, View):
+    """Descarga el certificado de una licencia: el propio, o cualquiera si gestiona."""
+
+    def get(self, request, *args, **kwargs):
+        licencia = get_object_or_404(Licencia, pk=kwargs["licencia"], usuario=self.persona())
+        if not licencia.certificado:
+            raise Http404
+        return FileResponse(
+            licencia.certificado.open("rb"),
+            as_attachment=True,
+            filename=licencia.certificado_nombre or Path(licencia.certificado.name).name,
+        )

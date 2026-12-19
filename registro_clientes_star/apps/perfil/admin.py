@@ -16,7 +16,8 @@ from unfold.admin import ModelAdmin, TabularInline
 from unfold.decorators import action
 
 from . import vacaciones as vac
-from .models import DocumentoPersonal, Perfil, PeriodoVacaciones, RegistroIngreso, SolicitudVacaciones
+from . import licencias as lic
+from .models import DocumentoPersonal, Licencia, Perfil, PeriodoVacaciones, RegistroIngreso, SolicitudVacaciones
 
 
 def _nombre(usuario):
@@ -363,6 +364,68 @@ class SolicitudVacacionesAdmin(ModelAdmin):
         super().delete_queryset(request, queryset)
         for usuario in usuarios:
             vac.recalcular(usuario)
+
+
+class LicenciaAdminForm(forms.ModelForm):
+    class Meta:
+        model = Licencia
+        fields = "__all__"
+
+    def clean(self):
+        datos = super().clean()
+        usuario, tipo = datos.get("usuario") or getattr(self.instance, "usuario", None), datos.get("tipo")
+        desde, hasta = datos.get("fecha_desde"), datos.get("fecha_hasta")
+        if usuario and tipo and desde and hasta and datos.get("estado") in lic.VIGENTES:
+            try:
+                lic._validar(usuario, tipo, desde, hasta, excluir=self.instance if self.instance.pk else None)
+            except ValidationError as error:
+                raise ValidationError(error.messages)
+        return datos
+
+
+@admin.register(Licencia)
+class LicenciaAdmin(ModelAdmin):
+    form = LicenciaAdminForm
+    list_display = ("usuario", "tipo", "fecha_desde", "fecha_hasta", "dias", "estado", "tiene_certificado")
+    list_filter = ("estado", "tipo")
+    search_fields = ("usuario__email", "usuario__first_name", "usuario__last_name", "motivo")
+    autocomplete_fields = ("usuario",)
+    date_hierarchy = "fecha_desde"
+    readonly_fields = ("dias", "solicitada_por", "respondida_por", "fecha_respuesta", "certificado_nombre")
+    fields = (
+        "usuario", "tipo", "fecha_desde", "fecha_hasta", "dias", "estado", "motivo",
+        "certificado", "certificado_nombre", "respuesta", "solicitada_por", "respondida_por", "fecha_respuesta",
+    )
+
+    @admin.display(description="Certificado", boolean=True)
+    def tiene_certificado(self, obj):
+        return bool(obj.certificado)
+
+    def get_readonly_fields(self, request, obj=None):
+        campos = list(super().get_readonly_fields(request, obj))
+        if obj is not None:
+            campos.append("usuario")
+        return campos
+
+    def save_model(self, request, obj, form, change):
+        obj.dias = lic.dias_corridos(obj.fecha_desde, obj.fecha_hasta)
+        if not change:
+            obj.solicitada_por = request.user
+        if "certificado" in form.changed_data and obj.certificado:
+            obj.certificado_nombre = obj.certificado.name.rsplit("/", 1)[-1][:255]
+        cambio_estado = "estado" in form.changed_data or not change
+        if cambio_estado and obj.estado != Licencia.Estado.PENDIENTE:
+            obj.respondida_por = request.user
+            obj.fecha_respuesta = timezone.now()
+        super().save_model(request, obj, form, change)
+
+        if cambio_estado:
+            from apps.notificaciones import eventos
+
+            if obj.estado in (Licencia.Estado.APROBADA, Licencia.Estado.RECHAZADA):
+                eventos.licencia_respondida(obj, por=request.user)
+            elif obj.estado == Licencia.Estado.PENDIENTE:
+                eventos.licencia_pedida(obj)
 
 
 @admin.register(RegistroIngreso)

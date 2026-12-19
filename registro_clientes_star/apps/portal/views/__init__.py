@@ -1,9 +1,11 @@
 from .agenda import AgendaView
+from .informes import InformesView
 from .inicio import InicioView, PortalLoginView, PortalLogoutView
 from .instalacion import (
     DispositivoInstaladoView,
     InstalacionAccionView,
     InstalacionDetalleView,
+    InstalacionFirmaView,
     InstalacionListaView,
 )
 from .ot import (
@@ -62,6 +64,7 @@ __all__ = (
     "SucursalCrearView",
     "SucursalEditarView",
     "AgendaView",
+    "InformesView",
     "InicioView",
     "PortalLoginView",
     "PortalLogoutView",
@@ -80,6 +83,7 @@ __all__ = (
     "ProyectoArchivoRetirarView",
     "InstalacionListaView",
     "InstalacionDetalleView",
+    "InstalacionFirmaView",
     "InstalacionAccionView",
     "DispositivoInstaladoView",
     "ProyectoListaView",

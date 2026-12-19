@@ -60,6 +60,25 @@
         <div><dt>Programada</dt><dd>{{ orden.fecha_programada|date:"d/m/Y H:i"|default:"Sin fecha" }}</dd></div>
         {% if orden.fecha_inicio %}<div><dt>Inicio</dt><dd>{{ orden.fecha_inicio|date:"d/m/Y H:i" }}</dd></div>{% endif %}
         {% if orden.fecha_finalizacion %}<div><dt>Finalización</dt><dd>{{ orden.fecha_finalizacion|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+        {% if horas %}
+        <div>
+          <dt>Horas trabajadas</dt>
+          <dd>
+            <strong>{{ horas.texto }}</strong>{% if horas.en_curso %} <span class="etiqueta">en curso</span>{% endif %}
+            {% if horas.estimadas %}<span class="fila__detalle">Estimado de inicio a fin: esta OT es anterior al registro de pausas.</span>
+            {% elif tramos|length > 1 %}
+            <details class="tramos">
+              <summary>{{ tramos|length }} tramos, sin contar las pausas</summary>
+              <ul class="simple">
+                {% for t in tramos %}
+                <li>{{ t.inicio|date:"d/m H:i" }} a {% if t.fin %}{% if t.fin|date:"d/m" == t.inicio|date:"d/m" %}{{ t.fin|date:"H:i" }}{% else %}{{ t.fin|date:"d/m H:i" }}{% endif %}{% else %}ahora{% endif %}{% if t.motivo_fin == "pausa" %} · pausa{% endif %}</li>
+                {% endfor %}
+              </ul>
+            </details>
+            {% endif %}
+          </dd>
+        </div>
+        {% endif %}
         <div><dt>Responsable</dt><dd>{{ orden.responsable.get_full_name|default:"—" }}</dd></div>
         {% if orden.fecha_recepcion_solicitud %}<div><dt>Recepción</dt><dd>{{ orden.fecha_recepcion_solicitud|date:"d/m/Y H:i" }}{% if orden.usuario_recepcion_solicitud %} · {{ orden.usuario_recepcion_solicitud.get_full_name }}{% endif %}</dd></div>{% endif %}
         {% if orden.fecha_envio_cliente %}<div><dt>Enviada al cliente</dt><dd>{{ orden.fecha_envio_cliente|date:"d/m/Y H:i" }}{% if orden.usuario_envio_cliente %} · {{ orden.usuario_envio_cliente.get_full_name }}{% endif %}</dd></div>{% endif %}

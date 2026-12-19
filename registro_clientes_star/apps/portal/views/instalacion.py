@@ -5,7 +5,7 @@ estado y carga de los equipos instalados.
 
 from django.contrib import messages
 from django.db.models import F, Q
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import redirect
 from django.views.generic import DetailView, ListView
 
@@ -163,6 +163,18 @@ class InstalacionDetalleView(_InstalacionMixin, ObjetoAutorizadoMixin, DetailVie
 
 class InstalacionAccionView(_InstalacionMixin, AccionView):
     registro = ACCIONES_INSTALACION
+
+
+class InstalacionFirmaView(_InstalacionMixin, ObjetoAutorizadoMixin, DetailView):
+    """Imagen de la firma de conformidad (con el mismo acceso que el detalle)."""
+
+    def get(self, request, *args, **kwargs):
+        instalacion = self.get_object()
+        if not instalacion.firma_conformidad:
+            raise Http404
+        respuesta = FileResponse(instalacion.firma_conformidad.open("rb"), content_type="image/png")
+        respuesta["Cache-Control"] = "private, max-age=3600"
+        return respuesta
 
 
 # ======================================================

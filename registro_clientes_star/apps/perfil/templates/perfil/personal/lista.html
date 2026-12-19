@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block titulo %}Personal{% endblock %}
-{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}">{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}?v={{ version_estaticos }}">{% endblock %}
 
 {% block contenido %}
 <section class="encabezado encabezado--con-boton">
@@ -29,6 +29,29 @@
         <div class="fila__lateral">
           <form method="post" action="{% url 'personal:solicitud_accion' s.usuario_id s.pk 'aprobar' %}">{% csrf_token %}<input type="hidden" name="siguiente" value="lista"><button type="submit" class="boton boton--texto">Asignar</button></form>
           <form method="post" action="{% url 'personal:solicitud_accion' s.usuario_id s.pk 'rechazar' %}" onsubmit="var m=prompt('Motivo del rechazo'); if(!m){return false;} this.respuesta.value=m;">{% csrf_token %}<input type="hidden" name="siguiente" value="lista"><input type="hidden" name="respuesta"><button type="submit" class="boton boton--texto-peligro">Rechazar</button></form>
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+{% if licencias_pendientes %}
+<section class="panel panel--alerta">
+  <h2>Licencias pendientes de respuesta ({{ licencias_pendientes|length }})</h2>
+  <ul class="lista lista--compacta">
+    {% for l in licencias_pendientes %}
+    <li>
+      <div class="fila">
+        <div class="fila__principal">
+          <a class="fila__titulo" href="{% url 'personal:licencias' l.usuario_id %}">{{ l.usuario.get_full_name|default:l.usuario.email }}</a>
+          <span class="fila__detalle">{{ l.get_tipo_display }} · {{ l.fecha_desde|date:"d/m/Y" }} al {{ l.fecha_hasta|date:"d/m/Y" }} · {{ l.dias }} día{{ l.dias|pluralize }}{% if l.motivo %} · “{{ l.motivo }}”{% endif %}</span>
+          {% if l.falta_certificado %}<span class="fila__detalle dato-alerta">Falta el certificado</span>{% endif %}
+        </div>
+        <div class="fila__lateral">
+          <form method="post" action="{% url 'personal:licencia_accion' l.usuario_id l.pk 'aprobar' %}">{% csrf_token %}<input type="hidden" name="siguiente" value="lista"><button type="submit" class="boton boton--texto">Aprobar</button></form>
+          <form method="post" action="{% url 'personal:licencia_accion' l.usuario_id l.pk 'rechazar' %}" onsubmit="var m=prompt('Motivo del rechazo'); if(!m){return false;} this.respuesta.value=m;">{% csrf_token %}<input type="hidden" name="siguiente" value="lista"><input type="hidden" name="respuesta"><button type="submit" class="boton boton--texto-peligro">Rechazar</button></form>
         </div>
       </div>
     </li>
@@ -67,7 +90,7 @@
         </div>
       </div>
       <div class="fila__lateral">
-        {% with perfil=f.perfil de_vacaciones=f.de_vacaciones %}{% include "perfil/_estado.html" %}{% endwith %}
+        {% with perfil=f.perfil de_vacaciones=f.de_vacaciones de_licencia=f.de_licencia %}{% include "perfil/_estado.html" %}{% endwith %}
         {% if f.resumen.periodo %}<span class="fila__detalle">Vacaciones {{ f.resumen.periodo.anio }}: {{ f.resumen.restantes }} de {{ f.resumen.totales }} días</span>{% else %}<span class="fila__detalle">Sin período de vacaciones</span>{% endif %}
       </div>
     </a>

@@ -72,6 +72,28 @@ def vacaciones_respondidas(solicitud, por=None):
     )
 
 
+def licencia_pedida(licencia):
+    notificar(
+        gestores(), Tipo.LICENCIA_PEDIDO,
+        f"{_nombre(licencia.usuario)} pidió licencia por {licencia.get_tipo_display().lower()} "
+        f"del {licencia.fecha_desde:%d/%m/%Y} al {licencia.fecha_hasta:%d/%m/%Y}",
+        licencia.motivo + (" · Falta el certificado." if licencia.falta_certificado else ""),
+        reverse("personal:licencias", args=[licencia.usuario_id]),
+        excluir=licencia.usuario,
+    )
+
+
+def licencia_respondida(licencia, por=None):
+    estado = "aprobaron" if licencia.estado == licencia.Estado.APROBADA else "rechazaron"
+    notificar(
+        licencia.usuario, Tipo.LICENCIA_RESPUESTA,
+        f"Te {estado} la licencia por {licencia.get_tipo_display().lower()} "
+        f"del {licencia.fecha_desde:%d/%m/%Y} al {licencia.fecha_hasta:%d/%m/%Y}",
+        f"Motivo: {licencia.respuesta}" if licencia.respuesta else "",
+        reverse("perfil:licencias"), excluir=por,
+    )
+
+
 def periodo_abierto(periodo):
     notificar(
         periodo.usuario, Tipo.VACACIONES_PERIODO,

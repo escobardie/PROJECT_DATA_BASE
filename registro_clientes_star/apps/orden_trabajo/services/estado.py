@@ -48,6 +48,8 @@ from apps.common.choices import (
 from apps.orden_trabajo.models import OrdenTrabajo
 from apps.usuarios.models import Usuario
 
+from . import tramos
+
 
 # ======================================================
 # TRANSICIONES DE ESTADO
@@ -929,6 +931,9 @@ def iniciar_orden_trabajo(
         ),
     )
 
+    # Horas trabajadas: abre el primer tramo.
+    tramos.abrir_tramo(orden, orden.fecha_inicio, usuario)
+
     # La primera OT que arranca pone el proyecto en ejecución.
     if orden.proyecto_id:
         from apps.proyecto.services.estado import (
@@ -951,6 +956,7 @@ def iniciar_orden_trabajo(
 def pausar_orden_trabajo(
     *,
     orden_trabajo: OrdenTrabajo,
+    usuario: Usuario | None = None,
 ) -> OrdenTrabajo:
     """
     Pausa una OT actualmente en ejecución.
@@ -975,12 +981,14 @@ def pausar_orden_trabajo(
         EstadoOrdenTrabajoChoices.PAUSADA
     )
 
-    return _validar_y_guardar(
+    orden = _validar_y_guardar(
         orden,
         campos=(
             "estado",
         ),
     )
+    tramos.cerrar_tramo(orden, usuario=usuario, motivo="pausa")
+    return orden
 
 
 # ======================================================
@@ -991,6 +999,7 @@ def pausar_orden_trabajo(
 def reanudar_orden_trabajo(
     *,
     orden_trabajo: OrdenTrabajo,
+    usuario: Usuario | None = None,
 ) -> OrdenTrabajo:
     """
     Reanuda una OT pausada.
@@ -1015,12 +1024,14 @@ def reanudar_orden_trabajo(
         EstadoOrdenTrabajoChoices.EN_PROCESO
     )
 
-    return _validar_y_guardar(
+    orden = _validar_y_guardar(
         orden,
         campos=(
             "estado",
         ),
     )
+    tramos.abrir_tramo(orden, usuario=usuario)
+    return orden
 
 
 # ======================================================
@@ -1209,7 +1220,7 @@ def finalizar_orden_trabajo(
     # VALIDAR Y GUARDAR
     # ==================================================
 
-    return _validar_y_guardar(
+    orden = _validar_y_guardar(
         orden,
         campos=(
             "fecha_finalizacion",
@@ -1217,6 +1228,8 @@ def finalizar_orden_trabajo(
             "estado",
         ),
     )
+    tramos.cerrar_tramo(orden, orden.fecha_finalizacion, usuario, motivo="finalizacion")
+    return orden
 
 
 # ======================================================
@@ -1284,7 +1297,7 @@ def cancelar_orden_trabajo(
     orden.usuario_cancelacion = usuario
     orden.motivo_cancelacion = (motivo or "").strip()
 
-    return _validar_y_guardar(
+    orden = _validar_y_guardar(
         orden,
         campos=(
             "estado",
@@ -1293,6 +1306,8 @@ def cancelar_orden_trabajo(
             "motivo_cancelacion",
         ),
     )
+    tramos.cerrar_tramo(orden, orden.fecha_cancelacion, usuario, motivo="cancelacion")
+    return orden
 
 
 # ======================================================

@@ -146,6 +146,16 @@ class Instalacion(CodeModel):
         ),
     )
 
+    firma_conformidad = models.FileField(
+        upload_to="instalaciones/firmas/%Y/%m/",
+        blank=True,
+        verbose_name=_("Firma de conformidad"),
+        help_text=_(
+            "Firma de quien recibió, hecha en la pantalla "
+            "del celular al registrar la conformidad."
+        ),
+    )
+
     observaciones_conformidad = models.TextField(
         blank=True,
         default="",

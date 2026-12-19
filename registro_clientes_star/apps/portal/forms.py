@@ -27,6 +27,8 @@ from apps.proyecto.models import Proyecto
 from apps.usuarios.models import Usuario
 from apps.usuarios.services.roles import ROLES_INTERNOS, ROL_TECNICOS
 
+from .firma import FirmaField
+
 
 # ======================================================
 # COMPORTAMIENTO DINÁMICO (static/portal/js/portal.js)
@@ -129,6 +131,27 @@ class FechaOpcionalForm(forms.Form):
     )
 
 
+class FinalizarOrdenForm(FechaOpcionalForm):
+    """
+    Cierre de la OT. Opcionalmente, quien recibe el trabajo firma
+    en la pantalla: la firma queda como archivo de la OT.
+    """
+
+    recibido_por = forms.CharField(
+        label="Recibido por",
+        required=False,
+        max_length=150,
+        help_text="Nombre de quien recibe el trabajo (opcional).",
+    )
+    firma = FirmaField(label="Firma de quien recibe", required=False)
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("firma") and not datos.get("recibido_por"):
+            self.add_error("recibido_por", "Indicá quién firma.")
+        return datos
+
+
 class ProgramarOrdenForm(forms.Form):
     fecha_programada = campo_fecha_hora("Fecha programada", requerido=True)
 
@@ -162,6 +185,7 @@ class ConformidadForm(forms.Form):
         required=False,
         widget=forms.Textarea(attrs={"rows": 2}),
     )
+    firma = FirmaField(label="Firma de quien recibe", required=False)
 
 
 # ======================================================
@@ -186,6 +210,59 @@ class ArchivoForm(forms.Form):
         required=False,
         max_length=255,
     )
+
+
+MAXIMO_ARCHIVOS_POR_ENVIO = 10
+
+
+class VariosArchivosInput(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class VariosArchivosField(forms.FileField):
+    """Devuelve una lista de archivos (uno o más)."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", VariosArchivosInput())
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        if isinstance(data, (list, tuple)):
+            archivos = [super(VariosArchivosField, self).clean(d, initial) for d in data if d]
+            if not archivos and self.required:
+                raise forms.ValidationError(self.error_messages["required"], code="required")
+            return archivos
+        archivo = super().clean(data, initial)
+        return [archivo] if archivo else []
+
+
+class ArchivosOTForm(forms.Form):
+    """
+    Archivos y fotos de la OT. Desde el celular se pueden elegir
+    varias fotos juntas (cámara o galería); el navegador las achica
+    antes de enviarlas (ver portal.js, data-comprimir-fotos).
+    """
+
+    archivo = VariosArchivosField(
+        label="Archivos o fotos",
+        widget=VariosArchivosInput(attrs={
+            "accept": "image/*,application/pdf,.doc,.docx,.xls,.xlsx",
+            "multiple": True,
+            "data-comprimir-fotos": "",
+        }),
+        help_text=f"Podés elegir hasta {MAXIMO_ARCHIVOS_POR_ENVIO} juntos. Las fotos grandes se achican antes de enviarse.",
+    )
+    descripcion = forms.CharField(
+        label="Descripción",
+        required=False,
+        max_length=255,
+    )
+
+    def clean_archivo(self):
+        archivos = self.cleaned_data["archivo"]
+        if len(archivos) > MAXIMO_ARCHIVOS_POR_ENVIO:
+            raise forms.ValidationError(f"Podés subir hasta {MAXIMO_ARCHIVOS_POR_ENVIO} archivos por vez.")
+        return archivos
 
 
 class RetirarArchivoForm(forms.Form):

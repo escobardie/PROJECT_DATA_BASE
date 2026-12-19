@@ -32,5 +32,16 @@ urlpatterns = [
         views.SolicitudAccionView.as_view(**G),
         name="solicitud_accion",
     ),
+    path("<int:pk>/licencias/", views.LicenciasView.as_view(**G), name="licencias"),
+    path(
+        "<int:pk>/licencias/<int:licencia>/descargar/",
+        views.CertificadoView.as_view(**G),
+        name="certificado",
+    ),
+    path(
+        "<int:pk>/licencias/<int:licencia>/<slug:accion>/",
+        views.LicenciaAccionView.as_view(**G),
+        name="licencia_accion",
+    ),
     path("<int:pk>/actividad/", views.ActividadView.as_view(**G), name="actividad"),
 ]

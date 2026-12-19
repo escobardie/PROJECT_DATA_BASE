@@ -1,0 +1,93 @@
+{% extends base_template %}
+
+{% block titulo %}Licencias{% endblock %}
+
+{% block perfil %}
+{% if de_licencia %}
+<p class="mis-vacaciones__aviso mis-vacaciones__aviso--ahora">{% if gestiona %}Está{% else %}Estás{% endif %} de licencia por {{ de_licencia.get_tipo_display|lower }} hasta el {{ de_licencia.fecha_hasta|date:"d/m/Y" }}.</p>
+{% endif %}
+
+<section class="tarjetas vacaciones-resumen" aria-label="Resumen de licencias">
+  <article class="tarjeta">
+    <h2 class="tarjeta__titulo">Licencias aprobadas en {{ hoy.year }}</h2>
+    <p class="tarjeta__total">{{ cantidad_en_el_anio }}</p>
+    <p class="tarjeta__nota">{{ dias_en_el_anio }} día{{ dias_en_el_anio|pluralize }} corrido{{ dias_en_el_anio|pluralize }} en total</p>
+  </article>
+</section>
+
+<div class="perfil-columnas">
+  <div class="perfil-columna">
+    <section class="panel">
+      <h2>{% if gestiona %}Cargar una licencia{% else %}Pedir una licencia{% endif %}</h2>
+      <p class="campo__ayuda">Días corridos, incluidos el primero y el último.{% if gestiona %} Queda aprobada al cargarla.{% else %} El pedido queda pendiente hasta que gerencia lo apruebe o rechace.{% endif %}</p>
+      <form method="post" enctype="multipart/form-data" class="formulario" novalidate>
+        {% csrf_token %}
+        {% include "portal/_parciales/campos.html" with form=form %}
+        <div class="acciones">
+          <button type="submit" class="boton boton--primario">{% if gestiona %}Cargar aprobada{% else %}Enviar pedido{% endif %}</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Días por tipo de licencia</h2>
+      <dl class="datos datos--compactos reglas-licencia">
+        {% for etiqueta, regla in reglas %}
+        <div><dt>{{ etiqueta }}</dt><dd>{{ regla.ayuda }}</dd></div>
+        {% endfor %}
+      </dl>
+      <p class="campo__ayuda">Según la Ley de Contrato de Trabajo (arts. 158, 177 y 208). El convenio puede dar más días.</p>
+    </section>
+  </div>
+
+  <section class="panel">
+    <h2>Licencias</h2>
+    {% if licencias %}
+    <ul class="lista lista--compacta">
+      {% for l in licencias %}
+      <li>
+        <div class="fila">
+          <div class="fila__principal">
+            <span class="fila__codigo">{{ l.get_tipo_display }}</span>
+            <span class="fila__titulo">{{ l.fecha_desde|date:"d/m/Y" }}{% if l.fecha_hasta != l.fecha_desde %} al {{ l.fecha_hasta|date:"d/m/Y" }}{% endif %} · {{ l.dias }} día{{ l.dias|pluralize }}</span>
+            {% if l.motivo %}<span class="fila__detalle">“{{ l.motivo }}”</span>{% endif %}
+            {% if l.solicitada_por_id != l.usuario_id %}<span class="fila__detalle">Cargada por {{ l.solicitada_por.get_full_name|default:l.solicitada_por.email }}</span>{% endif %}
+            {% if l.respuesta %}<span class="fila__detalle">Respuesta: {{ l.respuesta }}</span>{% endif %}
+            {% if l.respondida_por and l.estado != 'pendiente' %}<span class="fila__detalle">{{ l.get_estado_display }} por {{ l.respondida_por.get_full_name|default:l.respondida_por.email }} el {{ l.fecha_respuesta|date:"d/m/Y" }}</span>{% endif %}
+            {% if l.certificado %}
+              <span class="fila__detalle"><a href="{% if gestiona %}{% url 'personal:certificado' persona.pk l.pk %}{% else %}{% url 'perfil:certificado' l.pk %}{% endif %}">Certificado: {{ l.certificado_nombre|default:"descargar" }}</a></span>
+            {% elif l.falta_certificado and l.estado != 'rechazada' and l.estado != 'cancelada' %}
+              <span class="fila__detalle dato-alerta">Falta el certificado</span>
+            {% endif %}
+            {% if l.ot_cruzadas %}<span class="fila__detalle dato-alerta">Tiene OT programadas en esas fechas: {% for ot in l.ot_cruzadas %}<a href="{% url 'portal:ot_detalle' ot.pk %}">{{ ot.codigo }}</a> ({{ ot.fecha_programada|date:"d/m" }}){% if not forloop.last %}, {% endif %}{% endfor %}.</span>{% endif %}
+            {% if l.estado == 'pendiente' or l.estado == 'aprobada' %}
+            <details class="licencia__certificado">
+              <summary>{% if l.certificado %}Reemplazar certificado{% else %}Adjuntar certificado{% endif %}</summary>
+              <form method="post" enctype="multipart/form-data" action="{% if gestiona %}{% url 'personal:licencia_accion' persona.pk l.pk 'certificado' %}{% else %}{% url 'perfil:licencia_accion' l.pk 'certificado' %}{% endif %}">
+                {% csrf_token %}
+                {{ certificado_form.certificado }}
+                <button type="submit" class="boton boton--secundario">Subir</button>
+              </form>
+            </details>
+            {% endif %}
+          </div>
+          <div class="fila__lateral">
+            <span class="estado estado-vacaciones--{{ l.estado }}">{{ l.get_estado_display }}</span>
+            {% if gestiona and l.estado == 'pendiente' %}
+              <form method="post" action="{% url 'personal:licencia_accion' persona.pk l.pk 'aprobar' %}">{% csrf_token %}<button type="submit" class="boton boton--texto">Aprobar</button></form>
+              <form method="post" action="{% url 'personal:licencia_accion' persona.pk l.pk 'rechazar' %}" onsubmit="var m=prompt('Motivo del rechazo'); if(!m){return false;} this.respuesta.value=m;">{% csrf_token %}<input type="hidden" name="respuesta"><button type="submit" class="boton boton--texto-peligro">Rechazar</button></form>
+            {% endif %}
+            {% if l.estado == 'pendiente' or gestiona and l.estado == 'aprobada' %}
+              <form method="post" action="{% if gestiona %}{% url 'personal:licencia_accion' persona.pk l.pk 'cancelar' %}{% else %}{% url 'perfil:licencia_accion' l.pk 'cancelar' %}{% endif %}" onsubmit="return confirm('¿Cancelar esta licencia?')">{% csrf_token %}<button type="submit" class="boton boton--texto">Cancelar</button></form>
+            {% endif %}
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="vacio">Todavía no hay licencias.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

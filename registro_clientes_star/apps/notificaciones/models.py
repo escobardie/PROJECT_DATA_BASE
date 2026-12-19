@@ -18,6 +18,8 @@ class Notificacion(models.Model):
         VACACIONES_RESPUESTA = "vacaciones_respuesta", "Respuesta de vacaciones"
         VACACIONES_PERIODO = "vacaciones_periodo", "Período de vacaciones"
         DOCUMENTO_VENCE = "documento_vence", "Documento por vencer"
+        LICENCIA_PEDIDO = "licencia_pedido", "Pedido de licencia"
+        LICENCIA_RESPUESTA = "licencia_respuesta", "Respuesta de licencia"
 
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,

@@ -23,6 +23,7 @@ CATEGORIAS = (
     ("instalaciones", "Instalaciones"),
     ("archivos", "Archivos"),
     ("vacaciones", "Vacaciones"),
+    ("licencias", "Licencias"),
     ("personal", "Documentación"),
     ("admin", "Administración"),
 )
@@ -208,6 +209,33 @@ def _presupuestos(usuario):
     ]
 
 
+def _licencias(usuario):
+    from .models import Licencia
+
+    eventos = []
+    for l in Licencia.objects.filter(usuario=usuario).order_by("-created_at")[:LIMITE_POR_FUENTE]:
+        rango = f"{l.fecha_desde:%d/%m/%Y} al {l.fecha_hasta:%d/%m/%Y}"
+        tipo = l.get_tipo_display().lower()
+        if l.solicitada_por_id == usuario.pk:
+            eventos.append(Evento(l.created_at, "licencias", f"Pidió licencia por {tipo} del {rango}"))
+        if l.fecha_respuesta:
+            eventos.append(Evento(
+                l.fecha_respuesta, "licencias", f"Licencia por {tipo} del {rango}: {l.get_estado_display().lower()}",
+            ))
+
+    for l in (
+        Licencia.objects.filter(respondida_por=usuario).exclude(usuario=usuario)
+        .select_related("usuario").order_by("-fecha_respuesta")[:LIMITE_POR_FUENTE]
+    ):
+        eventos.append(Evento(
+            l.fecha_respuesta, "licencias",
+            f"Licencia de {l.usuario.get_full_name() or l.usuario.email} por {l.get_tipo_display().lower()} "
+            f"({l.fecha_desde:%d/%m/%Y} al {l.fecha_hasta:%d/%m/%Y}): {l.get_estado_display().lower()}",
+            _url("personal:licencias", l.usuario_id),
+        ))
+    return eventos
+
+
 def _vacaciones(usuario):
     from .models import SolicitudVacaciones
 
@@ -284,7 +312,7 @@ def _ingresos(usuario):
 
 FUENTES = (
     _ingresos, _ordenes_trabajo, _tecnicos, _seguimientos, _proyectos, _instalaciones,
-    _archivos, _presupuestos, _vacaciones, _documentacion, _admin,
+    _archivos, _presupuestos, _vacaciones, _licencias, _documentacion, _admin,
 )
 
 

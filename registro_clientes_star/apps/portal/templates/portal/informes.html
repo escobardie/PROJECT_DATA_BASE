@@ -1,0 +1,134 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}?v={{ version_estaticos }}">{% endblock %}
+
+{% block titulo %}Informes{% endblock %}
+
+{% block contenido %}
+<section class="encabezado">
+  <h1>Informes</h1>
+  <p class="encabezado__codigo">Resumen del mes por técnico y ausencias para pasar a sueldos.</p>
+</section>
+
+<div class="linea-barra">
+  <div class="linea-nav">
+    <a class="boton boton--secundario" href="{% querystring mes=mes.anterior.clave %}" aria-label="Mes anterior">←</a>
+    <h2 class="linea-nav__titulo">{{ mes.nombre }}</h2>
+    <a class="boton boton--secundario" href="{% querystring mes=mes.siguiente.clave %}" aria-label="Mes siguiente">→</a>
+  </div>
+  <div class="segmentado" role="group" aria-label="Informe">
+    {% for clave, nombre in informes %}
+    <a class="segmentado__opcion{% if informe == clave %} segmentado__opcion--activa{% endif %}" href="{% querystring informe=clave %}"{% if informe == clave %} aria-current="true"{% endif %}>{{ nombre }}</a>
+    {% endfor %}
+  </div>
+  <a class="boton boton--secundario" href="{% querystring exportar='csv' %}">Exportar a Excel (CSV)</a>
+</div>
+
+{% if informe == "ausencias" %}
+  <section class="panel">
+    <h2>Resumen por empleado</h2>
+    {% if resumen %}
+    <div class="tabla-desplazable">
+    <table class="tabla-equipo">
+      <thead><tr><th>Empleado</th><th>CUIL</th><th class="num">Días de vacaciones</th><th>Licencias</th><th class="num">Días de licencia</th></tr></thead>
+      <tbody>
+      {% for r in resumen %}
+        <tr>
+          <td>{{ r.nombre }}</td><td>{{ r.cuil|default:"–" }}</td>
+          <td class="num">{{ r.dias_vacaciones|default:"–" }}</td>
+          <td>{% for tipo, dias in r.licencias.items %}{{ tipo }}: {{ dias }}{% if not forloop.last %} · {% endif %}{% empty %}–{% endfor %}</td>
+          <td class="num">{{ r.dias_licencia|default:"–" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+    <p class="vacio">No hay vacaciones ni licencias aprobadas en {{ mes.nombre|lower }}.</p>
+    {% endif %}
+  </section>
+
+  {% if ausencias %}
+  <section class="panel">
+    <h2>Detalle</h2>
+    {% if sin_certificado %}<p class="dato-alerta">{{ sin_certificado }} licencia{{ sin_certificado|pluralize }} sin certificado.</p>{% endif %}
+    <div class="tabla-desplazable">
+    <table class="tabla-equipo">
+      <thead><tr><th>Empleado</th><th>Tipo</th><th>Desde</th><th>Hasta</th><th class="num">Días en el mes</th><th class="num">Días totales</th><th>Detalle</th><th>Certificado</th></tr></thead>
+      <tbody>
+      {% for a in ausencias %}
+        <tr>
+          <td><a href="{% if a.tipo == 'Vacaciones' %}{% url 'personal:vacaciones' a.empleado.pk %}{% else %}{% url 'personal:licencias' a.empleado.pk %}{% endif %}">{{ a.nombre }}</a></td>
+          <td>{{ a.tipo }}</td><td>{{ a.desde|date:"d/m/Y" }}</td><td>{{ a.hasta|date:"d/m/Y" }}</td>
+          <td class="num">{{ a.dias_en_el_mes }}</td><td class="num">{{ a.dias_totales }}</td>
+          <td>{{ a.detalle|default:"–" }}</td>
+          <td>{% if a.certificado is None %}–{% elif a.certificado %}Sí{% else %}<span class="dato-alerta">Falta</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endif %}
+{% else %}
+  <section class="panel">
+    {% if filas %}
+    <div class="tabla-desplazable">
+    <table class="tabla-equipo">
+      <thead>
+        <tr>
+          <th>Técnico</th>
+          <th class="num">OT finalizadas</th>
+          <th class="num" title="Empezadas el día programado o antes">A tiempo</th>
+          <th class="num" title="Promedio de días entre lo programado y el inicio, en las atrasadas">Atraso prom.</th>
+          <th class="num" title="Horas trabajadas en las OT finalizadas, sin las pausas">Horas</th>
+          <th class="num" title="Horas trabajadas promedio por OT">Horas por OT</th>
+          <th class="num">Asignadas</th>
+          <th class="num">Seguimientos</th>
+          <th class="num" title="Conformidades de instalación registradas">Conformidades</th>
+          <th class="num">Vacaciones</th>
+          <th class="num">Licencia</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for f in filas %}
+        <tr>
+          <td><a href="{% url 'portal:ot_lista' %}?tecnico={{ f.tecnico.pk }}">{{ f.nombre }}</a></td>
+          <td class="num">{{ f.finalizadas|default:"–" }}</td>
+          <td class="num">{% if f.finalizadas %}{{ f.a_tiempo }} <small>({{ f.porcentaje_a_tiempo }}%)</small>{% else %}–{% endif %}</td>
+          <td class="num">{% if f.atraso_promedio %}{{ f.atraso_promedio }} d{% else %}–{% endif %}</td>
+          <td class="num">{% if f.con_duracion %}{{ f.horas_redondeadas }} h{% else %}–{% endif %}</td>
+          <td class="num">{% if f.duracion_promedio is not None %}{{ f.duracion_promedio }} h{% else %}–{% endif %}</td>
+          <td class="num">{{ f.asignadas|default:"–" }}</td>
+          <td class="num">{{ f.seguimientos|default:"–" }}</td>
+          <td class="num">{{ f.conformidades|default:"–" }}</td>
+          <td class="num">{% if f.dias_vacaciones %}{{ f.dias_vacaciones }} d{% else %}–{% endif %}</td>
+          <td class="num">{% if f.dias_licencia %}{{ f.dias_licencia }} d{% else %}–{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot class="tabla-equipo__total">
+        <tr>
+          <th>Total</th>
+          <th class="num">{{ total.finalizadas }}</th>
+          <th class="num">{% if total.finalizadas %}{{ total.a_tiempo }} <small>({{ total.porcentaje_a_tiempo }}%)</small>{% else %}–{% endif %}</th>
+          <th class="num">{% if total.atraso_promedio %}{{ total.atraso_promedio }} d{% else %}–{% endif %}</th>
+          <th class="num">{% if total.con_duracion %}{{ total.horas_redondeadas }} h{% else %}–{% endif %}</th>
+          <th class="num">{% if total.duracion_promedio is not None %}{{ total.duracion_promedio }} h{% else %}–{% endif %}</th>
+          <th class="num">{{ total.asignadas }}</th>
+          <th class="num">{{ total.seguimientos }}</th>
+          <th class="num">{{ total.conformidades }}</th>
+          <th class="num">{{ total.dias_vacaciones }} d</th>
+          <th class="num">{{ total.dias_licencia }} d</th>
+        </tr>
+      </tfoot>
+    </table>
+    </div>
+    <p class="campo__ayuda">Cuenta las OT finalizadas en el mes en las que participó cada técnico. Las horas son las trabajadas en la OT, sin las pausas: si trabajaron dos técnicos juntos, cada uno suma las horas de la OT.{% if total.estimadas %} {{ total.estimadas }} OT anterior{{ total.estimadas|pluralize:"es" }} al registro de pausas se estima{{ total.estimadas|pluralize:"n" }} de inicio a fin.{% endif %}</p>
+    {% else %}
+    <p class="vacio">No hay técnicos activos.</p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

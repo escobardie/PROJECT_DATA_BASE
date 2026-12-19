@@ -778,9 +778,13 @@ def registrar_conformidad_instalacion(
     recibido_por: str,
     fecha: datetime | None = None,
     observaciones: str = "",
+    firma=None,
 ) -> Instalacion:
     """
     Registra formalmente la conformidad del cliente.
+
+    ``firma``: imagen PNG opcional (archivo de Django) con la firma
+    de quien recibe, hecha en la pantalla del celular.
 
     La instalación debe estar finalizada.
 
@@ -901,17 +905,28 @@ def registrar_conformidad_instalacion(
     ).strip()
 
     # ==================================================
+    # FIRMA
+    # ==================================================
+
+    campos = [
+        "recibido_por",
+        "fecha_conformidad",
+        "usuario_conformidad",
+        "observaciones_conformidad",
+    ]
+    if firma:
+        objeto.firma_conformidad.save(
+            f"firma-{objeto.codigo or objeto.pk}.png", firma, save=False,
+        )
+        campos.append("firma_conformidad")
+
+    # ==================================================
     # VALIDAR Y GUARDAR
     # ==================================================
 
     return _validar_y_guardar(
         objeto,
-        campos=(
-            "recibido_por",
-            "fecha_conformidad",
-            "usuario_conformidad",
-            "observaciones_conformidad",
-        ),
+        campos=tuple(campos),
     )
 
 

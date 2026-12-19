@@ -5,6 +5,7 @@ URLs del portal, montadas en /app/ (ver core/urls.py).
 from django.urls import path
 
 from . import views
+from .views import app
 
 
 app_name = "portal"
@@ -51,6 +52,10 @@ urlpatterns = [
     # Agenda semanal
     path("agenda/", views.AgendaView.as_view(), name="agenda"),
     path("agenda/obras/", views.AgendaObrasView.as_view(), name="agenda_obras"),
+    path("informes/", views.InformesView.as_view(), name="informes"),
+    path("manifest.webmanifest", app.manifiesto, name="manifiesto"),
+    path("sw.js", app.service_worker, name="service_worker"),
+    path("sin-conexion/", app.sin_conexion, name="sin_conexion"),
 
     # Instalaciones
     path("instalaciones/", views.InstalacionListaView.as_view(), name="instalacion_lista"),
@@ -63,6 +68,11 @@ urlpatterns = [
         "instalaciones/<int:pk>/accion/<slug:accion>/",
         views.InstalacionAccionView.as_view(),
         name="instalacion_accion",
+    ),
+    path(
+        "instalaciones/<int:pk>/firma/",
+        views.InstalacionFirmaView.as_view(),
+        name="instalacion_firma",
     ),
     path(
         "instalaciones/<int:pk>/equipos/nuevo/",

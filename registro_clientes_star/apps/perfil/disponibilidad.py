@@ -3,7 +3,7 @@ Disponibilidad del personal para asignarle trabajo.
 
 Un técnico no está disponible en una fecha si:
 
-- tiene vacaciones asignadas que la incluyen, o
+- tiene vacaciones asignadas o una licencia aprobada que la incluye, o
 - su estado laboral es licencia, suspendido o baja (es el estado
   actual: no tiene fechas, así que vale para cualquier día).
 
@@ -15,7 +15,7 @@ from datetime import date, datetime, time, timedelta
 from django.core.exceptions import ValidationError
 from django.utils import timezone
 
-from .models import Perfil, SolicitudVacaciones
+from .models import Licencia, Perfil, SolicitudVacaciones
 
 ESTADOS_NO_DISPONIBLES = {
     Perfil.Estado.LICENCIA: "está de licencia",
@@ -51,6 +51,16 @@ def vacaciones_en(usuario, desde: date, hasta: date | None = None):
     ).order_by("fecha_desde")
 
 
+def licencias_en(usuario, desde: date, hasta: date | None = None):
+    """Licencias aprobadas que se cruzan con [desde, hasta]."""
+    return Licencia.objects.filter(
+        usuario=usuario,
+        estado=Licencia.Estado.APROBADA,
+        fecha_desde__lte=hasta or desde,
+        fecha_hasta__gte=desde,
+    ).order_by("fecha_desde")
+
+
 def motivo_no_disponible(usuario, fecha) -> str | None:
     """
     Por qué el usuario no puede trabajar ese día, o None si puede.
@@ -69,6 +79,13 @@ def motivo_no_disponible(usuario, fecha) -> str | None:
         return (
             f"está de vacaciones del {vacaciones.fecha_desde:%d/%m/%Y} "
             f"al {vacaciones.fecha_hasta:%d/%m/%Y}"
+        )
+
+    licencia = licencias_en(usuario, fecha).first()
+    if licencia:
+        return (
+            f"está de licencia ({licencia.get_tipo_display().lower()}) del "
+            f"{licencia.fecha_desde:%d/%m/%Y} al {licencia.fecha_hasta:%d/%m/%Y}"
         )
 
     return None
@@ -138,11 +155,13 @@ def asignaciones_no_disponibles(desde: date | None = None):
 
     desde = desde or timezone.localdate()
 
-    # Vacaciones asignadas que todavía no terminaron, por técnico.
+    # Vacaciones asignadas y licencias aprobadas que todavía no
+    # terminaron, por técnico.
     vacaciones = {}
-    for v in SolicitudVacaciones.objects.filter(
-        estado=SolicitudVacaciones.Estado.APROBADA, fecha_hasta__gte=desde,
-    ):
+    for v in [
+        *SolicitudVacaciones.objects.filter(estado=SolicitudVacaciones.Estado.APROBADA, fecha_hasta__gte=desde),
+        *Licencia.objects.filter(estado=Licencia.Estado.APROBADA, fecha_hasta__gte=desde),
+    ]:
         vacaciones.setdefault(v.usuario_id, []).append(v)
 
     candidatas = (
