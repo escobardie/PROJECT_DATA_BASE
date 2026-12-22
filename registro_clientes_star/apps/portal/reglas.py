@@ -13,6 +13,7 @@ from apps.usuarios.permissions import (
 )
 from apps.usuarios.services.permisos import (
     puede_gestionar_dispositivos_instalados,
+    puede_ver_clientes,
     puede_ver_sucursales,
 )
 from apps.usuarios.services.roles import es_tecnico, es_usuario_interno, tiene_acceso_global
@@ -134,6 +135,17 @@ def puede_consultar_sucursales(usuario) -> bool:
     )
 
 
+def puede_consultar_clientes(usuario) -> bool:
+    """
+    Listado y ficha de clientes en el portal. Como en sucursales,
+    filtrar_cuentas_cliente solo da alcance al acceso global (el
+    creador de proyectos tiene el permiso de lectura, pero ninguna
+    cuenta visible).
+    """
+
+    return bool(puede_ver_clientes(usuario) and tiene_acceso_global(usuario))
+
+
 def solo_consulta_sucursales(usuario) -> bool:
     """
     El técnico ve las sucursales pero no da altas desde ellas
@@ -191,3 +203,123 @@ def puede_crear_categorias_catalogo(usuario) -> bool:
 def puede_ver_agenda_obras(usuario) -> bool:
     """Gerencia, auditores y superadmin (acceso global)."""
     return bool(tiene_acceso_global(usuario))
+
+
+# ======================================================
+# TELECOM (presupuestos)
+# ======================================================
+# Mismos permisos que el admin (crear_roles): gerencia gestiona,
+# auditoría consulta, superadmin todo. Como el resto del portal
+# de consulta, requiere acceso global.
+
+ESTADOS_TELECOM_DATOS_EDITABLES = ("BORRADOR", "ENVIADO", "APROBADO")
+
+
+def puede_consultar_telecom(usuario) -> bool:
+    return bool(
+        usuario.has_perm("telecom.view_presupuestotelecom")
+        and tiene_acceso_global(usuario)
+    )
+
+
+def puede_crear_presupuesto_telecom(usuario) -> bool:
+    return bool(
+        puede_consultar_telecom(usuario)
+        and usuario.has_perm("telecom.add_presupuestotelecom")
+    )
+
+
+def puede_gestionar_telecom(usuario) -> bool:
+    return bool(
+        puede_consultar_telecom(usuario)
+        and usuario.has_perm("telecom.change_presupuestotelecom")
+    )
+
+
+def puede_editar_datos_telecom(usuario, presupuesto) -> bool:
+    """Datos generales: mientras el presupuesto sigue vivo."""
+
+    return (
+        puede_gestionar_telecom(usuario)
+        and presupuesto.estado in ESTADOS_TELECOM_DATOS_EDITABLES
+    )
+
+
+def puede_editar_lineas_telecom(usuario, presupuesto) -> bool:
+    """Líneas: solo en borrador (lo exige también el modelo)."""
+
+    return puede_gestionar_telecom(usuario) and presupuesto.estado == "BORRADOR"
+
+
+def puede_accion_telecom(clave):
+    """
+    Regla de un botón del circuito: el permiso de gestión y que
+    el estado admita la acción (telecom/services/estado.py).
+    Generar OT pide además poder crear órdenes, como en el admin.
+    """
+
+    def regla(usuario, presupuesto) -> bool:
+        from apps.telecom.services.estado import acciones_disponibles
+
+        if not puede_gestionar_telecom(usuario):
+            return False
+        if clave == "generar_ot" and not usuario.has_perm("orden_trabajo.add_ordentrabajo"):
+            return False
+        return clave in acciones_disponibles(presupuesto)
+
+    return regla
+
+
+# ======================================================
+# REMITOS
+# ======================================================
+# Mismos permisos que el admin: gerencia gestiona y auditoría
+# consulta. El estado lo exigen además el modelo y los servicios.
+
+def puede_consultar_remitos(usuario) -> bool:
+    return bool(usuario.has_perm("remito.view_remito") and tiene_acceso_global(usuario))
+
+
+def puede_crear_remitos(usuario) -> bool:
+    from apps.remito.habilitacion import app_habilitada
+
+    return bool(
+        app_habilitada()
+        and puede_consultar_remitos(usuario)
+        and usuario.has_perm("remito.add_remito")
+    )
+
+
+def puede_gestionar_remitos(usuario) -> bool:
+    return bool(puede_consultar_remitos(usuario) and usuario.has_perm("remito.change_remito"))
+
+
+def puede_editar_remito(usuario, remito) -> bool:
+    """Datos e ítems: solo en borrador."""
+
+    return puede_gestionar_remitos(usuario) and remito.es_borrador
+
+
+def puede_modificar_pdf_remito(usuario, remito) -> bool:
+    """Textos y opciones del PDF: se guardan en el presupuesto Telecom."""
+
+    return bool(
+        remito.generado_por_telecom
+        and puede_gestionar_remitos(usuario)
+        and usuario.has_perm("telecom.change_presupuestotelecom")
+    )
+
+
+def puede_registrar_seguimiento_remito(usuario, remito) -> bool:
+    from apps.remito.services.seguimiento import admite_seguimiento
+
+    return puede_gestionar_remitos(usuario) and admite_seguimiento(remito)
+
+
+def puede_accion_remito(clave):
+    def regla(usuario, remito) -> bool:
+        from apps.remito.services.estado import acciones_disponibles
+
+        return puede_gestionar_remitos(usuario) and clave in acciones_disponibles(remito)
+
+    return regla

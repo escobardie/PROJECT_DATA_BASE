@@ -12,7 +12,7 @@ from django.shortcuts import redirect
 from django.views.generic import DetailView, ListView
 
 from apps.common.choices import EstadoOrdenTrabajoChoices
-from apps.cuenta_cliente.models import Sucursal
+from apps.cuenta_cliente.models import CuentaCliente, Sucursal
 from apps.orden_trabajo.models import (
     OrdenTrabajo,
     OrdenTrabajoArchivo,
@@ -166,6 +166,15 @@ class OrdenTrabajoListaView(
             # no existe, la lista queda vacía.
             queryset = queryset.filter(sucursal_id=int(valor))
 
+        self.cliente = None
+        valor = self.request.GET.get("cliente", "")
+
+        if valor.isdigit():
+            # Desde la ficha del cliente: todas sus sucursales. El
+            # queryset ya trae el alcance del rol.
+            self.cliente = CuentaCliente.objects.filter(pk=int(valor)).first()
+            queryset = queryset.filter(sucursal__cuenta_cliente_id=int(valor))
+
         busqueda = self.request.GET.get("q", "").strip()
 
         if busqueda:
@@ -201,6 +210,7 @@ class OrdenTrabajoListaView(
         contexto["estados"] = EstadoOrdenTrabajoChoices.choices
         contexto["alerta"] = self.alerta
         contexto["sucursal_filtro"] = self.sucursal
+        contexto["cliente_filtro"] = self.cliente
 
         if not (es_tecnico(self.request.user) and not tiene_acceso_global(self.request.user)):
             contexto["tecnicos"] = usuarios_tecnicos()

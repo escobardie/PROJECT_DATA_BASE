@@ -25,6 +25,9 @@ from apps.common import presupuesto_opciones as op
 class PresupuestoPDFAdminMixin:
 
     plantilla_preparar_presupuesto = "admin/common/presupuesto_pdf_preparar.html"
+    # "remito": origen y destino en lugar de cliente y título, sin
+    # aclaraciones comerciales (presupuestos Telecom).
+    presupuesto_pdf_formato = "presupuesto"
 
     # --------------------------------------------------
     # A definir en cada ModelAdmin
@@ -45,6 +48,17 @@ class PresupuestoPDFAdminMixin:
             self.puede_ver_presupuesto_pdf(request, obj)
             and self.has_change_permission(request, obj)
         )
+
+    def presupuesto_pdf_volver(self, request, obj):
+        """(dirección, texto) del enlace para salir de "Preparar"."""
+        opts = self.model._meta
+        return (
+            reverse(f"admin:{opts.app_label}_{opts.model_name}_change", args=[obj.pk]),
+            "Volver a la ficha",
+        )
+
+    def presupuesto_pdf_guardado(self, request, obj, anteriores, nuevas):
+        """Se llama después de guardar las opciones."""
 
     # --------------------------------------------------
     # URLs
@@ -123,7 +137,8 @@ class PresupuestoPDFAdminMixin:
                 if not puede_guardar:
                     raise PermissionDenied
 
-                op.guardar_opciones(obj, nuevas, request.user)
+                op.guardar_opciones(obj, nuevas, request.user, contexto)
+                self.presupuesto_pdf_guardado(request, obj, opciones, nuevas)
 
                 if accion == "guardar_y_ver":
                     return HttpResponseRedirect(
@@ -133,19 +148,27 @@ class PresupuestoPDFAdminMixin:
                         )
                     )
 
-                messages.success(request, "Se guardó la configuración del presupuesto.")
-                return HttpResponseRedirect(request.path)
+                messages.success(
+                    request,
+                    "Se guardaron los cambios del remito."
+                    if self.presupuesto_pdf_formato == "remito"
+                    else "Se guardó la configuración del presupuesto.",
+                )
+                return HttpResponseRedirect(request.get_full_path())
         else:
             form, formset = op.formularios(opciones)
 
         opts = self.model._meta
+        es_remito = self.presupuesto_pdf_formato == "remito"
+        url_volver, texto_volver = self.presupuesto_pdf_volver(request, obj)
 
         return TemplateResponse(
             request,
             self.plantilla_preparar_presupuesto,
             {
                 **self.admin_site.each_context(request),
-                "title": f"Preparar presupuesto {obj}",
+                "title": f"Preparar {'remito' if es_remito else 'presupuesto'} {obj}",
+                "es_remito": es_remito,
                 "opts": opts,
                 "original": obj,
                 "form": form,
@@ -155,6 +178,8 @@ class PresupuestoPDFAdminMixin:
                 "url_ficha": reverse(
                     f"admin:{opts.app_label}_{opts.model_name}_change", args=[obj.pk]
                 ),
+                "url_volver": url_volver,
+                "texto_volver": texto_volver,
                 "url_pdf": reverse(f"admin:{self._nombre_url_presupuesto()}", args=[obj.pk]),
             },
         )

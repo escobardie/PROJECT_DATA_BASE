@@ -143,6 +143,14 @@ class Sucursal(CodeModel):
         ]
 
 
+    @property
+    def domicilio(self):
+        """Calle, número, piso y departamento en una línea."""
+
+        from apps.common.presupuesto_cliente import calle
+
+        return calle(self)[:MAX_ADDRESS_LENGTH]
+
     def __str__(self):
         return (
             f"{self.codigo} - "

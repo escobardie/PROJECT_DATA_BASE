@@ -1,0 +1,28 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{% if linea %}Editar línea{% else %}Agregar {{ bloque.item }}{% endif %}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:telecom_detalle' presupuesto.pk %}#{{ slug }}">← {{ presupuesto.codigo }} · {{ presupuesto.sitio_obra }}</a></p>
+
+<section class="encabezado">
+  <p class="encabezado__codigo">{{ bloque.titulo }}</p>
+  <h1>{% if linea %}{{ linea.nombre_concepto }}{% else %}Agregar {{ bloque.item }}{% endif %}</h1>
+  {% if linea %}
+  <p class="encabezado__roles">{% if linea.codigo_npa %}NPA {{ linea.codigo_npa }} · {% endif %}{{ linea.get_moneda_display }} · precio unitario {{ linea.precio_unitario|floatformat:"2g" }}</p>
+  {% else %}
+  <p class="encabezado__codigo">El precio, la moneda y el código NPA salen del ítem elegido.</p>
+  {% endif %}
+</section>
+
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">Guardar</button>
+      <a class="boton boton--secundario" href="{% url 'portal:telecom_detalle' presupuesto.pk %}#{{ slug }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

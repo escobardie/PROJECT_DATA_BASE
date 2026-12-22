@@ -44,8 +44,33 @@ from .maestros import (
     SucursalCrearView,
     SucursalEditarView,
 )
+from .remito import (
+    RemitoAccionView,
+    RemitoCrearView,
+    RemitoDesdeView,
+    RemitoDetalleView,
+    RemitoDisenoView,
+    RemitoEditarView,
+    RemitoItemEliminarView,
+    RemitoItemView,
+    RemitoListaView,
+    RemitoModificarView,
+    RemitoPdfView,
+    RemitoSeguimientoView,
+)
+from .telecom import (
+    LineaTelecomEliminarView,
+    LineaTelecomView,
+    TelecomAccionView,
+    TelecomCrearView,
+    TelecomDetalleView,
+    TelecomEditarView,
+    TelecomListaView,
+    TelecomPresupuestoPdfView,
+)
 from .sucursal import (
     ClienteDetalleView,
+    ClienteListaView,
     SucursalDetalleView,
     SucursalEquipoNuevoView,
     SucursalListaView,
@@ -54,6 +79,26 @@ from .sucursal import (
 )
 
 __all__ = (
+    "RemitoAccionView",
+    "RemitoCrearView",
+    "RemitoDesdeView",
+    "RemitoDetalleView",
+    "RemitoDisenoView",
+    "RemitoEditarView",
+    "RemitoItemEliminarView",
+    "RemitoItemView",
+    "RemitoListaView",
+    "RemitoModificarView",
+    "RemitoPdfView",
+    "RemitoSeguimientoView",
+    "LineaTelecomEliminarView",
+    "LineaTelecomView",
+    "TelecomAccionView",
+    "TelecomCrearView",
+    "TelecomDetalleView",
+    "TelecomEditarView",
+    "TelecomListaView",
+    "TelecomPresupuestoPdfView",
     "AgendaObrasView",
     "CatalogoListaView",
     "CategoriaCatalogoCrearView",
@@ -100,4 +145,5 @@ __all__ = (
     "SucursalServicioNuevoView",
     "SucursalEquipoNuevoView",
     "ClienteDetalleView",
+    "ClienteListaView",
 )

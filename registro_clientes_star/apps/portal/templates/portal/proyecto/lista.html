@@ -11,6 +11,12 @@
   </span>
 </section>
 
+{% if cliente_filtro %}
+<div class="mensaje mensaje--info filtro-activo" role="status">
+  <span>Cliente: <strong>{{ cliente_filtro }}</strong></span>
+  <a href="{% querystring cliente=None page=None %}">Quitar filtro</a>
+</div>
+{% endif %}
 {% if esperando_respuesta %}
 <div class="mensaje mensaje--warning filtro-activo" role="status">
   <span>Mostrando: <strong>Proyectos esperando respuesta del cliente</strong></span>

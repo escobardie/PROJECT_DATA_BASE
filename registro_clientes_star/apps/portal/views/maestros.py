@@ -83,7 +83,7 @@ class ClienteCrearView(PermisoModuloMixin, _FormularioMaestroMixin, CreateView):
     mensaje = "Cliente {objeto.codigo} creado. Ahora cargá su primera sucursal."
 
     def volver(self):
-        return reverse("portal:sucursal_lista"), "Sucursales"
+        return reverse("portal:cliente_lista"), "Clientes"
 
     def get_success_url(self):
         return reverse("portal:sucursal_nueva") + f"?cliente={self.object.pk}"

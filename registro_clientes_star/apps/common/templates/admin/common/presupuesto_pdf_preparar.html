@@ -61,7 +61,7 @@
         <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
         &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
         &rsaquo; <a href="{{ url_ficha }}">{{ original }}</a>
-        &rsaquo; Preparar presupuesto
+        &rsaquo; Preparar {% if es_remito %}remito{% else %}presupuesto{% endif %}
     </div>
 {% endblock %}
 
@@ -76,7 +76,7 @@
     {# ---------- Encabezado ---------- #}
     <section class="pp-card">
         <h2>Encabezado</h2>
-        <p class="pp-ayuda">Lo que se imprime debajo de “PRESUPUESTO”. Podés corregir cualquier texto.</p>
+        <p class="pp-ayuda">{% if es_remito %}Lo que se imprime arriba del remito: empresa, datos fiscales, origen y destino. El número de remito se asigna solo la primera vez que se genera.{% else %}Lo que se imprime debajo de “PRESUPUESTO”.{% endif %} Podés corregir cualquier texto.</p>
         <div class="pp-grid">
             {% for campo in form %}{% if campo.name == "empresa" or campo.name == "datos_fiscales" %}
                 <div>
@@ -86,6 +86,20 @@
                     {{ campo.errors }}
                 </div>
             {% endif %}{% endfor %}
+            {% if es_remito %}
+            <div>
+                <label class="pp-label" for="{{ form.fecha.id_for_label }}">{{ form.fecha.label }}</label>
+                {{ form.fecha }}{{ form.fecha.errors }}
+            </div>
+            {% for campo in form %}{% if campo.name == "origen" or campo.name == "destino" or campo.name == "npa" %}
+                <div class="pp-ancho">
+                    <label class="pp-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                    {{ campo }}
+                    {% if campo.help_text %}<div class="pp-help">{{ campo.help_text }}</div>{% endif %}
+                    {{ campo.errors }}
+                </div>
+            {% endif %}{% endfor %}
+            {% else %}
             {% for campo in form %}{% if campo.name == "fecha" or campo.name == "titulo" %}
                 <div>
                     <label class="pp-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
@@ -100,6 +114,7 @@
                     {{ campo.errors }}
                 </div>
             {% endif %}{% endfor %}
+            {% endif %}
         </div>
     </section>
 
@@ -108,8 +123,13 @@
         <h2>Qué mostrar</h2>
         <p class="pp-ayuda">Destildá lo que no querés que aparezca en el PDF.</p>
         <div class="pp-checks">
-            {% for campo in form.campos_secciones %}
+            {% if es_remito %}{% for campo in form.campos_secciones_remito %}
                 <label class="pp-check">{{ campo }} {{ campo.label }}</label>
+            {% endfor %}{% endif %}
+            {% for campo in form.campos_secciones %}
+                {% if not es_remito or campo.name != "mostrar_aclaraciones" %}
+                <label class="pp-check">{{ campo }} {{ campo.label }}</label>
+                {% endif %}
             {% endfor %}
         </div>
         <div class="pp-grid" style="margin-top:16px">
@@ -120,7 +140,10 @@
         </div>
     </section>
 
-    {# ---------- Aclaraciones comerciales ---------- #}
+    {# ---------- Aclaraciones comerciales (no van en el remito) ---------- #}
+    {% if es_remito %}
+    {{ formset.management_form }}
+    {% else %}
     <section class="pp-card">
         <h2>Aclaraciones comerciales</h2>
         <p class="pp-ayuda">
@@ -142,6 +165,7 @@
             <a href="{% url 'admin:common_aclaracionpresupuesto_changelist' %}">Aclaraciones comerciales</a>.
         </p>
     </section>
+    {% endif %}
 
     {# ---------- Acciones ---------- #}
     <section class="pp-card pp-acciones">
@@ -154,12 +178,12 @@
             {% if tiene_configuracion %}
                 <button type="submit" name="accion" value="restablecer" class="pp-btn pp-btn-texto"
                         onclick="return confirm('¿Volver a los textos y opciones sugeridos? Se pierden los cambios guardados.');">
-                    Restablecer sugeridos</button>
+                    {% if es_remito %}Volver al diseño base{% else %}Restablecer sugeridos{% endif %}</button>
             {% endif %}
         {% else %}
             <span class="pp-aviso">Podés ver la vista previa, pero no tenés permiso para guardar cambios.</span>
         {% endif %}
-        <a href="{{ url_ficha }}" class="pp-btn pp-btn-texto">Volver a la ficha</a>
+        <a href="{{ url_volver }}" class="pp-btn pp-btn-texto">{{ texto_volver }}</a>
     </section>
 </form>
 

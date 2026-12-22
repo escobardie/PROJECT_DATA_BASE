@@ -1,0 +1,163 @@
+{% extends "portal/base.html" %}
+{% load remitos %}
+
+{% block titulo %}{{ presupuesto.codigo }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:telecom_lista' %}">← Presupuestos Telecom</a></p>
+
+<section class="encabezado encabezado--con-boton">
+  <div>
+    <p class="encabezado__codigo">{{ presupuesto.codigo }}{% if presupuesto.codigo_wo %} · WO {{ presupuesto.codigo_wo }}{% endif %} · {{ presupuesto.get_tipo_trabajo_display }}</p>
+    <h1>{{ presupuesto.sitio_obra }}</h1>
+    <p class="encabezado__roles">
+      <span class="estado estado--{{ presupuesto.estado|lower }}">{{ presupuesto.get_estado_display }}</span>
+    </p>
+  </div>
+  <span class="acciones-encabezado">
+    <a class="boton boton--secundario" href="{% url 'portal:telecom_pdf' presupuesto.pk %}" target="_blank" rel="noopener">Remito PDF</a>
+    {% if editar_datos %}<a class="boton boton--secundario" href="{% url 'portal:telecom_editar' presupuesto.pk %}">Editar datos</a>{% endif %}
+  </span>
+</section>
+
+{% if presupuesto.estado == "CANCELADO" %}
+<div class="mensaje mensaje--warning" role="status">
+  Presupuesto cancelado{% if presupuesto.fecha_cancelacion %} el {{ presupuesto.fecha_cancelacion|date:"d/m/Y H:i" }}{% endif %}{% if presupuesto.usuario_cancelacion %} por {{ presupuesto.usuario_cancelacion.get_full_name }}{% endif %}{% if presupuesto.motivo_cancelacion %}: {{ presupuesto.motivo_cancelacion }}{% endif %}
+</div>
+{% elif presupuesto.estado == "RECHAZADO" %}
+<div class="mensaje mensaje--warning" role="status">
+  El cliente rechazó el presupuesto{% if presupuesto.motivo_rechazo %}: {{ presupuesto.motivo_rechazo }}{% endif %}. Para recotizarlo, volvelo a borrador y corregí las líneas.
+</div>
+{% elif presupuesto.estado != "BORRADOR" and presupuesto.estado != "APROBADO" %}
+<div class="mensaje mensaje--info" role="status">Las líneas solo se cambian con el presupuesto en borrador.</div>
+{% endif %}
+
+{% include "portal/_parciales/acciones.html" with url_accion="portal:telecom_accion" objeto=presupuesto %}
+
+{# "columna" apila los paneles con la separación estándar. #}
+<div class="columna">
+<div class="columnas">
+  <div class="columna">
+    <section class="panel">
+      <h2>Datos</h2>
+      <dl class="datos">
+        <div><dt>Remito N°</dt><dd>{{ presupuesto.remito|default:"Se numera al generar el PDF" }}</dd></div>
+        <div><dt>Sucursal</dt><dd><a href="{% url 'portal:sucursal_detalle' presupuesto.sucursal.pk %}">{{ presupuesto.sucursal.nombre }}</a></dd></div>
+        <div><dt>Cliente</dt><dd>{{ presupuesto.sucursal.cuenta_cliente }}</dd></div>
+        <div><dt>Zona</dt><dd>{{ presupuesto.zona.provincia }}{% if presupuesto.zona.ciudad_cabecera %} (cabecera {{ presupuesto.zona.ciudad_cabecera }}){% endif %}</dd></div>
+        <div><dt>Recargo</dt><dd>{{ presupuesto.recargo|default:"Sin recargo" }}</dd></div>
+        <div><dt>Distancia</dt><dd>{{ presupuesto.distancia_km|floatformat:"-2" }} km</dd></div>
+        <div><dt>Solicitud</dt><dd>{{ presupuesto.fecha_solicitud|date:"d/m/Y" }}</dd></div>
+        {% if presupuesto.fecha_inicio_prevista %}<div><dt>Inicio previsto</dt><dd>{{ presupuesto.fecha_inicio_prevista|date:"d/m/Y" }}{% if presupuesto.fecha_fin_estimada %} → {{ presupuesto.fecha_fin_estimada|date:"d/m/Y" }}{% endif %}</dd></div>{% endif %}
+        {% if presupuesto.dias_estimados %}<div><dt>Días estimados</dt><dd>{{ presupuesto.dias_estimados }} hábil{{ presupuesto.dias_estimados|pluralize:"es" }}</dd></div>{% endif %}
+      </dl>
+      {% if presupuesto.observaciones %}
+      <h3>Observaciones</h3>
+      <p class="texto">{{ presupuesto.observaciones|linebreaksbr }}</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="columna">
+    <section class="panel">
+      <h2>Seguimiento</h2>
+      <dl class="datos">
+        <div><dt>Enviado</dt><dd>{% if presupuesto.fecha_envio %}{{ presupuesto.fecha_envio|date:"d/m/Y H:i" }}{% if presupuesto.usuario_envio %} · {{ presupuesto.usuario_envio.get_full_name }}{% endif %}{% else %}—{% endif %}</dd></div>
+        <div><dt>Respuesta</dt><dd>{% if presupuesto.fecha_respuesta %}{{ presupuesto.fecha_respuesta|date:"d/m/Y H:i" }}{% if presupuesto.usuario_respuesta %} · {{ presupuesto.usuario_respuesta.get_full_name }}{% endif %}{% else %}—{% endif %}</dd></div>
+        {% if presupuesto.motivo_rechazo %}<div><dt>Motivo del rechazo</dt><dd>{{ presupuesto.motivo_rechazo }}</dd></div>{% endif %}
+        {% if presupuesto.fecha_cancelacion %}<div><dt>Cancelado</dt><dd>{{ presupuesto.fecha_cancelacion|date:"d/m/Y H:i" }}{% if presupuesto.usuario_cancelacion %} · {{ presupuesto.usuario_cancelacion.get_full_name }}{% endif %}</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    <section class="panel">
+      <h2>Órdenes de trabajo</h2>
+      {% if ordenes %}
+      <ul class="lista lista--compacta">
+        {% for orden in ordenes %}
+        <li>
+          <a class="fila" href="{% url 'portal:ot_detalle' orden.pk %}">
+            <div class="fila__principal">
+              <span class="fila__codigo">{{ orden.codigo }}</span>
+              <span class="fila__titulo">{{ orden.titulo }}</span>
+            </div>
+            <div class="fila__lateral"><span class="estado estado--{{ orden.estado|lower }}">{{ orden.get_estado_display }}</span></div>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="vacio">Se genera con «Generar OT» cuando el presupuesto está aprobado.</p>
+      {% endif %}
+    </section>
+
+    {% panel_remitos presupuesto %}
+  </div>
+</div>
+
+{% for bloque in bloques %}
+<section class="panel" id="{{ bloque.slug }}">
+  <div class="panel__titulo">
+    <h2>{{ bloque.titulo }}</h2>
+    {% if editar_lineas %}<a class="boton boton--secundario" href="{% url 'portal:telecom_linea_nueva' presupuesto.pk bloque.slug %}">Agregar {{ bloque.item }}</a>{% endif %}
+  </div>
+  {% if bloque.lineas %}
+  <ul class="items">
+    {% for linea in bloque.lineas %}
+    <li class="item">
+      <div class="item__principal">
+        <span class="item__descripcion">{{ linea.nombre_concepto }}</span>
+        <span class="fila__detalle">{% if linea.codigo_npa %}NPA {{ linea.codigo_npa }} · {% endif %}{{ linea.cantidad|floatformat:"-2" }} × {{ linea.moneda }} {{ linea.precio_unitario|floatformat:"2g" }}</span>
+        {% if linea.nota %}<span class="fila__detalle"><strong>Nota interna:</strong> {{ linea.nota|linebreaksbr }}</span>{% endif %}
+      </div>
+      <div class="item__lateral">
+        <span class="item__importe">{{ linea.moneda }} {{ linea.subtotal|floatformat:"2g" }}</span>
+        {% if editar_lineas %}
+        <span class="equipo-tecnico__acciones">
+          <a class="boton boton--texto" href="{% url 'portal:telecom_linea' presupuesto.pk linea.pk %}">Editar</a>
+          <form method="post" action="{% url 'portal:telecom_linea_quitar' presupuesto.pk linea.pk %}"
+                onsubmit="return confirm('¿Quitar esta línea del presupuesto?')">
+            {% csrf_token %}
+            <button type="submit" class="boton boton--texto boton--texto-peligro">Quitar</button>
+          </form>
+        </span>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="vacio">Sin líneas{% if editar_lineas %}: agregá la primera con «Agregar {{ bloque.item }}»{% endif %}.</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+<section class="panel" id="resumen">
+  <h2>Resumen del presupuesto</h2>
+  <div class="resumen-telecom">
+    <div class="resumen-telecom__bloque">
+      <h3>Composición</h3>
+      <dl class="datos">
+        {% for parte in resumen.composicion %}
+        <div><dt>{{ parte.titulo }} ({{ parte.cantidad }})</dt><dd>{{ parte.total|floatformat:"2g" }} {{ parte.moneda }}</dd></div>
+        {% endfor %}
+      </dl>
+    </div>
+    <div class="resumen-telecom__bloque">
+      <h3>Mano de obra (ARS)</h3>
+      <dl class="datos">
+        <div><dt>Subtotal</dt><dd>{{ resumen.subtotal_mano_obra|floatformat:"2g" }}</dd></div>
+        <div><dt>Factor de zona</dt><dd>× {{ resumen.factor_zona|floatformat:2 }}</dd></div>
+        <div><dt>Factor de recargo</dt><dd>× {{ resumen.factor_recargo|floatformat:2 }}</dd></div>
+        <div><dt><strong>Total ajustado</strong></dt><dd><strong>{{ resumen.total_mano_obra|floatformat:"2g" }}</strong></dd></div>
+      </dl>
+    </div>
+    <div class="resumen-telecom__bloque">
+      <h3>Totales</h3>
+      <p class="resumen-telecom__total resumen-telecom__total--ars"><span>Mano de obra ARS</span><strong>{{ resumen.total_mano_obra|floatformat:"2g" }}</strong></p>
+      <p class="resumen-telecom__total resumen-telecom__total--usd"><span>Materiales USD</span><strong>{{ resumen.materiales|floatformat:"2g" }}</strong></p>
+      <p class="fila__detalle">Pesos y dólares van por separado: no se suma con un tipo de cambio.</p>
+    </div>
+  </div>
+</section>
+</div>
+{% endblock %}

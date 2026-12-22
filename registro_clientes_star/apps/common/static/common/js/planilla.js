@@ -2,7 +2,8 @@
  * Resumen en vivo de la planilla principal de un formulario.
  *
  * La planilla es el inline indicado en <section class="planilla-ventas"
- * data-inline="PREFIJO">. Este script recorre sus filas y completa los
+ * data-inline="PREFIJO"> (o varios, separados por espacios: bloques que
+ * se suman en un solo resumen). Este script recorre sus filas y completa los
  * elementos del resumen (#resumen-planilla):
  *
  *   data-rp="items|unidades|subtotal|descuentos|impuestos|total|neto|
@@ -121,15 +122,23 @@
     // -------------------------------------------------- cálculo
 
     function calcular(seccion) {
-        var prefijo = seccion.getAttribute("data-inline");
-        var grupo = document.getElementById(prefijo + "-group");
+        var prefijos = seccion.getAttribute("data-inline").split(/\s+/).filter(Boolean);
         var resumen = seccion.querySelector("#resumen-planilla");
-        if (!grupo || !resumen) return;
+        if (!resumen) return;
 
         var t = { items: 0, unidades: 0, subtotal: 0, descuentos: 0, impuestos: 0, total: 0, costo: 0 };
         var porTipo = {};
 
-        filas(grupo).forEach(function (tr) {
+        var todas = [];
+        prefijos.forEach(function (prefijo) {
+            var grupo = document.getElementById(prefijo + "-group");
+            if (!grupo) return;
+            filas(grupo).forEach(function (tr) { todas.push({ tr: tr, prefijo: prefijo }); });
+        });
+
+        todas.forEach(function (fila) {
+            var tr = fila.tr;
+            var prefijo = fila.prefijo;
             if (!filaConElemento(tr)) return;
 
             var v = function (campo) { return valorFila(tr, prefijo, campo); };

@@ -1,0 +1,56 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Remitos{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Remitos</h1>
+  <span class="acciones-encabezado">
+    {% if puede_disenar %}<a class="boton boton--secundario" href="{% url 'portal:remito_diseno' %}">Diseño del remito</a>{% endif %}
+    {% if puede_exportar %}<a class="boton boton--secundario" href="{% querystring formato="csv" page=None %}">Exportar CSV</a>{% endif %}
+    {% if puede_crear %}<a class="boton boton--primario" href="{% url 'portal:remito_nuevo' %}">Nuevo remito</a>{% endif %}
+  </span>
+</section>
+
+<form method="get" class="filtros" role="search">
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Estado</span>
+    <select name="estado" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in estados %}
+      <option value="{{ valor }}"{% if estado == valor %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="campo campo--compacto campo--crece">
+    <span class="campo__etiqueta">Buscar</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Número, cliente, sucursal, presupuesto o WO">
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+</form>
+
+{% if remitos %}
+<ul class="lista">
+  {% for r in remitos %}
+  <li>
+    <a class="fila" href="{% url 'portal:remito_detalle' r.pk %}">
+      <div class="fila__principal">
+        <span class="fila__codigo">{% if r.numero_completo %}N° {{ r.numero_completo }}{% else %}{{ r.codigo }} · sin número{% endif %}{% if r.documento_origen %} · {{ r.documento_origen.codigo }}{% endif %}</span>
+        <span class="fila__titulo">{{ r.referencia|default:r.sucursal.nombre }}</span>
+        <span class="fila__detalle">{{ r.sucursal.cuenta_cliente }} · {{ r.sucursal.nombre }}{% if r.domicilio_entrega %} · {{ r.domicilio_entrega }}{% endif %}</span>
+        {% if r.fecha_entrega %}<span class="fila__detalle">Entregado el {{ r.fecha_entrega|date:"d/m/Y" }} · Recibió {{ r.recibido_por }}</span>{% endif %}
+        {% if r.ultima_novedad %}<span class="fila__detalle"><strong>Última novedad:</strong> {{ r.ultima_novedad|truncatechars:120 }}</span>{% endif %}
+      </div>
+      <div class="fila__lateral">
+        <span class="estado estado--{{ r.estado|lower }}">{{ r.get_estado_display }}</span>
+        <span class="fila__fecha">{{ r.fecha|date:"d/m/Y" }}</span>
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% include "portal/_parciales/paginacion.html" %}
+{% else %}
+<p class="vacio">No hay remitos para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

@@ -85,15 +85,22 @@ from apps.usuarios.permissions import (
     puede_registrar_rechazo_ot,
 )
 
-from .reglas import puede_cargar_dispositivos_proyecto
+from .reglas import (
+    puede_accion_remito,
+    puede_accion_telecom,
+    puede_cargar_dispositivos_proyecto,
+)
 from .forms import (
     FinalizarOrdenForm,
     ConformidadForm,
+    EntregaRemitoForm,
     CrearInstalacionForm,
     FechaOpcionalForm,
     FinalizarProyectoForm,
     GenerarOrdenForm,
+    MotivoAnulacionForm,
     MotivoCancelacionForm,
+    MotivoRechazoForm,
     PlanificarProyectoForm,
     ProgramarInstalacionForm,
     ProgramarOrdenForm,
@@ -531,6 +538,158 @@ ACCIONES_PROYECTO = {
                 "¿Cancelar el proyecto? Se cancelan también sus órdenes "
                 "que todavía no empezaron. No se puede deshacer."
             ),
+            estilo="peligro",
+        ),
+    )
+}
+
+
+# ======================================================
+# PRESUPUESTO TELECOM
+# ======================================================
+# Mismos servicios que los botones del admin
+# (apps/telecom/services/estado.py).
+
+def _telecom(nombre):
+    def ejecutar(usuario, presupuesto, datos):
+        from apps.telecom.services import estado as circuito
+
+        funcion = getattr(circuito, nombre)
+        if nombre in ("rechazar_presupuesto", "cancelar_presupuesto"):
+            return funcion(presupuesto=presupuesto, usuario=usuario, motivo=datos.get("motivo", ""))
+        return funcion(presupuesto=presupuesto, usuario=usuario)
+
+    return ejecutar
+
+
+ACCIONES_TELECOM = {
+    accion.clave: accion
+    for accion in (
+        Accion(
+            clave="enviar",
+            etiqueta="Enviar al cliente",
+            regla=puede_accion_telecom("enviar"),
+            ejecutar=_telecom("enviar_presupuesto"),
+            mensaje="Presupuesto enviado al cliente.",
+            confirmar="¿Marcar el presupuesto como enviado? Las líneas quedan fijas.",
+        ),
+        Accion(
+            clave="aprobar",
+            etiqueta="Registrar aprobación",
+            regla=puede_accion_telecom("aprobar"),
+            ejecutar=_telecom("aprobar_presupuesto"),
+            mensaje="Presupuesto aprobado.",
+        ),
+        Accion(
+            clave="rechazar",
+            etiqueta="Registrar rechazo",
+            regla=puede_accion_telecom("rechazar"),
+            ejecutar=_telecom("rechazar_presupuesto"),
+            mensaje="Presupuesto rechazado. Podés volverlo a borrador para recotizarlo.",
+            formulario=MotivoRechazoForm,
+            estilo="secundario",
+        ),
+        Accion(
+            clave="generar_ot",
+            etiqueta="Generar OT",
+            regla=puede_accion_telecom("generar_ot"),
+            ejecutar=_telecom("generar_orden_trabajo"),
+            mensaje="Orden de trabajo generada.",
+            confirmar="¿Generar la orden de trabajo de este presupuesto?",
+        ),
+        Accion(
+            clave="volver_a_borrador",
+            etiqueta="Volver a borrador",
+            regla=puede_accion_telecom("volver_a_borrador"),
+            ejecutar=_telecom("volver_a_borrador"),
+            mensaje="El presupuesto volvió a borrador: ya podés cambiar las líneas.",
+            confirmar="¿Volver a borrador? Se borran el envío y la respuesta registrados.",
+            estilo="secundario",
+        ),
+        Accion(
+            clave="cancelar",
+            etiqueta="Cancelar presupuesto",
+            regla=puede_accion_telecom("cancelar"),
+            ejecutar=_telecom("cancelar_presupuesto"),
+            mensaje="Presupuesto cancelado.",
+            formulario=MotivoCancelacionForm,
+            confirmar="¿Cancelar el presupuesto? No se puede deshacer.",
+            estilo="peligro",
+        ),
+    )
+}
+
+
+# ======================================================
+# REMITOS
+# ======================================================
+
+def _emitir_remito(usuario, remito, datos):
+    from apps.remito.services.estado import emitir_remito
+
+    return emitir_remito(remito=remito, usuario=usuario)
+
+
+def _anular_remito(usuario, remito, datos):
+    from apps.remito.services.estado import anular_remito
+
+    return anular_remito(remito=remito, usuario=usuario, motivo=datos["motivo"])
+
+
+def _entregar_remito(usuario, remito, datos):
+    from apps.remito.services.estado import entregar_remito
+
+    return entregar_remito(
+        remito=remito,
+        usuario=usuario,
+        recibido_por=datos["recibido_por"],
+        fecha=datos["fecha"],
+        observaciones=datos["observaciones"],
+    )
+
+
+def _deshacer_entrega_remito(usuario, remito, datos):
+    from apps.remito.services.estado import deshacer_entrega
+
+    return deshacer_entrega(remito=remito, usuario=usuario)
+
+
+ACCIONES_REMITO = {
+    accion.clave: accion
+    for accion in (
+        Accion(
+            clave="emitir",
+            etiqueta="Emitir remito",
+            regla=puede_accion_remito("emitir"),
+            ejecutar=_emitir_remito,
+            mensaje="Remito emitido.",
+            confirmar="¿Emitir el remito? Recibe su número y ya no se puede modificar.",
+        ),
+        Accion(
+            clave="entregar",
+            etiqueta="Registrar entrega",
+            regla=puede_accion_remito("entregar"),
+            ejecutar=_entregar_remito,
+            mensaje="Entrega registrada.",
+            formulario=EntregaRemitoForm,
+        ),
+        Accion(
+            clave="deshacer_entrega",
+            etiqueta="Deshacer entrega",
+            regla=puede_accion_remito("deshacer_entrega"),
+            ejecutar=_deshacer_entrega_remito,
+            mensaje="El remito vuelve a estar emitido.",
+            confirmar="¿Deshacer la entrega? El remito vuelve a Emitido.",
+            estilo="secundario",
+        ),
+        Accion(
+            clave="anular",
+            etiqueta="Anular remito",
+            regla=puede_accion_remito("anular"),
+            ejecutar=_anular_remito,
+            mensaje="Remito anulado.",
+            formulario=MotivoAnulacionForm,
+            confirmar="¿Anular el remito? No se puede deshacer.",
             estilo="peligro",
         ),
     )

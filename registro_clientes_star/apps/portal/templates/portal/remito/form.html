@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{% if remito %}Editar {{ remito.codigo }}{% else %}Nuevo remito{% endif %}{% endblock %}
+
+{% block contenido %}
+<p class="migas">{% if remito %}<a href="{% url 'portal:remito_detalle' remito.pk %}">← {{ remito.codigo }}</a>{% else %}<a href="{% url 'portal:remito_lista' %}">← Remitos</a>{% endif %}</p>
+
+<section class="encabezado">
+  <h1>{% if remito %}Editar {{ remito.codigo }}{% else %}Nuevo remito{% endif %}</h1>
+</section>
+
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">{% if remito %}Guardar{% else %}Crear borrador{% endif %}</button>
+      <a class="boton boton--secundario" href="{% if remito %}{% url 'portal:remito_detalle' remito.pk %}{% else %}{% url 'portal:remito_lista' %}{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

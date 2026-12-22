@@ -429,12 +429,12 @@ class AutocompletarTests(TestCase):
         zona = self._etiqueta_select(html, "zona")
         self.assertIn("data-autocompletar-url", zona)
         self.assertIn("data-autocompletar-campos", zona)
-        # El inline de detalles también configura el concepto.
-        concepto = self._etiqueta_select(html, "detalles-0-concepto")
+        # Los bloques de ítems también configuran el concepto.
+        concepto = self._etiqueta_select(html, "mano_de_obra-0-concepto")
         self.assertIn("data-autocompletar-url", concepto)
 
-    def test_mixin_omite_campos_solo_al_crear_en_la_edicion(self):
-        """Al editar, zona y recargo no llevan autocompletado; el concepto sí."""
+    def test_mixin_agrega_atributos_en_la_edicion(self):
+        """Al editar un borrador, sucursal, zona, recargo y concepto autocompletan."""
 
         from apps.telecom.models import PresupuestoTelecom, ZonaTelecom
 
@@ -456,12 +456,9 @@ class AutocompletarTests(TestCase):
             )
         ).content.decode()
 
-        self.assertNotIn("data-autocompletar-url", self._etiqueta_select(html, "zona"))
-        self.assertNotIn(
-            "data-autocompletar-url",
-            self._etiqueta_select(html, "recargo"),
-        )
+        for campo in ("sucursal", "zona", "recargo"):
+            self.assertIn("data-autocompletar-url", self._etiqueta_select(html, campo))
         self.assertIn(
             "data-autocompletar-url",
-            self._etiqueta_select(html, "detalles-0-concepto"),
+            self._etiqueta_select(html, "mano_de_obra-0-concepto"),
         )

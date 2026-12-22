@@ -142,7 +142,26 @@ class FuenteTests(SimpleTestCase):
     def test_tamanio_minimo(self):
         from apps.common.pdf import TAMANIO_MINIMO, _estilos
 
-        self.assertTrue(all(e.fontSize >= TAMANIO_MINIMO for e in _estilos().values()))
+        estilos = [e for k, e in _estilos().items() if k != "tema"]
+        self.assertTrue(all(e.fontSize >= TAMANIO_MINIMO for e in estilos))
+
+    def test_remito_negro_de_9(self):
+        """El remito (Telecom) va todo en negro y en 9 pt."""
+        from reportlab.lib import colors
+
+        from apps.common.pdf import TEMA_REMITO, _estilos
+
+        estilos = [e for k, e in _estilos(TEMA_REMITO).items() if k != "tema"]
+        self.assertTrue(all(e.fontSize == 9 for e in estilos))
+        self.assertTrue(all(e.textColor == colors.black for e in estilos))
+
+    def test_remito_en_calibri(self):
+        """El remito usa Calibri (o Carlito, su reemplazo libre) si está instalada."""
+        from apps.common.pdf import TEMA_REMITO, _estilos, fuentes
+
+        normal = fuentes("Calibri")[0]
+        self.assertEqual(_estilos(TEMA_REMITO)["normal"].fontName, normal)
+        self.assertEqual(fuentes()[0], _estilos()["normal"].fontName)
 
     def test_familia_registrada(self):
         from reportlab.pdfbase import pdfmetrics
@@ -197,3 +216,85 @@ class LeyendaIvaTests(SimpleTestCase):
         )
 
         self.assertTrue(generar_presupuesto_pdf(doc).startswith(b"%PDF"))
+
+
+class RemitoTests(SimpleTestCase):
+    """Remito (Telecom): cabecera propia y bloques separados."""
+
+    def _remito(self, **cambios):
+        from apps.common.pdf import BloqueRemito, DocumentoRemito
+
+        columnas = [Columna("Concepto", 3), Columna("Importe", 1, numerica=True, es_precio=True)]
+        datos = dict(
+            numero="0001-00011318",
+            fecha=None,
+            origen="Sucursal <Centro> & Cía",
+            destino="Telecom Argentina S.A.\nGral. Hornos 690 - Caba",
+            bloques=[
+                BloqueRemito(
+                    "Mano de obra", columnas, [["Tendido", "10,00"]],
+                    totales=[("Total mano de obra ARS", "10,00")],
+                    importes_en_letras=[("", "ARS", Decimal("10"))],
+                ),
+                BloqueRemito("Materiales", columnas, [], totales=[("Total materiales USD", "0,00")]),
+            ],
+            notas=["Nota."],
+        )
+        datos.update(cambios)
+        return DocumentoRemito(**datos)
+
+    def test_devuelve_un_pdf(self):
+        from apps.common.pdf import generar_remito_pdf
+
+        self.assertTrue(generar_remito_pdf(self._remito()).startswith(b"%PDF"))
+
+    def test_sin_items_ni_totales(self):
+        """Con todo apagado igual sale la cabecera."""
+        from apps.common.pdf import generar_remito_pdf
+
+        doc = self._remito(mostrar_items=False, mostrar_totales=False, mostrar_precios=False)
+        self.assertTrue(generar_remito_pdf(doc).startswith(b"%PDF"))
+
+    def test_solo_totales(self):
+        from apps.common.pdf import generar_remito_pdf
+
+        doc = self._remito(mostrar_items=False)
+        self.assertTrue(generar_remito_pdf(doc).startswith(b"%PDF"))
+
+    def test_notas_por_separado(self):
+        """La leyenda de monedas y las listas NPA se eligen aparte."""
+        from apps.common.pdf import TEMA_REMITO, _estilos, _notas_remito, aplicar_opciones_remito
+
+        def cantidad(**opciones):
+            doc = aplicar_opciones_remito(self._remito(nota_monedas="Monedas."), opciones)
+            notas = _notas_remito(doc, _estilos(TEMA_REMITO))
+            return len(notas[0]._content) if notas else 0
+
+        self.assertEqual(cantidad(), 2)
+        self.assertEqual(cantidad(mostrar_nota_monedas=False), 1)
+        self.assertEqual(cantidad(mostrar_notas=False), 1)
+        self.assertEqual(cantidad(mostrar_nota_monedas=False, mostrar_notas=False), 0)
+
+    def test_ocultar_encabezado(self):
+        from apps.common.pdf import generar_remito_pdf
+
+        completo = generar_remito_pdf(self._remito())
+        reducido = generar_remito_pdf(self._remito(
+            mostrar_membrete=False, mostrar_empresa=False, mostrar_datos_fiscales=False,
+            mostrar_origen_destino=False, mostrar_notas=False, recibi_conforme=True,
+        ))
+        self.assertTrue(reducido.startswith(b"%PDF"))
+        self.assertLess(len(reducido), len(completo))
+
+    def test_opciones(self):
+        """Origen, destino y firma salen de las opciones; las aclaraciones no."""
+        from apps.common.pdf import aplicar_opciones_remito
+
+        doc = aplicar_opciones_remito(self._remito(), {
+            "fecha": "2026-10-13", "origen": "O", "destino": "D",
+            "mostrar_firma": False, "_firma": {"texto": "x"},
+            "aclaraciones": [{"titulo": "Pago", "texto": "30 días", "incluir": True}],
+        })
+
+        self.assertEqual((doc.origen, doc.destino, doc.firma), ("O", "D", None))
+        self.assertEqual(str(doc.fecha), "2026-10-13")

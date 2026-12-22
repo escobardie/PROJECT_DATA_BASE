@@ -158,3 +158,42 @@ def columnas_proyecto(usuario):
         ]
 
     return columnas
+
+
+def columnas_presupuesto_telecom(usuario):
+    return [
+        ("Código", lambda p: p.codigo),
+        ("Remito", lambda p: p.remito),
+        ("WO", lambda p: p.codigo_wo),
+        ("Tipo de trabajo", lambda p: p.get_tipo_trabajo_display()),
+        ("Estado", lambda p: p.get_estado_display()),
+        ("Sucursal", lambda p: p.sucursal.nombre),
+        ("Sitio de obra", lambda p: p.sitio_obra),
+        ("Zona", lambda p: p.zona),
+        ("Solicitud", lambda p: p.fecha_solicitud),
+        ("Inicio previsto", lambda p: p.fecha_inicio_prevista),
+        ("Días estimados", lambda p: p.dias_estimados),
+        ("Mano de obra ARS", lambda p: p.subtotal_mano_obra),
+        ("Factor de zona", lambda p: p.factor_multiplicador_zona),
+        ("Factor de recargo", lambda p: p.factor_recargo),
+        ("Mano de obra ajustada ARS", lambda p: p.total_mano_obra_ajustado),
+        ("Materiales USD", lambda p: p.subtotal_materiales),
+    ]
+
+
+def columnas_remito(usuario):
+    return [
+        ("Número", lambda r: r.numero_completo),
+        ("Código", lambda r: r.codigo),
+        ("Estado", lambda r: r.get_estado_display()),
+        ("Fecha", lambda r: r.fecha),
+        ("Cliente", lambda r: _cliente(r.sucursal)),
+        ("Sucursal", lambda r: r.sucursal.nombre),
+        ("Referencia", lambda r: r.referencia),
+        ("Generado desde", lambda r: r.documento_origen.codigo if r.documento_origen else ""),
+        ("Emitido el", lambda r: r.fecha_emision),
+        ("Emitido por", lambda r: r.usuario_emision),
+        ("Entregado el", lambda r: r.fecha_entrega),
+        ("Recibido por", lambda r: r.recibido_por),
+        ("Última novedad", lambda r: r.ultima_novedad),
+    ]

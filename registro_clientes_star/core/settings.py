@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     'apps.sistema',
     'apps.usuarios',
     'apps.telecom',
+    'apps.remito',
     'apps.instalacion',
     'apps.orden_trabajo',
     'apps.catalogo',
@@ -302,6 +303,19 @@ EMPRESA = {
 # Carpeta con segoeui.ttf / seguisb.ttf para los PDF (opcional:
 # en Windows se toman del sistema; si no hay, Calibri, Carlito o Helvetica).
 PRESUPUESTO_FUENTES_DIR = config('PRESUPUESTO_FUENTES_DIR', default='')
+
+# Remito de los presupuestos Telecom: punto de venta y primer
+# número de la serie (para continuar una numeración existente).
+TELECOM_REMITO_PUNTO_VENTA = config('TELECOM_REMITO_PUNTO_VENTA', default=1, cast=int)
+TELECOM_REMITO_NUMERO_INICIAL = config('TELECOM_REMITO_NUMERO_INICIAL', default=1, cast=int)
+
+# Remitos de entrega (apps/remito). Apagada: el único que genera
+# remitos es el presupuesto Telecom (ver apps/remito/habilitacion.py).
+REMITO_APP_HABILITADA = config('REMITO_APP_HABILITADA', default=False, cast=bool)
+# Usan otro punto de venta que el
+# PDF de Telecom, para que no haya dos remitos con el mismo número.
+REMITO_PUNTO_VENTA = config('REMITO_PUNTO_VENTA', default=2, cast=int)
+REMITO_NUMERO_INICIAL = config('REMITO_NUMERO_INICIAL', default=1, cast=int)
 
 
 # ======================================================

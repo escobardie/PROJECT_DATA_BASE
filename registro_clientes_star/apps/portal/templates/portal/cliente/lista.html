@@ -1,0 +1,64 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Clientes{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Clientes</h1>
+  {% if perms.cuenta_cliente.add_cuentacliente %}
+  <span class="acciones-encabezado"><a class="boton boton--primario" href="{% url 'portal:cliente_nuevo' %}">Nuevo cliente</a></span>
+  {% endif %}
+</section>
+
+<form method="get" class="filtros" role="search">
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Estado</span>
+    <select name="estado" onchange="this.form.submit()">
+      <option value="activos"{% if estado == "activos" %} selected{% endif %}>Activos</option>
+      <option value="inactivos"{% if estado == "inactivos" %} selected{% endif %}>Inactivos</option>
+      <option value="todos"{% if estado == "todos" %} selected{% endif %}>Todos</option>
+    </select>
+  </label>
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Tipo</span>
+    <select name="tipo" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in tipos %}
+      <option value="{{ valor }}"{% if tipo == valor %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="campo campo--compacto campo--crece">
+    <span class="campo__etiqueta">Buscar</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Nombre, razón social, CUIT, DNI, teléfono, email o código">
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+</form>
+
+{% if clientes %}
+<ul class="lista">
+  {% for cliente in clientes %}
+  <li>
+    <a class="fila" href="{% url 'portal:cliente_detalle' cliente.pk %}">
+      <div class="fila__principal">
+        <span class="fila__codigo">{{ cliente.codigo }} · {{ cliente.get_tipo_cliente_display }}{% if cliente.cuit %} · CUIT {{ cliente.cuit }}{% elif cliente.dni %} · DNI {{ cliente.dni }}{% endif %}</span>
+        <span class="fila__titulo">{{ cliente.razon_social|default:cliente }}</span>
+        {% if cliente.telefono or cliente.celular or cliente.email %}
+        <span class="fila__detalle">{{ cliente.telefono|default:cliente.celular }}{% if cliente.email %}{% if cliente.telefono or cliente.celular %} · {% endif %}{{ cliente.email }}{% endif %}</span>
+        {% endif %}
+      </div>
+      <div class="fila__lateral">
+        {% if not cliente.is_active %}<span class="etiqueta etiqueta--neutra">Inactivo</span>{% endif %}
+        <span class="fila__detalle">{{ cliente.sucursales_activas }} sucursal{{ cliente.sucursales_activas|pluralize:"es" }}</span>
+        {% if cliente.proyectos_en_curso %}<span class="fila__detalle">{{ cliente.proyectos_en_curso }} proyecto{{ cliente.proyectos_en_curso|pluralize }} en curso</span>{% endif %}
+        {% if cliente.ot_abiertas %}<span class="fila__detalle">{{ cliente.ot_abiertas }} OT abierta{{ cliente.ot_abiertas|pluralize }}</span>{% endif %}
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% include "portal/_parciales/paginacion.html" %}
+{% else %}
+<p class="vacio">No hay clientes para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

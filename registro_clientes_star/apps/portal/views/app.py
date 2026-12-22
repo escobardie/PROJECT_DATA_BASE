@@ -11,13 +11,16 @@ Portal instalable en el celular (aplicación web progresiva).
 
 import json
 
+from django.contrib import messages
 from django.http import HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.templatetags.static import static
 from django.urls import reverse
 from django.views.decorators.cache import cache_control
+from django.views.generic import TemplateView
 
 from ..context_processors import version_estaticos
+from ..mixins import PortalAccesoMixin
 
 
 
@@ -103,3 +106,38 @@ def service_worker(request):
 
 def sin_conexion(request):
     return render(request, "portal/sin_conexion.html")
+
+
+
+class CacheView(PortalAccesoMixin, TemplateView):
+    """
+    /app/cache/: borra lo que el navegador guardó del portal.
+
+    El botón hace dos cosas:
+    - en el navegador (portal.js), borra las copias del service
+      worker y lo da de baja;
+    - el servidor responde con Clear-Site-Data, que le pide al
+      navegador vaciar su caché y su almacenamiento para este
+      sitio. No borra las cookies, así que la sesión sigue abierta.
+
+    Al volver a cargar cualquier página del portal, el navegador
+    descarga de nuevo estilos y scripts, y el service worker se
+    instala solo.
+    """
+
+    template_name = "portal/cache.html"
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto["version"] = version_estaticos()[:8]
+        return contexto
+
+    def post(self, request, *args, **kwargs):
+        messages.success(
+            request,
+            "Listo: se borró el caché del portal en este navegador. "
+            "Las páginas ya se cargan con la última versión.",
+        )
+        respuesta = redirect("portal:cache")
+        respuesta["Clear-Site-Data"] = '"cache", "storage"'
+        return respuesta

@@ -1,6 +1,6 @@
 {% extends "admin/common/ficha_planilla.html" %}
 
-{% load i18n admin_urls static %}
+{% load i18n admin_urls static remitos %}
 
 
 {# ====================================================== #}
@@ -129,6 +129,12 @@
             </li>
 
         {% endif %}
+
+        {# ================================================== #}
+        {# REMITO DE ENTREGA                                  #}
+        {# ================================================== #}
+
+        {% boton_generar_remito original %}
 
         {# ================================================== #}
         {# GESTIÓN DOCUMENTAL                                 #}

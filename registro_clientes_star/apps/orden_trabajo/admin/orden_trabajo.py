@@ -794,7 +794,7 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
         """
         En el alta, solo orígenes válidos: proyectos aprobados o en
         ejecución (lo normal es generar la OT desde el proyecto) y
-        presupuestos Telecom no rechazados ni cancelados.
+        presupuestos Telecom aprobados.
         """
 
         from apps.common.choices import (
@@ -814,11 +814,8 @@ class OrdenTrabajoAdmin(FichaAdminMixin, ModelAdmin):
         elif db_field.name == "presupuesto_telecom":
             from apps.telecom.models import PresupuestoTelecom
 
-            kwargs["queryset"] = PresupuestoTelecom.objects.exclude(
-                estado__in=(
-                    EstadoPresupuestoTelecomChoices.RECHAZADO,
-                    EstadoPresupuestoTelecomChoices.CANCELADO,
-                )
+            kwargs["queryset"] = PresupuestoTelecom.objects.filter(
+                estado=EstadoPresupuestoTelecomChoices.APROBADO,
             )
 
         return super().formfield_for_foreignkey(db_field, request, **kwargs)

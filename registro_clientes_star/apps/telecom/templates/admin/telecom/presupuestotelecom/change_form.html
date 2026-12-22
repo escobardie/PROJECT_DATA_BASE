@@ -1,7 +1,7 @@
 {% extends "admin/common/ficha_planilla.html" %}
-{% load i18n admin_urls %}
+{% load i18n admin_urls remitos %}
 
-{# Ficha común + botón para abrir el presupuesto en PDF. #}
+{# Ficha común + botón del PDF + botones del circuito de estados. #}
 
 {% block object-tools-items %}
     {{ block.super }}
@@ -10,8 +10,80 @@
             <a href="{% url 'admin:telecom_presupuestotelecom_presupuesto_pdf_preparar' original.pk %}"
                class="viewsitelink"
                title="{% translate 'Elegí qué mostrar y generá el PDF (guardá antes los cambios de la planilla)' %}">
-                {% translate "Presupuesto PDF" %}
+                {% translate "Remito PDF" %}
             </a>
         </li>
+
+        {% if "enviar" in acciones_circuito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:telecom_presupuestotelecom_circuito' original.pk 'enviar' %}" style="display: inline;"
+                      onsubmit="return confirm('{% translate "¿Registrar que el presupuesto se envió al cliente? Las líneas quedan bloqueadas." %}');">
+                    {% csrf_token %}
+                    <button type="submit" class="button">{% translate "Enviar al cliente" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+        {% if "aprobar" in acciones_circuito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:telecom_presupuestotelecom_circuito' original.pk 'aprobar' %}" style="display: inline;"
+                      onsubmit="return confirm('{% translate "¿Registrar que el cliente aprobó el presupuesto?" %}');">
+                    {% csrf_token %}
+                    <button type="submit" class="button">{% translate "Aprobar" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+        {% if "rechazar" in acciones_circuito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:telecom_presupuestotelecom_circuito' original.pk 'rechazar' %}" style="display: inline;"
+                      onsubmit="var motivo = prompt('{% translate "Motivo del rechazo (opcional):" %}'); if (motivo === null) { return false; } this.motivo.value = motivo;">
+                    {% csrf_token %}
+                    <input type="hidden" name="motivo" value="">
+                    <button type="submit" class="button">{% translate "Rechazar" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+        {% if "volver_a_borrador" in acciones_circuito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:telecom_presupuestotelecom_circuito' original.pk 'volver_a_borrador' %}" style="display: inline;"
+                      onsubmit="return confirm('{% translate "¿Volver a borrador para corregirlo? Se borran el envío y la respuesta; un rechazo queda anotado en las observaciones." %}');">
+                    {% csrf_token %}
+                    <button type="submit" class="button">{% translate "Volver a borrador" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+        {% if "generar_ot" in acciones_circuito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:telecom_presupuestotelecom_generar_ot' original.pk %}" style="display: inline;"
+                      onsubmit="return confirm('{% translate "¿Generar la orden de trabajo de este presupuesto?" %}');">
+                    {% csrf_token %}
+                    <button type="submit" class="button">{% translate "Generar OT" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+        {% boton_generar_remito original %}
+
+        {% if ot_activa %}
+            <li class="cs-action">
+                <a href="{% url 'admin:orden_trabajo_ordentrabajo_change' ot_activa.pk %}" class="viewsitelink">
+                    {% blocktranslate with codigo=ot_activa.codigo %}Ver OT {{ codigo }}{% endblocktranslate %}
+                </a>
+            </li>
+        {% endif %}
+
+        {% if "cancelar" in acciones_circuito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:telecom_presupuestotelecom_circuito' original.pk 'cancelar' %}" style="display: inline;"
+                      onsubmit="var motivo = prompt('{% translate "Motivo de la cancelación:" %}'); if (!motivo || !motivo.trim()) { return false; } this.motivo.value = motivo;">
+                    {% csrf_token %}
+                    <input type="hidden" name="motivo" value="">
+                    <button type="submit" class="button">{% translate "Cancelar presupuesto" %}</button>
+                </form>
+            </li>
+        {% endif %}
     {% endif %}
 {% endblock %}

@@ -156,6 +156,81 @@ class ClienteTests(SucursalTestCase):
         self.assertIn(respuesta.status_code, (403, 404))
 
 
+class ClienteListaTests(SucursalTestCase):
+    """Menú y listado de clientes."""
+
+    def _ids(self, respuesta):
+        return {c.pk for c in respuesta.context["clientes"]}
+
+    def test_menu_solo_para_acceso_global(self):
+        for usuario, ve in (
+            (self.gerente, True),
+            (self.auditor, True),
+            (self.creador, False),
+            (self.tecnico, False),
+        ):
+            with self.subTest(usuario=usuario.email):
+                self.entrar(usuario)
+                inicio = self.get("portal:inicio")
+                self.assertEqual('href="/app/clientes/"' in inicio.content.decode(), ve)
+                lista = self.get("portal:cliente_lista")
+                self.assertEqual(lista.status_code == 200, ve)
+
+    def test_listado_con_conteos(self):
+        cliente = self.sucursal.cuenta_cliente
+        t.crear_sucursal(cliente=cliente, nombre="Anexo")
+        t.crear_sucursal(cliente=cliente, nombre="Cerrada", is_active=False)
+
+        self.entrar(self.gerente)
+        respuesta = self.get("portal:cliente_lista")
+
+        fila = next(c for c in respuesta.context["clientes"] if c.pk == cliente.pk)
+        self.assertEqual(fila.sucursales_activas, 2)
+        self.assertEqual(
+            fila.ot_abiertas,
+            OrdenTrabajo.objects.filter(
+                sucursal__cuenta_cliente=cliente, estado__in=(
+                    EstadoOT.BORRADOR, EstadoOT.PENDIENTE, EstadoOT.PROGRAMADA,
+                    EstadoOT.EN_PROCESO, EstadoOT.PAUSADA,
+                ),
+            ).count(),
+        )
+        self.assertEqual(fila.proyectos_en_curso, 1)
+        self.assertContains(respuesta, "Nuevo cliente")
+
+    def test_busqueda_y_filtros(self):
+        empresa = t.crear_cliente(razon_social="Acme Seguridad SA", cuit="30-71234567-9")
+        inactivo = t.crear_cliente(razon_social="Cerrado SRL")
+        type(inactivo).objects.filter(pk=inactivo.pk).update(is_active=False)
+
+        self.entrar(self.gerente)
+
+        self.assertEqual(self._ids(self.get("portal:cliente_lista", q="71234567")), {empresa.pk})
+        self.assertEqual(self._ids(self.get("portal:cliente_lista", q="acme")), {empresa.pk})
+        self.assertNotIn(inactivo.pk, self._ids(self.get("portal:cliente_lista")))
+        self.assertIn(inactivo.pk, self._ids(self.get("portal:cliente_lista", estado="inactivos")))
+        self.assertNotIn(empresa.pk, self._ids(self.get("portal:cliente_lista", tipo="PERSONA")))
+        self.assertIn(empresa.pk, self._ids(self.get("portal:cliente_lista", tipo="EMPRESA")))
+
+    def test_ficha_resume_la_actividad_y_filtra_los_listados(self):
+        cliente = self.sucursal.cuenta_cliente
+        self.entrar(self.gerente)
+
+        ficha = self.get("portal:cliente_detalle", cliente.pk)
+        resumen = {dato["titulo"]: dato for dato in ficha.context["resumen"]}
+        self.assertEqual(resumen["Proyectos en curso"]["total"], 1)
+        self.assertContains(ficha, f"/app/ot/?cliente={cliente.pk}")
+
+        ordenes = self.get("portal:ot_lista", cliente=cliente.pk)
+        self.assertEqual(ordenes.context["cliente_filtro"], cliente)
+        self.assertTrue(ordenes.context["ordenes"])
+        self.assertTrue(all(o.sucursal.cuenta_cliente_id == cliente.pk for o in ordenes.context["ordenes"]))
+        self.assertNotIn(self.ot_ajena, list(ordenes.context["ordenes"]))
+
+        proyectos = self.get("portal:proyecto_lista", cliente=cliente.pk)
+        self.assertEqual(list(proyectos.context["proyectos"]), [self.proyecto])
+
+
 # ======================================================
 # NUEVA OT DESDE LA SUCURSAL
 # ======================================================

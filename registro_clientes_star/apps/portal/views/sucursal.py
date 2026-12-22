@@ -18,7 +18,12 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.generic import DetailView, ListView
 
-from apps.common.choices import EstadoDispositivoInstaladoChoices, TipoOrdenTrabajoChoices
+from apps.common.choices import (
+    EstadoDispositivoInstaladoChoices,
+    EstadoServicioContratadoChoices,
+    TipoClienteChoices,
+    TipoOrdenTrabajoChoices,
+)
 from apps.cuenta_cliente.models import CuentaCliente, Sucursal
 from apps.instalacion.models import Instalacion, InstalacionDispositivo
 from apps.orden_trabajo.models import OrdenTrabajo
@@ -47,7 +52,10 @@ from ..forms import NuevaOrdenTrabajoForm, ServicioContratadoForm
 from ..mixins import AlcanceQuerysetMixin, ObjetoAutorizadoMixin
 from ..reglas import (
     ESTADOS_PROYECTO_CERRADOS,
+    puede_consultar_clientes,
     puede_consultar_sucursales,
+    puede_consultar_telecom,
+    puede_crear_presupuesto_telecom,
     puede_editar_dispositivos_instalacion,
     solo_consulta_sucursales,
 )
@@ -217,6 +225,23 @@ class SucursalDetalleView(_SucursalMixin, ObjetoAutorizadoMixin, DetailView):
                 .select_related("servicio")
                 .order_by("-fecha_alta")
             )
+
+        if puede_consultar_telecom(usuario):
+            from apps.telecom.models import ConfiguracionTelecom, PresupuestoTelecom
+
+            presupuestos = (
+                PresupuestoTelecom.objects.filter(sucursal=sucursal)
+                .order_by("-fecha_solicitud", "-created_at")
+            )
+            cliente_telecom = ConfiguracionTelecom.cliente_id()
+            es_de_telecom = cliente_telecom is None or sucursal.cuenta_cliente_id == cliente_telecom
+            # Solo en sucursales de Telecom (o que ya tengan alguno).
+            if es_de_telecom or presupuestos.exists():
+                contexto["presupuestos_telecom"] = presupuestos[:OT_EN_FICHA]
+                contexto["total_presupuestos_telecom"] = presupuestos.count()
+                contexto["puede_crear_telecom"] = (
+                    es_de_telecom and sucursal.is_active and puede_crear_presupuesto_telecom(usuario)
+                )
 
         contexto["ver_cliente"] = puede_ver_cuenta_cliente(usuario, sucursal.cuenta_cliente)
         # El técnico solo consulta: sin botones de alta.
@@ -388,17 +413,153 @@ class SucursalEquipoNuevoView(_SucursalMixin, ObjetoAutorizadoMixin, DetailView)
 # CLIENTE
 # ======================================================
 
-class ClienteDetalleView(ObjetoAutorizadoMixin, DetailView):
-    template_name = "portal/sucursal/cliente.html"
-    context_object_name = "cliente"
+def _conteos_cliente(queryset):
+    """Sucursales activas, OT abiertas y proyectos en curso por cliente."""
+
+    return queryset.annotate(
+        sucursales_activas=Count(
+            "sucursales",
+            filter=Q(sucursales__is_active=True),
+            distinct=True,
+        ),
+        ot_abiertas=Count(
+            "sucursales__ordenes_trabajo",
+            filter=Q(sucursales__ordenes_trabajo__estado__in=ESTADOS_OT_ABIERTOS),
+            distinct=True,
+        ),
+        proyectos_en_curso=Count(
+            "sucursales__proyectos",
+            filter=~Q(sucursales__proyectos__estado__in=ESTADOS_PROYECTO_CERRADOS),
+            distinct=True,
+        ),
+    )
+
+
+class _ClienteMixin:
     model = CuentaCliente
-    permiso_modulo = staticmethod(puede_ver_clientes)
+    permiso_modulo = staticmethod(puede_consultar_clientes)
     filtro_alcance = staticmethod(filtrar_cuentas_cliente)
     regla_ver = staticmethod(puede_ver_cuenta_cliente)
+
+
+class ClienteListaView(_ClienteMixin, AlcanceQuerysetMixin, ListView):
+    template_name = "portal/cliente/lista.html"
+    context_object_name = "clientes"
+    paginate_by = 30
+
+    ESTADOS = ("activos", "inactivos", "todos")
+
+    def filtro_estado(self) -> str:
+        valor = self.request.GET.get("estado", "activos")
+        return valor if valor in self.ESTADOS else "activos"
+
+    def filtro_tipo(self) -> str:
+        valor = self.request.GET.get("tipo", "")
+        return valor if valor in TipoClienteChoices.values else ""
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+
+        estado = self.filtro_estado()
+        if estado == "activos":
+            queryset = queryset.filter(is_active=True)
+        elif estado == "inactivos":
+            queryset = queryset.filter(is_active=False)
+
+        tipo = self.filtro_tipo()
+        if tipo:
+            queryset = queryset.filter(tipo_cliente=tipo)
+
+        busqueda = self.request.GET.get("q", "").strip()
+        if busqueda:
+            # Lo mismo que busca el admin de cuentas cliente.
+            queryset = queryset.filter(
+                Q(codigo__icontains=busqueda)
+                | Q(razon_social__icontains=busqueda)
+                | Q(nombre__icontains=busqueda)
+                | Q(apellido__icontains=busqueda)
+                | Q(cuit__icontains=busqueda)
+                | Q(dni__icontains=busqueda)
+                | Q(telefono__icontains=busqueda)
+                | Q(celular__icontains=busqueda)
+                | Q(email__icontains=busqueda)
+            )
+
+        return _conteos_cliente(queryset).order_by("razon_social", "apellido", "nombre", "codigo")
+
+    def get_context_data(self, **kwargs):
+        contexto = super().get_context_data(**kwargs)
+        contexto.update(
+            {
+                "q": self.request.GET.get("q", "").strip(),
+                "estado": self.filtro_estado(),
+                "tipo": self.filtro_tipo(),
+                "tipos": TipoClienteChoices.choices,
+            }
+        )
+        return contexto
+
+
+class ClienteDetalleView(_ClienteMixin, ObjetoAutorizadoMixin, DetailView):
+    template_name = "portal/sucursal/cliente.html"
+    context_object_name = "cliente"
 
     def get_context_data(self, **kwargs):
         contexto = super().get_context_data(**kwargs)
         usuario = self.request.user
+        cliente = self.object
+
+        # Actividad de todas sus sucursales; cada número lleva
+        # al listado filtrado por el cliente.
+        resumen = []
+        if puede_ver_proyectos(usuario):
+            resumen.append(
+                {
+                    "titulo": "Proyectos en curso",
+                    "total": filtrar_proyectos(
+                        usuario, Proyecto.objects.filter(sucursal__cuenta_cliente=cliente)
+                    ).exclude(estado__in=ESTADOS_PROYECTO_CERRADOS).count(),
+                    "url": reverse("portal:proyecto_lista") + f"?cliente={cliente.pk}",
+                }
+            )
+        if puede_ver_ordenes_trabajo(usuario):
+            resumen.append(
+                {
+                    "titulo": "OT abiertas",
+                    "total": filtrar_ordenes_trabajo(
+                        usuario, OrdenTrabajo.objects.filter(sucursal__cuenta_cliente=cliente)
+                    ).filter(estado__in=ESTADOS_OT_ABIERTOS).count(),
+                    "url": reverse("portal:ot_lista") + f"?cliente={cliente.pk}",
+                }
+            )
+        if puede_ver_servicios_contratados(usuario):
+            resumen.append(
+                {
+                    "titulo": "Servicios activos",
+                    "total": ServicioContratado.objects.filter(
+                        sucursal__cuenta_cliente=cliente,
+                        estado=EstadoServicioContratadoChoices.ACTIVO,
+                    ).count(),
+                    "url": "",
+                }
+            )
+        if puede_consultar_telecom(usuario):
+            from apps.telecom.models import PresupuestoTelecom
+
+            abiertos = PresupuestoTelecom.objects.filter(
+                sucursal__cuenta_cliente=cliente,
+                estado__in=("BORRADOR", "ENVIADO", "APROBADO"),
+            )
+            # Solo para clientes que tienen presupuestos Telecom.
+            if PresupuestoTelecom.objects.filter(sucursal__cuenta_cliente=cliente).exists():
+                resumen.append(
+                    {
+                        "titulo": "Presupuestos Telecom abiertos",
+                        "total": abiertos.count(),
+                        "url": reverse("portal:telecom_lista") + f"?q={cliente.codigo}",
+                    }
+                )
+        contexto["resumen"] = resumen
 
         if puede_consultar_sucursales(usuario):
             contexto["sucursales"] = _conteos_sucursal(

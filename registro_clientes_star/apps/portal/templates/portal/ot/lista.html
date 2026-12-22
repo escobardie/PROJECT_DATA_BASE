@@ -14,6 +14,12 @@
   <a href="{% querystring sucursal=None page=None %}">Quitar filtro</a>
 </div>
 {% endif %}
+{% if cliente_filtro %}
+<div class="mensaje mensaje--info filtro-activo" role="status">
+  <span>Cliente: <strong>{{ cliente_filtro }}</strong></span>
+  <a href="{% querystring cliente=None page=None %}">Quitar filtro</a>
+</div>
+{% endif %}
 {% if alerta %}
 <div class="mensaje mensaje--warning filtro-activo" role="status">
   <span>Mostrando: <strong>{{ alerta.titulo }}</strong></span>

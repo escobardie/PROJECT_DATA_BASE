@@ -120,6 +120,13 @@ h1, h2 { line-height: 1.25; margin: 0; }
   font-weight: 600;
 }
 .menu__enlace--externo::after { content: " ↗"; font-size: 0.8em; }
+/* En pantallas medianas y grandes el menú pasa a dos renglones
+   en lugar de esconder entradas detrás de un scroll horizontal. */
+@media (min-width: 768px) {
+  .menu { overflow-x: visible; }
+  .menu ul { flex-wrap: wrap; gap: 0 2px; }
+  .menu__enlace { padding: 9px 10px; }
+}
 
 /* ---------- Contenido ---------- */
 
@@ -179,6 +186,13 @@ h1, h2 { line-height: 1.25; margin: 0; }
   font-variant-numeric: tabular-nums;
 }
 .tarjeta__detalle { margin: 0; }
+/* Resumen compacto en una ficha (cliente): separado de los paneles. */
+.tarjetas--resumen { margin-bottom: 16px; }
+@media (min-width: 700px) {
+  .tarjetas--resumen { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+}
+.tarjetas--resumen .tarjeta { padding: 12px 16px; }
+.tarjetas--resumen .tarjeta__total { font-size: 1.75rem; margin: 2px 0 0; }
 .tarjeta__fila {
   display: flex;
   justify-content: space-between;
@@ -972,3 +986,70 @@ a.linea__tramo:hover, a.linea__tramo:focus-visible { filter: brightness(1.08); o
 .tramos { margin-top: 4px; font-size: 0.85rem; }
 .tramos summary { cursor: pointer; color: var(--color-texto-suave); }
 .tramos ul { margin: 4px 0 0; }
+
+/* Pie con el enlace a /app/cache/ */
+.pie { text-align: center; padding: 1.5rem 1rem 2rem; font-size: .85rem; }
+.pie a { color: #64748b; }
+.pie a:hover { color: #1d4ed8; }
+.cache__pasos { margin: .5rem 0 1rem; padding-left: 1.25rem; line-height: 1.6; }
+.cache__version { color: #64748b; font-size: .85rem; margin-top: 1rem; }
+
+/* ----------------------------------------------------
+   Presupuestos Telecom
+   ---------------------------------------------------- */
+.estado--enviado { background: #dbeafe; color: #1e40af; }
+.estado--emitido { background: #dbeafe; color: #1e40af; }
+.estado--entregado { background: #d1fae5; color: #065f46; }
+.estado--anulado { background: #fee2e2; color: #991b1b; }
+.estado--rechazado { background: #fee2e2; color: #991b1b; }
+
+.resumen-telecom { display: grid; gap: 12px; }
+@media (min-width: 900px) {
+  .resumen-telecom { grid-template-columns: repeat(3, 1fr); align-items: start; }
+}
+.resumen-telecom__bloque {
+  border: 1px solid var(--color-borde, #e5e7eb);
+  border-radius: var(--radio);
+  padding: 12px 16px;
+}
+.resumen-telecom__bloque h3 {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-texto-suave);
+}
+.resumen-telecom__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: var(--radio);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.resumen-telecom__total strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; text-transform: none; }
+.resumen-telecom__total--ars { background: var(--color-primario); }
+.resumen-telecom__total--usd { background: #334155; }
+.resumen-telecom .datos { display: block; margin: 0; }
+.resumen-telecom .datos > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--color-borde);
+}
+.resumen-telecom .datos > div:last-child { border-bottom: 0; }
+.resumen-telecom .datos dt,
+.resumen-telecom .datos dd { margin: 0; }
+.resumen-telecom .datos dd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Lista de casillas (Modificar remito) */
+.casillas { display: grid; gap: 4px; margin-top: 10px; }
+.casilla { display: flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.casilla input { width: 18px; height: 18px; flex: none; }
+.panel h2.separado { margin-top: 22px; }

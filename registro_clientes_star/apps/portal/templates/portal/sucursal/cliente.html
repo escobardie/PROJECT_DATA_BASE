@@ -3,7 +3,7 @@
 {% block titulo %}{{ cliente }}{% endblock %}
 
 {% block contenido %}
-<p class="migas"><a href="{% url 'portal:sucursal_lista' %}?q={{ cliente.codigo|urlencode }}">← Sucursales</a></p>
+<p class="migas"><a href="{% url 'portal:cliente_lista' %}">← Clientes</a></p>
 
 <section class="encabezado encabezado--con-boton">
   <div>
@@ -15,6 +15,21 @@
   <span class="acciones-encabezado"><a class="boton boton--secundario" href="{% url 'portal:cliente_editar' cliente.pk %}">Editar cliente</a></span>
   {% endif %}
 </section>
+
+{% if not cliente.is_active %}
+<div class="mensaje mensaje--warning" role="status">Cliente inactivo: no admite sucursales nuevas. Para volver a operar, activalo desde «Editar cliente».</div>
+{% endif %}
+
+{% if resumen %}
+<div class="tarjetas tarjetas--resumen">
+  {% for dato in resumen %}
+  <article class="tarjeta">
+    <h3 class="tarjeta__titulo">{% if dato.url %}<a href="{{ dato.url }}">{{ dato.titulo }}</a>{% else %}{{ dato.titulo }}{% endif %}</h3>
+    <p class="tarjeta__total">{{ dato.total }}</p>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
 
 <div class="columnas">
   <div class="columna">

@@ -18,6 +18,11 @@ Uso en un ModelAdmin o inline::
         }
         # Campos que sólo se completan si están vacíos.
         autocompletar_si_vacio = ("descripcion",)
+        # Campos de ``autocompletar`` que no pisan lo escrito a mano:
+        # se completan si están vacíos o tienen el dato anterior.
+        autocompletar_conservar = ("sitio_obra",)
+        # Valores que toman otros campos al vaciar la selección.
+        autocompletar_al_vaciar = {"recargo": {"factor": "1.00"}}
         # Fórmulas recalculadas al cambiar cualquier valor de la fila.
         autocompletar_calculos = {
             "subtotal": "cantidad * precio_unitario",
@@ -49,6 +54,7 @@ FUENTES = {
         "margen_bruto",
     ),
     "telecom.conceptotelecom": (
+        "codigo_npa",
         "nombre",
         "tipo",
         "moneda",
@@ -61,6 +67,10 @@ FUENTES = {
     "telecom.recargotelecom": (
         "tipo",
         "factor",
+    ),
+    "cuenta_cliente.sucursal": (
+        "nombre",
+        "domicilio",
     ),
     "servicio.servicio": (
         "nombre",
@@ -156,6 +166,8 @@ class AutocompletarAdminMixin:
 
     autocompletar = {}
     autocompletar_si_vacio = ()
+    autocompletar_conservar = ()
+    autocompletar_al_vaciar = {}
     autocompletar_calculos = {}
     # Campos que sólo se autocompletan en el alta (p. ej. valores
     # que el modelo copia una única vez al crear el registro).
@@ -201,6 +213,12 @@ class AutocompletarAdminMixin:
                 "data-autocompletar-campos": json.dumps(mapa),
                 "data-autocompletar-si-vacio": json.dumps(
                     list(self.autocompletar_si_vacio)
+                ),
+                "data-autocompletar-conservar": json.dumps(
+                    [c for c in self.autocompletar_conservar if c in mapa]
+                ),
+                "data-autocompletar-al-vaciar": json.dumps(
+                    self.autocompletar_al_vaciar.get(db_field.name, {})
                 ),
                 "data-autocompletar-calculos": json.dumps(
                     self.autocompletar_calculos

@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{% if item %}Editar ítem{% else %}Agregar ítem{% endif %}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:remito_detalle' remito.pk %}">← {{ remito.codigo }}</a></p>
+
+<section class="encabezado">
+  <h1>{% if item %}Editar ítem{% else %}Agregar ítem{% endif %}</h1>
+</section>
+
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">Guardar</button>
+      <a class="boton boton--secundario" href="{% url 'portal:remito_detalle' remito.pk %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

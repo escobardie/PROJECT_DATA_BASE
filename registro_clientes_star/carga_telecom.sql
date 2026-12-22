@@ -1,8 +1,8 @@
 -- ==========================================================
 -- CARGA INICIAL DE CATÁLOGOS TELECOM (MySQL 8)
 -- ==========================================================
--- Tablas: telecom_zonatelecom, telecom_conceptotelecom,
---         telecom_recargotelecom
+-- Tablas: telecom_zonatelecom, telecom_npatelecom,
+--         telecom_conceptotelecom, telecom_recargotelecom
 --
 -- Coherente con los modelos de apps/telecom:
 --   * codigo  -> lo genera CodeModel como PREFIJO-<id 6 dígitos>
@@ -75,18 +75,41 @@ WHERE id > 0
 
 
 -- ==========================================================
--- 2. CONCEPTOS (clave única: tipo + nombre)
+-- 2. NPA VIGENTES (clave única: numero)
 -- ==========================================================
+-- Listas de precios que entrega Telecom. Una por tipo.
+
+INSERT INTO telecom_npatelecom
+    (created_at, updated_at, is_active, numero, tipo, descripcion, vigente)
+VALUES
+    (NOW(), NOW(), 1, '7600035323', 'MANO_DE_OBRA', 'Mano de obra', 1),
+    (NOW(), NOW(), 1, '7600035344', 'MATERIAL', 'Materiales - obras menores', 1)
+ON DUPLICATE KEY UPDATE
+    tipo       = VALUES(tipo),
+    vigente    = 1,
+    is_active  = 1,
+    updated_at = NOW();
+
+-- Solo una NPA vigente por tipo.
+UPDATE telecom_npatelecom
+SET vigente = 0
+WHERE numero NOT IN ('7600035323', '7600035344');
+
+
+-- ==========================================================
+-- 3. ÍTEMS DE NPA (clave única: npa + nombre)
+-- ==========================================================
+-- Cada ítem va a la NPA vigente de su tipo.
 -- La moneda se deriva del tipo (ConceptoTelecom.MONEDA_POR_TIPO):
 --   MANO_DE_OBRA -> ARS   |   MATERIAL -> USD
 
 INSERT INTO telecom_conceptotelecom
     (codigo, created_at, updated_at, is_active,
-     tipo, nombre, descripcion, moneda, precio_unitario)
+     npa_id, codigo_npa, tipo, nombre, descripcion, moneda, precio_unitario)
 SELECT
     CONCAT('TMP-', LEFT(MD5(CONCAT(c.tipo, '|', c.nombre)), 16)),
     NOW(), NOW(), 1,
-    c.tipo, c.nombre, c.descripcion,
+    n.npa_id, '', c.tipo, c.nombre, c.descripcion,
     CASE c.tipo WHEN 'MATERIAL' THEN 'USD' ELSE 'ARS' END,
     c.precio
 FROM (
@@ -144,6 +167,11 @@ FROM (
     UNION ALL SELECT 'MATERIAL', 'Suministro e instalación de bandeja portacable 150 mm a 200 mm (con tapa)', 'Con protección anticorrosiva de zincado electrolítico en trazado horizontal y vertical, incluido elementos de sujeción, accesorios (uniones y curvas) y herrería, tipo chapa perforada o escalera.', 37.00
     UNION ALL SELECT 'MATERIAL', 'Suministro e instalación de zócaloducto de PVC hasta 100 x 50 mm Tipo Zoloda', 'En trazado vertical y horizontal, incluido elementos de sujeción, accesorios y tapa, totalmente instalado, conectado y funcionando.', 22.50
 ) AS c
+JOIN (
+    SELECT id AS npa_id, tipo AS npa_tipo
+    FROM telecom_npatelecom
+    WHERE vigente = 1
+) AS n ON n.npa_tipo = c.tipo
 ON DUPLICATE KEY UPDATE
     descripcion     = VALUES(descripcion),
     moneda          = VALUES(moneda),
@@ -159,7 +187,7 @@ WHERE id > 0
 
 
 -- ==========================================================
--- 3. RECARGOS (clave única: tipo)
+-- 4. RECARGOS (clave única: tipo)
 -- ==========================================================
 -- Valores de TipoRecargoTelecomChoices. Los combos no listados
 -- (p. ej. instalación diurna) no llevan recargo.
@@ -196,11 +224,13 @@ COMMIT;
 
 
 -- ==========================================================
--- 4. VERIFICACIÓN
+-- 5. VERIFICACIÓN
 -- ==========================================================
--- Esperado: 24 zonas, 26 conceptos ARS + 24 USD, 9 recargos.
+-- Esperado: 24 zonas, 2 NPA, 26 ítems ARS + 24 USD, 9 recargos.
 
 SELECT 'zonas' AS tabla, COUNT(*) AS filas FROM telecom_zonatelecom
+UNION ALL
+SELECT 'npa', COUNT(*) FROM telecom_npatelecom
 UNION ALL
 SELECT CONCAT('conceptos ', tipo, ' ', moneda), COUNT(*)
 FROM telecom_conceptotelecom GROUP BY tipo, moneda

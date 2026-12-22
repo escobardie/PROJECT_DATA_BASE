@@ -289,6 +289,25 @@
       var final = precio * (1 - descuento / 100);
       return "Abono final " + importe(final) + (descuento ? " (con " + descuento + "% de descuento)" : "");
     },
+
+    // Línea de presupuesto Telecom: DetallePresupuestoTelecom.calcular_subtotal
+    // (el precio sale del ítem; en la edición viene en data-precio).
+    linea_telecom: function (form) {
+      var campo = control(form, "cantidad");
+      var cantidad = numero(valorDe(form, "cantidad"));
+      var precio = precioDeLista(form, "concepto", "precio_unitario");
+      if (precio === null && campo.dataset.precio) precio = numero(campo.dataset.precio);
+      if (cantidad === null || precio === null) return "";
+      var moneda = campo.dataset.moneda || "";
+      var select = control(form, "concepto");
+      if (!moneda && select && select.dataset.autocompletar) {
+        try {
+          var datos = JSON.parse(select.dataset.autocompletar)[select.value];
+          moneda = (datos && datos.campos && datos.campos.moneda) || "";
+        } catch (e) { moneda = ""; }
+      }
+      return "Subtotal " + (moneda ? moneda + " " : "$") + formatoImporte.format(Math.round(cantidad * precio * 100) / 100);
+    },
   };
 
   function prepararCalculo(el) {
@@ -421,6 +440,8 @@
         return;
       }
       if ((form.method || "get").toLowerCase() !== "post") return;
+      // Se abre en otra pestaña (vista previa): este formulario sigue en uso.
+      if (evento.submitter && evento.submitter.formTarget === "_blank") return;
 
       form.dataset.enviando = "1";
       var boton = evento.submitter || form.querySelector("button[type=submit], button:not([type])");
@@ -639,15 +660,42 @@
     navigator.serviceWorker.register(url, { scope: document.body.dataset.alcance }).catch(function () {});
   }
 
+  // /app/cache/: antes de enviar, borra las copias del service worker
+  // y lo da de baja. El servidor completa con Clear-Site-Data.
+  function prepararBorrarCache(form) {
+    form.addEventListener("submit", function (evento) {
+      evento.preventDefault();
+      var boton = form.querySelector("button[type=submit]");
+      if (boton) { boton.disabled = true; boton.textContent = "Borrando…"; }
+      var tareas = [];
+      if (window.caches) {
+        tareas.push(caches.keys().then(function (claves) {
+          return Promise.all(claves.map(function (clave) { return caches.delete(clave); }));
+        }));
+      }
+      if ("serviceWorker" in navigator) {
+        tareas.push(navigator.serviceWorker.getRegistrations().then(function (registros) {
+          return Promise.all(registros.map(function (r) { return r.unregister(); }));
+        }));
+      }
+      Promise.all(tareas).catch(function () {}).then(function () { form.submit(); });
+    });
+  }
+
   function iniciar() {
-    registrarServiceWorker();
+    var borrandoCache = document.querySelector("form[data-borrar-cache]");
+    if (borrandoCache) {
+      prepararBorrarCache(borrandoCache);
+    } else {
+      registrarServiceWorker();
+    }
     document.querySelectorAll("input[type=file][data-comprimir-fotos]").forEach(prepararFotos);
     document.querySelectorAll("[data-firma]").forEach(prepararFirma);
     document.querySelectorAll("[data-buscador]").forEach(prepararBuscador);
     document.querySelectorAll("[data-autocompletar]").forEach(prepararAutocompletar);
     document.querySelectorAll("[data-mostrar-si]").forEach(prepararCondicion);
     document.querySelectorAll("[data-calculo]").forEach(prepararCalculo);
-    document.querySelectorAll("form").forEach(prepararEnvio);
+    document.querySelectorAll("form:not([data-borrar-cache])").forEach(prepararEnvio);
     document.querySelectorAll(".linea__desplazable").forEach(centrarEnHoy);
     enfocarPrimerError();
   }

@@ -1,5 +1,6 @@
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -31,17 +32,20 @@ class PresupuestoTelecom(CodeModel):
     Cálculo de costo de una obra de telecom (instalación,
     desinstalación o reinstalación).
 
-    La sucursal es opcional: el presupuesto puede vincularse
-    a una sucursal existente, o quedar suelto (por ejemplo,
-    para un sitio que todavía no es cliente). Si se indica
-    una sucursal, su provincia debe coincidir con la de la
-    zona elegida (ver clean()), para que el factor aplicado
-    sea el que realmente corresponde al lugar de la obra.
+    Telecom es un único cliente con muchas sucursales: la
+    sucursal es obligatoria y, si está cargada la
+    Configuración Telecom, tiene que ser de ese cliente.
+    Su provincia debe coincidir con la de la zona elegida
+    (ver clean()), para que el factor aplicado sea el que
+    realmente corresponde al lugar de la obra.
+
+    Las líneas solo usan ítems de las NPA de Telecom.
 
     Guarda una copia histórica del factor de la zona y del
-    recargo elegidos al momento de crearse, para que un
-    cambio posterior en esos catálogos no altere presupuestos
-    ya calculados.
+    recargo al momento de elegirlos, para que un cambio
+    posterior en esos catálogos no altere presupuestos ya
+    calculados. En borrador se puede elegir otra zona u otro
+    recargo, y se copia su factor.
 
     IMPORTANTE: mano de obra y materiales se mantienen como
     subtotales separados (pesos y dólares respectivamente),
@@ -144,7 +148,9 @@ class PresupuestoTelecom(CodeModel):
         choices=EstadoPresupuestoTelecomChoices.choices,
         default=EstadoPresupuestoTelecomChoices.BORRADOR,
         db_index=True,
+        editable=False,
         verbose_name=_("Estado"),
+        help_text=_("Cambia con los botones del circuito."),
     )
 
     distancia_km = models.DecimalField(
@@ -202,6 +208,93 @@ class PresupuestoTelecom(CodeModel):
     )
 
     # ======================================================
+    # SEGUIMIENTO DEL CIRCUITO (ver services/estado.py)
+    # ======================================================
+
+    fecha_envio = models.DateTimeField(
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name=_("Enviado al cliente"),
+    )
+
+    usuario_envio = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        blank=True,
+        null=True,
+        editable=False,
+        related_name="+",
+        verbose_name=_("Envió"),
+    )
+
+    fecha_respuesta = models.DateTimeField(
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name=_("Respuesta del cliente"),
+    )
+
+    usuario_respuesta = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        blank=True,
+        null=True,
+        editable=False,
+        related_name="+",
+        verbose_name=_("Registró la respuesta"),
+    )
+
+    motivo_rechazo = models.TextField(
+        blank=True,
+        editable=False,
+        verbose_name=_("Motivo del rechazo"),
+    )
+
+    fecha_cancelacion = models.DateTimeField(
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name=_("Cancelado"),
+    )
+
+    usuario_cancelacion = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        blank=True,
+        null=True,
+        editable=False,
+        related_name="+",
+        verbose_name=_("Canceló"),
+    )
+
+    motivo_cancelacion = models.TextField(
+        blank=True,
+        editable=False,
+        verbose_name=_("Motivo de la cancelación"),
+    )
+
+    # ======================================================
+    # REMITO (ver services/presupuesto_pdf.py)
+    # ======================================================
+    # Se asigna la primera vez que se genera el PDF y no cambia
+    # más: correlativo por punto de venta (0001-00011318).
+
+    remito_punto_venta = models.PositiveSmallIntegerField(
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name=_("Punto de venta del remito"),
+    )
+
+    remito_numero = models.PositiveIntegerField(
+        blank=True,
+        null=True,
+        editable=False,
+        verbose_name=_("Número de remito"),
+    )
+
+    # ======================================================
     # OBSERVACIONES
     # ======================================================
 
@@ -218,6 +311,13 @@ class PresupuestoTelecom(CodeModel):
             "-fecha_solicitud",
         )
 
+        constraints = [
+            models.UniqueConstraint(
+                fields=("remito_punto_venta", "remito_numero"),
+                name="telecom_remito_numero_unico",
+            ),
+        ]
+
     # ======================================================
     # VALIDACIÓN
     # ======================================================
@@ -231,6 +331,36 @@ class PresupuestoTelecom(CodeModel):
         """
 
         super().clean()
+
+        if (
+            self.pk
+            and self.estado != EstadoPresupuestoTelecomChoices.BORRADOR
+        ):
+            # Ya se envió: lo cotizado queda como está.
+            if self._relaciones_cambiadas("sucursal", "zona", "recargo"):
+                raise ValidationError(
+                    _(
+                        "La sucursal, la zona y el recargo solo se "
+                        "cambian con el presupuesto en borrador."
+                    )
+                )
+
+            return
+
+        if self.sucursal_id:
+            from .configuracion import ConfiguracionTelecom
+
+            cliente_id = ConfiguracionTelecom.cliente_id()
+
+            if cliente_id and self.sucursal.cuenta_cliente_id != cliente_id:
+                raise ValidationError(
+                    {
+                        "sucursal": _(
+                            "La sucursal tiene que ser del cliente "
+                            "Telecom (ver Configuración Telecom)."
+                        )
+                    }
+                )
 
         if self.sucursal_id and not self.zona_id:
             zona = ZonaTelecom.para_provincia(
@@ -276,6 +406,15 @@ class PresupuestoTelecom(CodeModel):
     def __str__(self):
         return f"{self.codigo} - {self.sitio_obra}"
 
+    @property
+    def remito(self):
+        """ "0001-00011318", o "" si todavía no se generó el remito. """
+
+        if self.remito_numero is None:
+            return ""
+
+        return f"{self.remito_punto_venta or 0:04d}-{self.remito_numero:08d}"
+
     # ======================================================
     # AGENDA DE OBRAS
     # ======================================================
@@ -292,23 +431,51 @@ class PresupuestoTelecom(CodeModel):
     # PERSISTENCIA
     # ======================================================
 
+    def _relaciones_cambiadas(self, *campos):
+        """Relaciones que difieren de lo guardado (todas, si es nuevo)."""
+
+        guardado = (
+            type(self).objects
+            .filter(pk=self.pk)
+            .values(*(f"{campo}_id" for campo in campos))
+            .first()
+            if self.pk
+            else None
+        )
+
+        if guardado is None:
+            return set(campos)
+
+        return {
+            campo
+            for campo in campos
+            if guardado[f"{campo}_id"] != getattr(self, f"{campo}_id")
+        }
+
     def save(self, *args, **kwargs):
         """
-        Copia los factores de zona y recargo la primera
-        vez que se guarda el presupuesto, para que queden
-        fijos aunque el catálogo cambie después.
+        Copia el factor de la zona y del recargo al elegirlos
+        (alta o cambio), para que queden fijos aunque el
+        catálogo cambie después. Si no se cambiaron, conserva
+        el factor que ya tenía.
         """
 
-        if self.pk is None:
-            self.factor_multiplicador_zona = (
-                self.zona.factor_multiplicador
-            )
+        # Con update_fields solo se guardan esos campos (totales,
+        # circuito): ahí no se elige zona ni recargo.
+        if kwargs.get("update_fields") is None:
+            cambiadas = self._relaciones_cambiadas("zona", "recargo")
 
-            self.factor_recargo = (
-                self.recargo.factor
-                if self.recargo_id
-                else Decimal("1.00")
-            )
+            if "zona" in cambiadas:
+                self.factor_multiplicador_zona = (
+                    self.zona.factor_multiplicador
+                )
+
+            if "recargo" in cambiadas:
+                self.factor_recargo = (
+                    self.recargo.factor
+                    if self.recargo_id
+                    else Decimal("1.00")
+                )
 
         super().save(*args, **kwargs)
 

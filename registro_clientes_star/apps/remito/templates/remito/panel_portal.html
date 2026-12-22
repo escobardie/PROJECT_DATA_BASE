@@ -1,0 +1,30 @@
+{% if ver %}
+<section class="panel" id="remitos">
+  <div class="panel__titulo">
+    <h2>Remitos</h2>
+    {% if generar %}
+    <form method="post" action="{% url 'portal:remito_desde' tipo origen.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="boton boton--secundario">Generar remito</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if remitos %}
+  <ul class="lista lista--compacta">
+    {% for remito in remitos %}
+    <li>
+      <a class="fila" href="{% url 'portal:remito_detalle' remito.pk %}">
+        <div class="fila__principal">
+          <span class="fila__codigo">{{ remito.numero_completo|default:remito.codigo }}</span>
+          <span class="fila__titulo">{{ remito.fecha|date:"d/m/Y" }}</span>
+        </div>
+        <div class="fila__lateral"><span class="estado estado--{{ remito.estado|lower }}">{{ remito.get_estado_display }}</span></div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="vacio">{% if generar %}Todavía no hay entregas.{% else %}Se generan cuando el cliente aprueba.{% endif %}</p>
+  {% endif %}
+</section>
+{% endif %}

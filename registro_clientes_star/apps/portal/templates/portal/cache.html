@@ -1,0 +1,27 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Borrar caché{% endblock %}
+
+{% block contenido %}
+<section class="encabezado">
+  <h1>Borrar caché</h1>
+  <p class="encabezado__codigo">Para cuando el portal se ve desactualizado o algo no responde como debería.</p>
+</section>
+
+<section class="panel">
+  <h2>¿Qué hace?</h2>
+  <ul class="cache__pasos">
+    <li>Borra los estilos, scripts e imágenes del portal que este navegador guardó.</li>
+    <li>Da de baja la copia para el modo sin conexión. Se vuelve a instalar sola.</li>
+    <li>No cierra tu sesión ni borra nada de lo que cargaste en el sistema.</li>
+  </ul>
+  <p>Solo afecta a este navegador. Si usás el portal en el celular, hacelo también desde ahí.</p>
+
+  <form method="post" action="{% url 'portal:cache' %}" data-borrar-cache>
+    {% csrf_token %}
+    <button type="submit" class="boton boton--primario">Borrar caché</button>
+  </form>
+
+  <p class="cache__version">Versión de la app: {{ version }}</p>
+</section>
+{% endblock %}

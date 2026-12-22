@@ -80,3 +80,32 @@ class SucursalAdmin(ModelAdmin):
     ordering = (
         "codigo",
     )
+
+
+    def get_search_results(self, request, queryset, search_term):
+        """
+        Al elegir la sucursal de un presupuesto Telecom
+        (autocompletar), solo se ofrecen las del cliente
+        Telecom, si está configurado; en un proyecto, se
+        ofrecen todas menos las de Telecom.
+        """
+
+        queryset, duplicados = super().get_search_results(
+            request, queryset, search_term
+        )
+
+        modelo = request.GET.get("model_name")
+
+        if modelo in ("presupuestotelecom", "proyecto"):
+            from apps.telecom.models import ConfiguracionTelecom
+
+            cliente_id = ConfiguracionTelecom.cliente_id()
+
+            # Telecom solo trabaja con sus ítems: sus sucursales
+            # van en presupuestos Telecom y no en proyectos.
+            if cliente_id and modelo == "presupuestotelecom":
+                queryset = queryset.filter(cuenta_cliente_id=cliente_id)
+            elif cliente_id:
+                queryset = queryset.exclude(cuenta_cliente_id=cliente_id)
+
+        return queryset, duplicados

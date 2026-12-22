@@ -13,6 +13,7 @@ from django import forms
 from apps.catalogo.models import CategoriaCatalogo, ItemCatalogo
 from apps.cuenta_cliente.models import CuentaCliente, Sucursal
 from apps.dispositivo.models import Dispositivo
+from apps.common.presupuesto_opciones import PreparacionPresupuestoForm
 from apps.common.choices import (
     EstadoInstalacionChoices,
     EstadoServicioContratadoChoices,
@@ -24,6 +25,9 @@ from apps.instalacion.models import Instalacion, InstalacionDispositivo
 from apps.orden_trabajo.models import OrdenTrabajo
 from apps.servicio.models import Servicio, ServicioContratado
 from apps.proyecto.models import Proyecto
+from apps.remito.models import DetalleRemito, Remito
+from apps.telecom.forms import ZonaRecargoFormMixin
+from apps.telecom.models import PresupuestoTelecom
 from apps.usuarios.models import Usuario
 from apps.usuarios.services.roles import ROLES_INTERNOS, ROL_TECNICOS
 
@@ -191,6 +195,102 @@ class ConformidadForm(forms.Form):
 # ======================================================
 # SEGUIMIENTO Y ARCHIVOS DE OT
 # ======================================================
+
+class EntregaRemitoForm(ConformidadForm):
+    """Como la conformidad, sin firma: el remito se firma en papel."""
+
+    firma = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["recibido_por"].help_text = "Nombre de quien recibió la entrega."
+
+
+class ModificarRemitoForm(PreparacionPresupuestoForm):
+    """«Preparar remito» del admin, solo con lo que lleva un remito."""
+
+    titulo = None
+    sitio = None
+    descripcion = None
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        del self.fields["mostrar_aclaraciones"]
+        self.fields["empresa"].help_text = "El primer renglón va destacado. Un dato por renglón."
+        self.fields["datos_fiscales"].help_text = "Un dato por renglón."
+
+    @property
+    def campos_texto(self):
+        return [c for c in self if not isinstance(c.field, forms.BooleanField)]
+
+    @property
+    def campos_visibles(self):
+        return [c for c in self if isinstance(c.field, forms.BooleanField)]
+
+
+class DisenoRemitoForm(ModificarRemitoForm):
+    """Diseño base: lo que no depende de cada presupuesto."""
+
+    fecha = None
+    origen = None
+    destino = None
+    observaciones = None
+    npa = None
+
+    def __init__(self, *args, npas=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.npas = list(npas)
+
+        # NPA vigentes: se modifican en el catálogo de Telecom.
+        for npa in self.npas:
+            tipo = npa.get_tipo_display()
+            self.fields[f"npa_{npa.pk}_numero"] = forms.CharField(
+                label=f"NPA de {tipo.lower()}: número", max_length=30, initial=npa.numero,
+            )
+            self.fields[f"npa_{npa.pk}_descripcion"] = forms.CharField(
+                label=f"NPA de {tipo.lower()}: descripción", max_length=255,
+                required=False, initial=npa.descripcion,
+            )
+
+    @property
+    def campos_npa(self):
+        return [c for c in self if c.name.startswith("npa_")]
+
+    @property
+    def campos_texto(self):
+        return [c for c in super().campos_texto if not c.name.startswith("npa_")]
+
+    def clean(self):
+        from apps.telecom.models import NpaTelecom
+
+        datos = super().clean()
+        vistos = set()
+
+        for npa in self.npas:
+            campo = f"npa_{npa.pk}_numero"
+            numero = datos.get(campo)
+            if numero and (
+                numero in vistos
+                or NpaTelecom.objects.filter(numero=numero).exclude(pk=npa.pk).exists()
+            ):
+                self.add_error(campo, "Ya hay otra NPA con ese número.")
+            vistos.add(numero)
+
+        return datos
+
+    def npas_editadas(self, solo_cambios=False):
+        """Las NPA con los datos del formulario, sin guardar."""
+
+        editadas = []
+        for npa in self.npas:
+            antes = (npa.numero, npa.descripcion)
+            npa.numero = self.cleaned_data[f"npa_{npa.pk}_numero"]
+            npa.descripcion = self.cleaned_data[f"npa_{npa.pk}_descripcion"]
+            if not solo_cambios or antes != (npa.numero, npa.descripcion):
+                editadas.append(npa)
+
+        return editadas
+
 
 class SeguimientoForm(forms.Form):
     comentario = forms.CharField(
@@ -970,11 +1070,16 @@ class CuentaClienteForm(_ConEstadoMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.quitar_estado_si_es_alta()
 
-        empresa = TipoClienteChoices.EMPRESA
         persona = TipoClienteChoices.PERSONA
-        mostrar_si(self.fields["razon_social"], "tipo_cliente", empresa)
-        mostrar_si(self.fields["cuit"], "tipo_cliente", empresa)
+        # Razón social y CUIT se piden siempre: en una empresa son
+        # obligatorios (lo valida el modelo) y una persona física
+        # puede tener CUIT (monotributo) y nombre de fantasía.
+        # Ocultarlos dejaba esos datos sin forma de editarse.
         mostrar_si(self.fields["dni"], "tipo_cliente", persona)
+        self.fields["razon_social"].help_text = (
+            "Obligatoria en una empresa. En una persona física: nombre de fantasía (opcional)."
+        )
+        self.fields["cuit"].help_text = "Obligatorio en una empresa; opcional en una persona física."
         self.fields["nombre"].help_text = "En una empresa: la persona de contacto."
         self.fields["provincia"].widget.attrs["data-buscador"] = ""
 
@@ -1088,3 +1193,289 @@ def models_q_activa_o(pk):
     from django.db.models import Q
 
     return Q(is_active=True) | Q(pk=pk)
+
+
+# ======================================================
+# TELECOM
+# ======================================================
+
+def sucursales_telecom():
+    """Sucursales activas del cliente Telecom (Configuración Telecom)."""
+
+    from apps.telecom.models import ConfiguracionTelecom
+
+    sucursales = Sucursal.objects.filter(is_active=True).select_related("cuenta_cliente")
+    cliente_id = ConfiguracionTelecom.cliente_id()
+    if cliente_id:
+        sucursales = sucursales.filter(cuenta_cliente_id=cliente_id)
+    return sucursales.order_by("nombre")
+
+
+class _ElegirSucursalTelecom(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f"{obj.nombre} · {obj.ciudad}, {obj.provincia}"
+
+
+def _factor_texto(valor) -> str:
+    return f"{valor:.2f}".replace(".", ",")
+
+
+class PresupuestoTelecomForm(ZonaRecargoFormMixin, forms.ModelForm):
+    """
+    Datos del presupuesto Telecom. Zona y recargo se cambian
+    mientras está en borrador: el presupuesto copia su factor al
+    elegirlos (igual que en el admin).
+    """
+
+    class Meta:
+        model = PresupuestoTelecom
+        fields = (
+            "codigo_wo",
+            "fecha_solicitud",
+            "tipo_trabajo",
+            "sucursal",
+            "sitio_obra",
+            "zona",
+            "recargo",
+            "distancia_km",
+            "fecha_inicio_prevista",
+            "dias_estimados",
+            "observaciones",
+        )
+        widgets = {
+            "fecha_solicitud": FechaInput(),
+            "fecha_inicio_prevista": FechaInput(),
+            "observaciones": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        from apps.common.choices import EstadoPresupuestoTelecomChoices
+
+        super().__init__(*args, **kwargs)
+
+        sucursal = self.fields["sucursal"]
+        self.fields["sucursal"] = _ElegirSucursalTelecom(
+            queryset=sucursales_telecom(),
+            label=sucursal.label,
+            help_text="La zona se toma de su provincia si no elegís otra.",
+        )
+        buscador(self.fields["sucursal"])
+
+        # Al elegir la sucursal, su dirección va como sitio de obra.
+        autocompletar(
+            self.fields["sucursal"],
+            {
+                s.pk: {"campos": {"sitio_obra": s.domicilio}}
+                for s in self.fields["sucursal"].queryset
+            },
+        )
+
+        zona, recargo = self.fields["zona"], self.fields["recargo"]
+        zona.empty_label = "La de la provincia de la sucursal"
+        zona.help_text = "Tiene que corresponder a la provincia de la sucursal."
+        recargo.empty_label = "Sin recargo"
+        self._mostrar_factor("zona", "factor_multiplicador", "factor_multiplicador_zona")
+        self._mostrar_factor("recargo", "factor", "factor_recargo")
+
+        if self.instance.pk and self.instance.estado != EstadoPresupuestoTelecomChoices.BORRADOR:
+            # Cambiarlos después de enviado alteraría lo cotizado.
+            for nombre in ("sucursal", "zona", "recargo"):
+                self.fields[nombre].disabled = True
+                self.fields[nombre].help_text = "Solo se cambia con el presupuesto en borrador."
+
+        dias = self.fields["dias_estimados"]
+        dias.widget.attrs.update({"min": "1"})
+
+    def _mostrar_factor(self, nombre, factor, copiado):
+        """Al elegir, muestra el factor (el ya copiado, si no cambia)."""
+
+        actual = getattr(self.instance, f"{nombre}_id")
+        autocompletar(
+            self.fields[nombre],
+            {
+                opcion.pk: {
+                    "campos": {},
+                    "info": "Factor de %s × %s" % (
+                        nombre,
+                        _factor_texto(
+                            getattr(self.instance, copiado)
+                            if self.instance.pk and opcion.pk == actual
+                            else getattr(opcion, factor)
+                        ),
+                    ),
+                }
+                for opcion in self.fields[nombre].queryset
+            },
+        )
+
+
+class _ElegirConcepto(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        codigo = f"{obj.codigo_npa} · " if obj.codigo_npa else ""
+        return f"{codigo}{obj.nombre} ({obj.moneda} {importe_texto(obj.precio_unitario)})"
+
+
+def conceptos_telecom(tipo):
+    """Ítems activos de NPA vigentes (lo que acepta una línea nueva)."""
+
+    from apps.telecom.models import ConceptoTelecom
+
+    return (
+        ConceptoTelecom.objects
+        .filter(tipo=tipo, is_active=True, npa__vigente=True)
+        .order_by("codigo_npa", "nombre")
+    )
+
+
+class LineaTelecomForm(forms.Form):
+    """
+    Una línea del presupuesto Telecom. El precio, la moneda y el
+    código NPA salen del ítem (el modelo los copia al crearla);
+    en la edición solo cambian la cantidad y la nota interna.
+    """
+
+    concepto = forms.Field(label="Ítem")
+    cantidad = forms.DecimalField(
+        label="Cantidad",
+        min_value=0.01,
+        max_digits=12,
+        decimal_places=2,
+        initial=1,
+    )
+    nota = forms.CharField(
+        label="Nota interna",
+        required=False,
+        help_text="Descripción o nota del ítem. No sale en el PDF.",
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
+
+    def __init__(self, *args, tipo, detalle=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.detalle = detalle
+
+        if detalle is not None:
+            del self.fields["concepto"]
+            cantidad = self.fields["cantidad"]
+            cantidad.widget.attrs.update(
+                {"data-precio": str(detalle.precio_unitario), "data-moneda": detalle.moneda}
+            )
+            calculo(cantidad, "linea_telecom")
+            return
+
+        conceptos = conceptos_telecom(tipo)
+        self.fields["concepto"] = _ElegirConcepto(queryset=conceptos, label="Ítem")
+        opciones = {
+            c.pk: {
+                "campos": {"precio_unitario": str(c.precio_unitario), "moneda": c.moneda},
+                "info": (
+                    (f"NPA {c.codigo_npa} · " if c.codigo_npa else "")
+                    + f"{c.get_moneda_display()} · precio unitario {importe_texto(c.precio_unitario)}"
+                ),
+            }
+            for c in conceptos
+        }
+        buscador(autocompletar(self.fields["concepto"], opciones))
+        calculo(self.fields["cantidad"], "linea_telecom")
+
+
+class MotivoRechazoForm(forms.Form):
+    motivo = forms.CharField(
+        label="Motivo del rechazo",
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+
+# ======================================================
+# REMITOS
+# ======================================================
+
+class MotivoAnulacionForm(forms.Form):
+    motivo = forms.CharField(
+        label="Motivo de la anulación",
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 2}),
+    )
+
+
+class RemitoForm(forms.ModelForm):
+    class Meta:
+        model = Remito
+        fields = (
+            "fecha",
+            "sucursal",
+            "domicilio_entrega",
+            "referencia",
+            "mostrar_precios",
+            "observaciones",
+        )
+        widgets = {
+            "fecha": FechaInput(),
+            "observaciones": forms.Textarea(attrs={"rows": 3}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        sucursal = self.fields["sucursal"]
+        activas = Sucursal.objects.filter(is_active=True)
+        if self.instance.sucursal_id:
+            activas = Sucursal.objects.filter(models_q_activa_o(self.instance.sucursal_id))
+        sucursal.queryset = activas.select_related("cuenta_cliente").order_by(
+            "cuenta_cliente__razon_social", "nombre",
+        )
+
+        if self.instance.documento_origen:
+            sucursal.disabled = True
+            sucursal.help_text = f"Es la de {self.instance.documento_origen.codigo}."
+            return
+
+        buscador(sucursal)
+        autocompletar(
+            sucursal,
+            {s.pk: {"campos": {"domicilio_entrega": s.domicilio}} for s in sucursal.queryset},
+        )
+
+
+class DetalleRemitoForm(forms.ModelForm):
+    class Meta:
+        model = DetalleRemito
+        fields = (
+            "item_catalogo",
+            "codigo",
+            "descripcion",
+            "cantidad",
+            "unidad",
+            "moneda",
+            "precio_unitario",
+        )
+        widgets = {"descripcion": forms.Textarea(attrs={"rows": 2})}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        item = self.fields["item_catalogo"]
+        activos = ItemCatalogo.objects.filter(is_active=True)
+        if self.instance.item_catalogo_id:
+            activos = ItemCatalogo.objects.filter(
+                models_q_activa_o(self.instance.item_catalogo_id)
+            )
+        item.queryset = activos.order_by("nombre")
+        item.empty_label = "Sin ítem del catálogo"
+        item.label_from_instance = lambda i: f"{i.nombre} ({i.get_tipo_display().lower()})"
+        buscador(
+            autocompletar(
+                item,
+                {
+                    i.pk: {
+                        "campos": {
+                            "descripcion": i.nombre,
+                            "unidad": i.unidad,
+                            "precio_unitario": str(i.precio_venta),
+                        }
+                    }
+                    for i in item.queryset
+                },
+            )
+        )

@@ -1,0 +1,147 @@
+{% extends "admin/common/ficha_planilla.html" %}
+{% load i18n %}
+
+{# Ficha común + PDF, circuito, detalle de Telecom y seguimiento. #}
+
+{% block object-tools-items %}
+    {{ block.super }}
+    {% if original %}
+        <li class="cs-action">
+            <a href="{% url 'admin:remito_remito_pdf' original.pk %}" class="viewsitelink" target="_blank" rel="noopener"
+               title="{% translate 'Guardá antes los cambios' %}">
+                {% if original.es_borrador %}{% translate "Vista previa PDF" %}{% else %}{% translate "Remito PDF" %}{% endif %}
+            </a>
+        </li>
+
+        {% if puede_modificar_pdf %}
+            <li class="cs-action">
+                <a href="{% url 'admin:telecom_presupuestotelecom_presupuesto_pdf_preparar' original.presupuesto_telecom_id %}?desde=remito" class="viewsitelink"
+                   title="{% translate 'Textos del remito y qué se muestra: encabezado, firma, precios...' %}">{% translate "Modificar remito" %}</a>
+            </li>
+        {% endif %}
+
+        {% if "emitir" in acciones_remito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:remito_remito_circuito' original.pk 'emitir' %}" style="display: inline;"
+                      onsubmit="return confirm('{% translate "¿Emitir el remito? Recibe su número y ya no se puede modificar. Guardá antes los cambios." %}');">
+                    {% csrf_token %}
+                    <button type="submit" class="button">{% translate "Emitir" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+        {% if form_entrega %}
+            <li class="cs-action"><a href="#entrega" class="viewsitelink">{% translate "Registrar entrega" %}</a></li>
+        {% endif %}
+
+        {% if "deshacer_entrega" in acciones_remito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:remito_remito_circuito' original.pk 'deshacer_entrega' %}" style="display: inline;"
+                      onsubmit="return confirm('{% translate "¿Deshacer la entrega? El remito vuelve a Emitido." %}');">
+                    {% csrf_token %}
+                    <button type="submit" class="button">{% translate "Deshacer entrega" %}</button>
+                </form>
+            </li>
+        {% endif %}
+
+        {% if "anular" in acciones_remito %}
+            <li class="cs-action">
+                <form method="post" action="{% url 'admin:remito_remito_circuito' original.pk 'anular' %}" style="display: inline;"
+                      onsubmit="var motivo = prompt('{% translate "Motivo de la anulación:" %}'); if (!motivo || !motivo.trim()) { return false; } this.motivo.value = motivo;">
+                    {% csrf_token %}
+                    <input type="hidden" name="motivo" value="">
+                    <button type="submit" class="button">{% translate "Anular" %}</button>
+                </form>
+            </li>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{# Fuera del formulario principal: un remito emitido no se edita. #}
+{% block form_after %}
+    {{ block.super }}
+    {% if original %}
+    <style>
+        .rem-paneles { display: grid; gap: 16px; margin-top: 16px; }
+        .rem-panel { border: 1px solid rgb(148 163 184 / .35); border-radius: 6px; padding: 16px; }
+        .rem-panel h2 { font-weight: 600; font-size: 1rem; margin-bottom: 10px; }
+        .rem-panel label { display: block; font-weight: 600; margin: 10px 0 4px; }
+        .rem-panel input:not([type=hidden]), .rem-panel textarea { width: 100%; max-width: 32rem; border: 1px solid rgb(148 163 184 / .6); border-radius: 6px; padding: 8px 12px; background: transparent; }
+        .rem-panel small { display: block; opacity: .7; }
+        .rem-boton { display: block; margin: 12px 0; padding: 8px 14px; border-radius: 6px; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; }
+        .rem-tabla { width: 100%; border-collapse: collapse; }
+        .rem-tabla th, .rem-tabla td { padding: 6px 8px; text-align: left; border-bottom: 1px solid rgb(148 163 184 / .3); }
+        .rem-tabla .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .rem-tabla tfoot tr:last-child { font-weight: 700; }
+        .rem-historial li { border-left: 3px solid rgb(148 163 184 / .5); padding-left: 10px; margin-top: 10px; }
+    </style>
+    <div class="rem-paneles">
+        {% if documento_remito %}
+        <section class="rem-panel">
+            <h2>{% translate "Cómo sale impreso" %}</h2>
+            <table class="rem-tabla">
+                <tr><th>{% translate "Origen" %}</th><td>{{ documento_remito.origen|linebreaksbr }}</td></tr>
+                <tr><th>{% translate "Destino" %}</th><td>{{ documento_remito.destino|linebreaksbr }}</td></tr>
+            </table>
+        </section>
+        {% endif %}
+
+        {# Columnas de la fila: n°, NPA, concepto, cantidad, unitario, importe. #}
+        {% for bloque in documento_remito.bloques %}
+        {% if bloque.filas %}
+        <section class="rem-panel" style="overflow-x: auto">
+            <h2>{{ bloque.titulo }}</h2>
+            <table class="rem-tabla">
+                <thead><tr>{% for columna in bloque.columnas %}<th{% if columna.numerica %} class="num"{% endif %}>{{ columna.titulo }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                    {% for fila in bloque.filas %}
+                    <tr><td class="num">{{ fila.0 }}</td><td>{{ fila.1 }}</td><td>{{ fila.2 }}</td><td class="num">{{ fila.3 }}</td><td class="num">{{ fila.4 }}</td><td class="num">{{ fila.5 }}</td></tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    {% for etiqueta, valor in bloque.totales %}
+                    <tr><td colspan="5" class="num">{{ etiqueta|linebreaksbr }}</td><td class="num">{{ valor }}</td></tr>
+                    {% endfor %}
+                </tfoot>
+            </table>
+        </section>
+        {% endif %}
+        {% endfor %}
+
+        {% if documento_remito.observaciones %}
+        <section class="rem-panel"><h2>{% translate "Observaciones" %}</h2>{{ documento_remito.observaciones|linebreaksbr }}</section>
+        {% endif %}
+
+        {% if form_entrega %}
+        <section class="rem-panel" id="entrega">
+            <h2>{% translate "Registrar entrega" %}</h2>
+            <form method="post" action="{% url 'admin:remito_remito_circuito' original.pk 'entregar' %}">
+                {% csrf_token %}
+                {% for campo in form_entrega %}
+                {{ campo.label_tag }}{{ campo }}{% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+                {% endfor %}
+                <button type="submit" class="rem-boton">{% translate "Confirmar entrega" %}</button>
+            </form>
+        </section>
+        {% endif %}
+
+        <section class="rem-panel" id="seguimiento">
+            <h2>{% translate "Seguimiento" %}</h2>
+            {% if form_novedad %}
+            <form method="post" action="{% url 'admin:remito_remito_circuito' original.pk 'novedad' %}">
+                {% csrf_token %}
+                {{ form_novedad.comentario.label_tag }}{{ form_novedad.comentario }}
+                <button type="submit" class="rem-boton">{% translate "Registrar novedad" %}</button>
+            </form>
+            {% endif %}
+            <ol class="rem-historial">
+                {% for evento in historial_remito %}
+                <li><small>{{ evento.fecha|date:"d/m/Y H:i" }}{% if evento.usuario %} · {{ evento.usuario.get_full_name|default:evento.usuario }}{% endif %}</small>{{ evento.texto|linebreaksbr }}</li>
+                {% empty %}
+                <li>{% translate "Todavía no hay novedades." %}</li>
+                {% endfor %}
+            </ol>
+        </section>
+    </div>
+    {% endif %}
+{% endblock %}

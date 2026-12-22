@@ -1,6 +1,7 @@
 {# Filtro por estado, técnico (si hay lista) y búsqueda. Recibe: estado, estados, q, placeholder, tecnicos, tecnico y, opcional, etiqueta_abiertas. #}
 <form method="get" class="filtros" role="search">
   {% if sucursal_filtro %}<input type="hidden" name="sucursal" value="{{ sucursal_filtro.pk }}">{% endif %}
+  {% if cliente_filtro %}<input type="hidden" name="cliente" value="{{ cliente_filtro.pk }}">{% endif %}
   <label class="campo campo--compacto">
     <span class="campo__etiqueta">Estado</span>
     <select name="estado" onchange="this.form.submit()">

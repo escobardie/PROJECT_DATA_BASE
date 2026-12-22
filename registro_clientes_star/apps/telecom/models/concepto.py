@@ -15,18 +15,23 @@ from apps.common.choices import (
     MonedaChoices,
 )
 
+from .npa import NpaTelecom
+
 
 class ConceptoTelecom(CodeModel):
     """
-    Ítem del catálogo de telecom: una tarea de mano de
-    obra o un material, con su precio unitario de
-    referencia.
+    Ítem de una NPA de Telecom: una tarea de mano de obra
+    o un material, con su código y precio unitario según
+    la lista que entrega Telecom.
 
-    Es el catálogo comercial. Un presupuesto no apunta
-    directamente a los cambios de precio de este catálogo:
-    cada línea de presupuesto (DetallePresupuestoTelecom)
-    guarda una copia histórica del precio al momento de
-    agregarse.
+    El tipo y la moneda los define la NPA a la que
+    pertenece (mano de obra en pesos, materiales en
+    dólares).
+
+    Un presupuesto no apunta directamente a los cambios de
+    precio de este catálogo: cada línea de presupuesto
+    (DetallePresupuestoTelecom) guarda una copia histórica
+    del precio al momento de agregarse.
     """
 
     CODE_PREFIX = CONCEPT_TELECOM_CODE_PREFIX
@@ -35,10 +40,27 @@ class ConceptoTelecom(CodeModel):
     # INFORMACIÓN GENERAL
     # ======================================================
 
+    npa = models.ForeignKey(
+        NpaTelecom,
+        on_delete=models.PROTECT,
+        related_name="items",
+        verbose_name=_("NPA"),
+    )
+
+    codigo_npa = models.CharField(
+        max_length=30,
+        blank=True,
+        db_index=True,
+        verbose_name=_("Código NPA"),
+        help_text=_("Código o posición del ítem en la NPA de Telecom."),
+    )
+
     tipo = models.CharField(
         max_length=20,
         choices=TipoConceptoTelecomChoices.choices,
+        editable=False,
         verbose_name=_("Tipo"),
+        help_text=_("Lo define la NPA."),
     )
 
     nombre = models.CharField(
@@ -66,7 +88,9 @@ class ConceptoTelecom(CodeModel):
         max_length=10,
         choices=MonedaChoices.choices,
         default=MonedaChoices.ARS,
+        editable=False,
         verbose_name=_("Moneda"),
+        help_text=_("La define la NPA."),
     )
 
     precio_unitario = models.DecimalField(
@@ -77,55 +101,71 @@ class ConceptoTelecom(CodeModel):
     )
 
     class Meta:
-        verbose_name = _("Concepto de telecom")
-        verbose_name_plural = _("Conceptos de telecom")
+        verbose_name = _("Ítem de NPA")
+        verbose_name_plural = _("Ítems de NPA")
 
         ordering = (
             "tipo",
+            "codigo_npa",
             "nombre",
         )
 
         constraints = [
             models.UniqueConstraint(
                 fields=(
-                    "tipo",
+                    "npa",
                     "nombre",
                 ),
-                name="unique_concepto_telecom_tipo_nombre",
+                name="unique_concepto_telecom_npa_nombre",
             )
         ]
 
     def __str__(self):
+        if self.codigo_npa:
+            return f"{self.codigo_npa} - {self.nombre}"
+
         return self.nombre
 
     # ======================================================
-    # MONEDA SEGÚN TIPO
+    # TIPO Y MONEDA SEGÚN LA NPA
     # ======================================================
     # El presupuesto Telecom suma la mano de obra en pesos
     # y los materiales en dólares (ver PresupuestoTelecom).
-    # Un concepto con otra moneda quedaría sumado en el
-    # subtotal equivocado, por eso la moneda depende del tipo.
+    # Por eso el tipo sale de la NPA y la moneda, del tipo.
 
     MONEDA_POR_TIPO = {
         TipoConceptoTelecomChoices.MANO_DE_OBRA: MonedaChoices.ARS,
         TipoConceptoTelecomChoices.MATERIAL: MonedaChoices.USD,
     }
 
+    def _tomar_tipo_de_la_npa(self):
+        if self.npa_id:
+            self.tipo = self.npa.tipo
+            self.moneda = self.MONEDA_POR_TIPO[self.tipo]
+
     def clean(self):
         super().clean()
 
-        esperada = self.MONEDA_POR_TIPO.get(self.tipo)
+        self._tomar_tipo_de_la_npa()
 
-        if esperada and self.moneda != esperada:
-            raise ValidationError(
-                {
-                    "moneda": _(
-                        "Los conceptos de tipo %(tipo)s deben "
-                        "cargarse en %(moneda)s."
-                    )
-                    % {
-                        "tipo": self.get_tipo_display(),
-                        "moneda": esperada.label,
-                    }
-                }
+        if self.npa_id and self.codigo_npa:
+            repetido = (
+                ConceptoTelecom.objects
+                .filter(npa_id=self.npa_id, codigo_npa=self.codigo_npa)
+                .exclude(pk=self.pk)
+                .exists()
             )
+
+            if repetido:
+                raise ValidationError(
+                    {
+                        "codigo_npa": _(
+                            "Ya hay un ítem con ese código en esta NPA."
+                        )
+                    }
+                )
+
+    def save(self, *args, **kwargs):
+        self._tomar_tipo_de_la_npa()
+
+        super().save(*args, **kwargs)

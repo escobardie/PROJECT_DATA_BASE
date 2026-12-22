@@ -1,0 +1,90 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Presupuestos Telecom{% endblock %}
+
+{% block contenido %}
+<section class="encabezado encabezado--con-boton">
+  <h1>Presupuestos Telecom</h1>
+  <span class="acciones-encabezado">
+    {% if puede_exportar %}<a class="boton boton--secundario" href="{% querystring formato="csv" page=None %}">Exportar CSV</a>{% endif %}
+    {% if puede_crear %}<a class="boton boton--primario" href="{% url 'portal:telecom_nuevo' %}">Nuevo presupuesto</a>{% endif %}
+  </span>
+</section>
+
+{% if sucursal_filtro %}
+<div class="mensaje mensaje--info filtro-activo" role="status">
+  <span>Sucursal: <strong>{{ sucursal_filtro.nombre }}</strong></span>
+  <a href="{% querystring sucursal=None page=None %}">Quitar filtro</a>
+</div>
+{% endif %}
+
+<form method="get" class="filtros" role="search">
+  {% if sucursal_filtro %}<input type="hidden" name="sucursal" value="{{ sucursal_filtro.pk }}">{% endif %}
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Estado</span>
+    <select name="estado" onchange="this.form.submit()">
+      <option value="abiertas"{% if estado == "abiertas" %} selected{% endif %}>Abiertos</option>
+      <option value="todas"{% if estado == "todas" %} selected{% endif %}>Todos</option>
+      {% for valor, etiqueta in estados %}
+      <option value="{{ valor }}"{% if estado == valor %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Trabajo</span>
+    <select name="tipo" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      {% for valor, etiqueta in tipos %}
+      <option value="{{ valor }}"{% if tipo == valor %} selected{% endif %}>{{ etiqueta }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Zona</span>
+    <select name="zona" onchange="this.form.submit()">
+      <option value="">Todas</option>
+      {% for z in zonas %}
+      <option value="{{ z.pk }}"{% if zona == z.pk %} selected{% endif %}>{{ z.provincia }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="campo campo--compacto">
+    <span class="campo__etiqueta">Remito</span>
+    <select name="remito" onchange="this.form.submit()">
+      <option value="">Todos</option>
+      <option value="con"{% if remito == "con" %} selected{% endif %}>Con remito</option>
+      <option value="sin"{% if remito == "sin" %} selected{% endif %}>Sin remito</option>
+    </select>
+  </label>
+  <label class="campo campo--compacto campo--crece">
+    <span class="campo__etiqueta">Buscar</span>
+    <input type="search" name="q" value="{{ q }}" placeholder="Código, remito, WO, sitio o sucursal">
+  </label>
+  <button type="submit" class="boton boton--secundario">Filtrar</button>
+</form>
+
+{% if presupuestos %}
+<ul class="lista">
+  {% for p in presupuestos %}
+  <li>
+    <a class="fila" href="{% url 'portal:telecom_detalle' p.pk %}">
+      <div class="fila__principal">
+        <span class="fila__codigo">{{ p.codigo }}{% if p.codigo_wo %} · WO {{ p.codigo_wo }}{% endif %} · {{ p.get_tipo_trabajo_display }}</span>
+        <span class="fila__titulo">{{ p.sitio_obra }}</span>
+        <span class="fila__detalle">{{ p.sucursal.nombre }}{% if p.zona %} · {{ p.zona.provincia }}{% endif %}{% if p.remito %} · Remito N° {{ p.remito }}{% endif %}</span>
+      </div>
+      <div class="fila__lateral">
+        <span class="estado estado--{{ p.estado|lower }}">{{ p.get_estado_display }}</span>
+        <span class="fila__importe">ARS {{ p.total_mano_obra_ajustado|floatformat:"2g" }}</span>
+        <span class="fila__importe">USD {{ p.subtotal_materiales|floatformat:"2g" }}</span>
+        <span class="fila__fecha">{{ p.fecha_solicitud|date:"d/m/Y" }}</span>
+      </div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% include "portal/_parciales/paginacion.html" %}
+{% else %}
+<p class="vacio">No hay presupuestos para mostrar con este filtro.</p>
+{% endif %}
+{% endblock %}

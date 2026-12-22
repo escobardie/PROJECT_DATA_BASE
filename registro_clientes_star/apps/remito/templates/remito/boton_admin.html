@@ -1,0 +1,8 @@
+{% load i18n %}{% if mostrar %}
+<li class="cs-action">
+    <form method="post" action="{% url 'admin:remito_remito_desde' tipo origen.pk %}" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" class="button" title="{% translate 'Crea un borrador con lo que falta entregar' %}">{% translate "Generar remito" %}</button>
+    </form>
+</li>
+{% endif %}

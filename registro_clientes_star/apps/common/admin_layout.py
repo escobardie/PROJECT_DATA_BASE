@@ -9,6 +9,8 @@ Diseño común de los formularios del admin: ficha + planilla + pestañas.
   "detalles"), ese inline se muestra como planilla de ventas
   inmediatamente debajo de la ficha, con el resumen en vivo de
   ``planilla_resumen_template`` al lado (ver common/js/planilla.js).
+  Puede ser una tupla de prefijos: varios bloques de líneas, uno
+  debajo del otro, con un solo resumen que los suma a todos.
 
 Uso::
 
@@ -39,6 +41,18 @@ class FichaAdminMixin:
         # Los formularios sin plantilla propia usan la común.
         if self.planilla_inline and not self.change_form_template:
             self.change_form_template = PLANTILLA_FICHA
+
+    @property
+    def planilla_prefijos(self):
+        """Prefijos de los inlines que forman la planilla."""
+
+        if not self.planilla_inline:
+            return ()
+
+        if isinstance(self.planilla_inline, str):
+            return (self.planilla_inline,)
+
+        return tuple(self.planilla_inline)
 
     # ------------------------------------------------------
     # Secciones -> ficha + pestañas

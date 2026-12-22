@@ -21,6 +21,7 @@ from django.views.generic import DetailView, FormView, ListView
 
 from apps.common import presupuesto_opciones
 from apps.common.choices import EstadoProyectoChoices
+from apps.cuenta_cliente.models import CuentaCliente
 from apps.orden_trabajo.models import OrdenTrabajo
 from apps.proyecto.models import Proyecto, ProyectoArchivo, ProyectoDetalle
 from apps.proyecto.services.archivo import (
@@ -145,6 +146,15 @@ class ProyectoListaView(
             elif estado != "todas":
                 queryset = queryset.filter(estado=estado)
 
+        self.cliente = None
+        valor = self.request.GET.get("cliente", "")
+
+        if valor.isdigit():
+            # Desde la ficha del cliente: todas sus sucursales. El
+            # queryset ya trae el alcance del rol.
+            self.cliente = CuentaCliente.objects.filter(pk=int(valor)).first()
+            queryset = queryset.filter(sucursal__cuenta_cliente_id=int(valor))
+
         busqueda = self.request.GET.get("q", "").strip()
 
         if busqueda:
@@ -171,6 +181,7 @@ class ProyectoListaView(
                 "estados": EstadoProyectoChoices.choices,
                 "q": self.request.GET.get("q", "").strip(),
                 "esperando_respuesta": self.esperando_respuesta,
+                "cliente_filtro": self.cliente,
                 "ver_importes": puede_ver_costos_proyecto(usuario),
                 "puede_crear": puede_crear_proyectos(usuario),
             }

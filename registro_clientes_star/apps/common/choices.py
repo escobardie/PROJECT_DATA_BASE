@@ -469,6 +469,18 @@ class EstadoPresupuestoTelecomChoices(models.TextChoices):
     RECHAZADO = "RECHAZADO", _("Rechazado")
     CANCELADO = "CANCELADO", _("Cancelado")
 
+
+class EstadoRemitoChoices(models.TextChoices):
+    """
+    Estados del remito (apps/remito).
+    """
+
+    BORRADOR = "BORRADOR", _("Borrador")
+    EMITIDO = "EMITIDO", _("Emitido")
+    ENTREGADO = "ENTREGADO", _("Entregado")
+    ANULADO = "ANULADO", _("Anulado")
+
+
 class UnidadMedidaChoices(models.TextChoices):
     """
     Unidades de medida disponibles para los conceptos comerciales.

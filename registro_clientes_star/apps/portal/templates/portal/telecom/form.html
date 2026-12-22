@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}{% if presupuesto %}Editar {{ presupuesto.codigo }}{% else %}Nuevo presupuesto Telecom{% endif %}{% endblock %}
+
+{% block contenido %}
+{% if presupuesto %}
+<p class="migas"><a href="{% url 'portal:telecom_detalle' presupuesto.pk %}">← {{ presupuesto.codigo }}</a></p>
+{% elif volver_sucursal %}
+<p class="migas"><a href="{% url 'portal:sucursal_detalle' volver_sucursal %}">← Sucursal</a></p>
+{% else %}
+<p class="migas"><a href="{% url 'portal:telecom_lista' %}">← Presupuestos Telecom</a></p>
+{% endif %}
+
+<section class="encabezado">
+  <h1>{% if presupuesto %}Editar {{ presupuesto.codigo }}{% else %}Nuevo presupuesto Telecom{% endif %}</h1>
+  {% if presupuesto %}<p class="encabezado__codigo">Zona {{ presupuesto.zona.provincia }} (× {{ presupuesto.factor_multiplicador_zona|floatformat:2 }}) · {% if presupuesto.recargo %}{{ presupuesto.recargo }}{% else %}sin recargo{% endif %}.{% if presupuesto.estado != 'BORRADOR' %} La sucursal, la zona y el recargo solo se cambian en borrador.{% endif %}</p>{% endif %}
+</section>
+
+<section class="panel panel--angosto">
+  <form method="post" class="formulario" novalidate>
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" %}
+    <div class="acciones">
+      <button type="submit" class="boton boton--primario">{% if presupuesto %}Guardar{% else %}Crear presupuesto{% endif %}</button>
+      <a class="boton boton--secundario" href="{% if presupuesto %}{% url 'portal:telecom_detalle' presupuesto.pk %}{% else %}{% url 'portal:telecom_lista' %}{% endif %}">Cancelar</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

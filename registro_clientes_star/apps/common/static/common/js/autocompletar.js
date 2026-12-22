@@ -153,27 +153,56 @@
 
     // ---------------------------------------------- autocompletar
 
-    function completar(select) {
-        var pk = select.value;
-        if (!pk) return;
-
+    function pedirDatos(select, pk) {
         var url = select.getAttribute("data-autocompletar-url")
             .replace(/\/0\/$/, "/" + pk + "/");
-        var campos = leerJSON(select, "data-autocompletar-campos", {});
-        var siVacio = leerJSON(select, "data-autocompletar-si-vacio", []);
 
-        var pedido = cache[url] || (cache[url] = fetch(url, {
+        return cache[url] || (cache[url] = fetch(url, {
             credentials: "same-origin",
             headers: { "X-Requested-With": "XMLHttpRequest" },
         }).then(function (r) {
             if (!r.ok) throw new Error(r.status);
             return r.json();
+        }).catch(function (error) {
+            delete cache[url];
+            throw error;
         }));
+    }
 
-        pedido.then(function (datos) {
+    // Campos que respetan lo escrito a mano: se completan si están
+    // vacíos o si conservan el dato del elemento elegido antes.
+    function completarConservando(select, destino, valor, soloRecordar) {
+        var el = campoEditable(select, destino);
+        if (!el) return;
+        select._autocompletado = select._autocompletado || {};
+        var libre = !el.value.trim() || el.value === select._autocompletado[destino];
+        select._autocompletado[destino] = valor;
+        if (libre && !soloRecordar) escribir(select, destino, valor, false);
+    }
+
+    function completar(select) {
+        var pk = select.value;
+        if (!pk) {
+            var alVaciar = leerJSON(select, "data-autocompletar-al-vaciar", {});
+            Object.keys(alVaciar).forEach(function (destino) {
+                escribir(select, destino, alVaciar[destino], true);
+            });
+            return;
+        }
+
+        var campos = leerJSON(select, "data-autocompletar-campos", {});
+        var siVacio = leerJSON(select, "data-autocompletar-si-vacio", []);
+        var conservar = leerJSON(select, "data-autocompletar-conservar", []);
+
+        pedirDatos(select, pk).then(function (datos) {
+            if (select.value !== pk) return; // ya se eligió otro
             Object.keys(campos).forEach(function (destino) {
                 var valor = datos[campos[destino]];
                 if (valor === undefined) return;
+                if (conservar.indexOf(destino) !== -1) {
+                    completarConservando(select, destino, valor);
+                    return;
+                }
                 var esNumero = /^-?\d+(\.\d+)?$/.test(String(valor)) &&
                     (campoEditable(select, destino) || {}).tagName !== "SELECT";
                 var etiquetas = datos._etiquetas || {};
@@ -190,8 +219,23 @@
             select.dataset.autocompletadoNombre = datos.nombre || "";
 
             recalcular(select);
-        }).catch(function () {
-            delete cache[url];
+        }).catch(function () {});
+    }
+
+    // Al abrir un registro guardado se recuerda el dato del elemento
+    // ya elegido, para saber si el campo se escribió a mano.
+    function recordarIniciales() {
+        document.querySelectorAll(SELECTOR).forEach(function (select) {
+            var conservar = leerJSON(select, "data-autocompletar-conservar", []);
+            var pk = select.value;
+            if (!conservar.length || !pk) return;
+            var campos = leerJSON(select, "data-autocompletar-campos", {});
+            pedirDatos(select, pk).then(function (datos) {
+                if (select.value !== pk) return;
+                conservar.forEach(function (destino) {
+                    completarConservando(select, destino, datos[campos[destino]], true);
+                });
+            }).catch(function () {});
         });
     }
 
@@ -238,7 +282,9 @@
 
     if (document.readyState === "loading") {
         document.addEventListener("DOMContentLoaded", engancharJQuery);
+        document.addEventListener("DOMContentLoaded", recordarIniciales);
     } else {
         engancharJQuery();
+        recordarIniciales();
     }
 })();

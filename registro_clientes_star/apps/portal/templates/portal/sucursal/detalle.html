@@ -196,6 +196,38 @@
     </section>
     {% endif %}
 
+    {% if presupuestos_telecom is not None %}
+    <section class="panel" id="telecom">
+      <div class="panel__titulo">
+        <h2>Presupuestos Telecom</h2>
+        {% if puede_crear_telecom %}<a class="boton boton--secundario" href="{% url 'portal:telecom_nuevo' %}?sucursal={{ sucursal.pk }}">Nuevo presupuesto Telecom</a>{% endif %}
+      </div>
+      {% if presupuestos_telecom %}
+      <ul class="lista lista--compacta">
+        {% for p in presupuestos_telecom %}
+        <li>
+          <a class="fila" href="{% url 'portal:telecom_detalle' p.pk %}">
+            <div class="fila__principal">
+              <span class="fila__codigo">{{ p.codigo }}{% if p.codigo_wo %} · WO {{ p.codigo_wo }}{% endif %}</span>
+              <span class="fila__titulo">{{ p.sitio_obra }}</span>
+            </div>
+            <div class="fila__lateral">
+              <span class="estado estado--{{ p.estado|lower }}">{{ p.get_estado_display }}</span>
+              <span class="fila__fecha">{{ p.fecha_solicitud|date:"d/m/Y" }}</span>
+            </div>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% if total_presupuestos_telecom > presupuestos_telecom|length %}
+      <p><a href="{% url 'portal:telecom_lista' %}?sucursal={{ sucursal.pk }}&amp;estado=todas">Ver los {{ total_presupuestos_telecom }} presupuestos</a></p>
+      {% endif %}
+      {% else %}
+      <p class="vacio">Sin presupuestos Telecom.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {% if instalaciones is not None %}
     <section class="panel">
       <div class="panel__titulo">

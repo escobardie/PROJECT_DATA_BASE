@@ -1,0 +1,136 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Remito {{ remito.numero_completo|default:remito.codigo }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:remito_lista' %}">← Remitos</a></p>
+
+<section class="encabezado encabezado--con-boton">
+  <div>
+    <p class="encabezado__codigo">{{ remito.codigo }} · {{ remito.fecha|date:"d/m/Y" }}</p>
+    <h1>{% if remito.numero_completo %}Remito N° {{ remito.numero_completo }}{% else %}Remito sin número{% endif %}</h1>
+    <p class="encabezado__roles"><span class="estado estado--{{ remito.estado|lower }}">{{ remito.get_estado_display }}</span></p>
+  </div>
+  <span class="acciones-encabezado">
+    <a class="boton boton--secundario" href="{% url 'portal:remito_pdf' remito.pk %}" target="_blank" rel="noopener">{% if remito.es_borrador %}Vista previa PDF{% else %}Remito PDF{% endif %}</a>
+    {% if modificar %}<a class="boton boton--secundario" href="{% url 'portal:remito_modificar' remito.pk %}">Modificar remito</a>{% endif %}
+    {% if editar %}<a class="boton boton--secundario" href="{% url 'portal:remito_editar' remito.pk %}">Editar datos</a>{% endif %}
+  </span>
+</section>
+
+{% if remito.estado == "ANULADO" %}
+<div class="mensaje mensaje--warning" role="status">Remito anulado el {{ remito.fecha_anulacion|date:"d/m/Y H:i" }}{% if remito.usuario_anulacion %} por {{ remito.usuario_anulacion.get_full_name }}{% endif %}: {{ remito.motivo_anulacion }}</div>
+{% elif remito.es_borrador %}
+<div class="mensaje mensaje--info" role="status">Es un borrador: recibe su número al emitirlo.</div>
+{% endif %}
+
+{% include "portal/_parciales/acciones.html" with url_accion="portal:remito_accion" objeto=remito %}
+
+<div class="columna">
+<div class="columnas">
+<section class="panel">
+  <h2>Datos</h2>
+  <dl class="datos">
+    <div><dt>Cliente</dt><dd>{{ remito.sucursal.cuenta_cliente }}</dd></div>
+    <div><dt>Sucursal</dt><dd><a href="{% url 'portal:sucursal_detalle' remito.sucursal.pk %}">{{ remito.sucursal.nombre }}</a></dd></div>
+    <div><dt>Entrega en</dt><dd>{{ remito.domicilio_entrega|default:remito.sucursal.domicilio }}</dd></div>
+    <div><dt>Referencia</dt><dd>{{ remito.referencia|default:"—" }}</dd></div>
+    <div><dt>Generado desde</dt><dd>{% if remito.presupuesto_telecom %}{% if ver_telecom %}<a href="{% url 'portal:telecom_detalle' remito.presupuesto_telecom.pk %}">{{ remito.presupuesto_telecom.codigo }}</a>{% else %}{{ remito.presupuesto_telecom.codigo }}{% endif %} · Presupuesto {{ remito.presupuesto_telecom.get_estado_display|lower }}{% elif remito.proyecto %}<a href="{% url 'portal:proyecto_detalle' remito.proyecto.pk %}">{{ remito.proyecto.codigo }}</a>{% else %}Remito suelto{% endif %}</dd></div>
+    {% if not documento %}<div><dt>Precios en el PDF</dt><dd>{{ remito.mostrar_precios|yesno:"Sí,No" }}</dd></div>{% endif %}
+    {% if documento %}<div><dt>Origen</dt><dd>{{ documento.origen|linebreaksbr }}</dd></div>
+    <div><dt>Destino</dt><dd>{{ documento.destino|linebreaksbr }}</dd></div>{% endif %}
+    {% if remito.fecha_emision %}<div><dt>Emitido</dt><dd>{{ remito.fecha_emision|date:"d/m/Y H:i" }}{% if remito.usuario_emision %} · {{ remito.usuario_emision.get_full_name }}{% endif %}</dd></div>{% endif %}
+    {% if remito.fecha_entrega %}<div><dt>Entregado</dt><dd>{{ remito.fecha_entrega|date:"d/m/Y H:i" }} · Recibió {{ remito.recibido_por }}</dd></div>{% endif %}
+  </dl>
+  {% firstof documento.observaciones remito.observaciones as observaciones %}
+  {% if observaciones %}
+  <h3>Observaciones</h3>
+  <p class="texto">{{ observaciones|linebreaksbr }}</p>
+  {% endif %}
+</section>
+
+<section class="panel" id="seguimiento">
+  <h2>Seguimiento</h2>
+  {% if form_seguimiento %}
+  <form method="post" action="{% url 'portal:remito_seguimiento' remito.pk %}" class="formulario">
+    {% csrf_token %}
+    {% include "portal/_parciales/campos.html" with form=form_seguimiento %}
+    <button type="submit" class="boton boton--primario">Registrar novedad</button>
+  </form>
+  {% endif %}
+  {% if historial %}
+  <ol class="historial">
+    {% for evento in historial %}
+    <li>
+      <p class="historial__meta">{{ evento.fecha|date:"d/m/Y H:i" }}{% if evento.usuario %} · {{ evento.usuario.get_full_name|default:evento.usuario }}{% endif %}</p>
+      <p class="texto">{{ evento.texto|linebreaksbr }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="vacio">Todavía no hay novedades.</p>
+  {% endif %}
+</section>
+</div>
+
+{% if documento %}
+{# Columnas de la fila: n°, NPA, concepto, cantidad, unitario, importe. #}
+{% for bloque in documento.bloques %}
+{% if bloque.filas %}
+<section class="panel">
+  <h2>{{ bloque.titulo }}</h2>
+  <ul class="items">
+    {% for fila in bloque.filas %}
+    <li class="item">
+      <div class="item__principal">
+        <span class="item__descripcion">{{ fila.2 }}</span>
+        <span class="fila__detalle">{% if fila.1 %}NPA {{ fila.1 }} · {% endif %}{{ fila.3 }} × {{ fila.4 }}</span>
+      </div>
+      <div class="item__lateral"><span class="item__importe">{{ fila.5 }}</span></div>
+    </li>
+    {% endfor %}
+  </ul>
+  <dl class="totales">
+    {% for etiqueta, valor in bloque.totales %}
+    <div{% if forloop.last %} class="totales__total"{% endif %}><dt>{{ etiqueta|linebreaksbr }}</dt><dd>{{ valor }}</dd></div>
+    {% endfor %}
+  </dl>
+</section>
+{% endif %}
+{% endfor %}
+{% else %}
+<section class="panel" id="items">
+  <div class="panel__titulo">
+    <h2>Ítems</h2>
+    {% if editar %}<a class="boton boton--secundario" href="{% url 'portal:remito_item_nuevo' remito.pk %}">Agregar ítem</a>{% endif %}
+  </div>
+  {% if items %}
+  <ul class="items">
+    {% for item in items %}
+    <li class="item">
+      <div class="item__principal">
+        <span class="item__descripcion">{{ item.descripcion|linebreaksbr }}</span>
+        <span class="fila__detalle">{% if item.codigo %}{{ item.codigo }} · {% endif %}{{ item.cantidad|floatformat:"-2" }} {{ item.get_unidad_display|lower }}{% if remito.mostrar_precios %} × {{ item.moneda }} {{ item.precio_unitario|floatformat:"2g" }}{% endif %}</span>
+      </div>
+      <div class="item__lateral">
+        {% if remito.mostrar_precios %}<span class="item__importe">{{ item.moneda }} {{ item.subtotal|floatformat:"2g" }}</span>{% endif %}
+        {% if editar %}
+        <span class="equipo-tecnico__acciones">
+          <a class="boton boton--texto" href="{% url 'portal:remito_item' remito.pk item.pk %}">Editar</a>
+          <form method="post" action="{% url 'portal:remito_item_quitar' remito.pk item.pk %}" onsubmit="return confirm('¿Quitar este ítem del remito?')">
+            {% csrf_token %}
+            <button type="submit" class="boton boton--texto boton--texto-peligro">Quitar</button>
+          </form>
+        </span>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="vacio">Sin ítems{% if editar %}: agregá el primero con «Agregar ítem»{% endif %}.</p>
+  {% endif %}
+</section>
+{% endif %}
+</div>
+{% endblock %}

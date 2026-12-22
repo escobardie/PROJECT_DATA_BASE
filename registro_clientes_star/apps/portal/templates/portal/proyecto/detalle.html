@@ -1,4 +1,5 @@
 {% extends "portal/base.html" %}
+{% load remitos %}
 
 {% block titulo %}{{ proyecto.codigo }}{% endblock %}
 
@@ -211,6 +212,8 @@
       {% endif %}
     </section>
     {% endif %}
+
+    {% panel_remitos proyecto %}
   </div>
 </div>
 {% endblock %}

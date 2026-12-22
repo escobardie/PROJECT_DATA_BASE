@@ -20,7 +20,14 @@ from apps.usuarios.services.permisos import (
 
 from apps.perfil.permisos import puede_gestionar_personal
 
-from .reglas import puede_consultar_catalogo, puede_consultar_sucursales, puede_ver_agenda_obras
+from .reglas import (
+    puede_consultar_catalogo,
+    puede_consultar_clientes,
+    puede_consultar_sucursales,
+    puede_consultar_telecom,
+    puede_ver_agenda_obras,
+    puede_consultar_remitos,
+)
 
 
 def _siempre(usuario) -> bool:
@@ -66,6 +73,21 @@ ENTRADAS = (
         "Proyectos",
         "portal:proyecto_lista",
         puede_ver_proyectos,
+    ),
+    EntradaMenu(
+        "Telecom",
+        "portal:telecom_lista",
+        puede_consultar_telecom,
+    ),
+    EntradaMenu(
+        "Remitos",
+        "portal:remito_lista",
+        puede_consultar_remitos,
+    ),
+    EntradaMenu(
+        "Clientes",
+        "portal:cliente_lista",
+        puede_consultar_clientes,
     ),
     EntradaMenu(
         "Sucursales",

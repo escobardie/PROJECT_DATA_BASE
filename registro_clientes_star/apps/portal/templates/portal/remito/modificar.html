@@ -1,0 +1,52 @@
+{% extends "portal/base.html" %}
+
+{% block titulo %}Modificar remito {{ remito.numero_completo }}{% endblock %}
+
+{% block contenido %}
+<p class="migas"><a href="{% url 'portal:remito_detalle' remito.pk %}">← Remito N° {{ remito.numero_completo }}</a></p>
+
+<section class="encabezado">
+  <h1>Modificar remito</h1>
+  <p class="fila__detalle">Cambia los textos y lo que se imprime. Los ítems y precios se cambian en el presupuesto.</p>
+</section>
+
+<form method="post" class="columna" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}<p class="campo__error">{{ error }}</p>{% endfor %}
+  <div class="columnas">
+    <section class="panel">
+      <h2>Datos</h2>
+      <div class="formulario">
+        {% for campo in form.campos_texto %}
+        <label class="campo">
+          <span class="campo__etiqueta">{{ campo.label }}{% if campo.field.required %} *{% endif %}</span>
+          {{ campo }}
+          {% if campo.help_text %}<span class="campo__ayuda">{{ campo.help_text }}</span>{% endif %}
+          {% for error in campo.errors %}<span class="campo__error">{{ error }}</span>{% endfor %}
+        </label>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Qué mostrar</h2>
+      <p class="campo__ayuda">Destildá lo que no querés que aparezca en el PDF.</p>
+      <div class="casillas">
+        {% for campo in form.campos_visibles %}
+        <label class="casilla">{{ campo }} <span>{{ campo.label }}</span></label>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="acciones">
+    <button type="submit" name="accion" value="guardar" class="boton boton--primario">Guardar</button>
+    <button type="submit" name="accion" value="vista_previa" formtarget="_blank" class="boton boton--secundario">Vista previa</button>
+    {% if tiene_configuracion %}
+    <button type="submit" name="accion" value="restablecer" class="boton boton--secundario"
+            onclick="return confirm('¿Volver al diseño base? Se pierden los cambios hechos en este remito.')">Volver al diseño base</button>
+    {% endif %}
+    <a class="boton boton--secundario" href="{% url 'portal:remito_detalle' remito.pk %}">Cancelar</a>
+  </div>
+</form>
+{% endblock %}

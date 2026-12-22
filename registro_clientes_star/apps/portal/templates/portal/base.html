@@ -67,6 +67,10 @@
     {% block contenido %}{% endblock %}
   </main>
 
+  <footer class="pie">
+    <a href="{% url 'portal:cache' %}">¿Ves algo desactualizado? Borrar caché</a>
+  </footer>
+
   {% block scripts %}{% endblock %}
 </body>
 </html>

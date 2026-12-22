@@ -483,7 +483,7 @@ class OrdenTrabajo(CodeModel):
 
         # Una OT nueva no puede colgarse de un proyecto que el
         # cliente todavía no aceptó (o que ya se cerró), ni de un
-        # presupuesto Telecom rechazado o cancelado: sería un
+        # presupuesto Telecom que no esté aprobado: sería un
         # segundo circuito de aprobación.
         if self._state.adding:
             from apps.common.choices import (
@@ -500,12 +500,14 @@ class OrdenTrabajo(CodeModel):
                     "o en ejecución."
                 )
 
-            if self.presupuesto_telecom_id and self.presupuesto_telecom.estado in (
-                EstadoPresupuestoTelecomChoices.RECHAZADO,
-                EstadoPresupuestoTelecomChoices.CANCELADO,
+            if (
+                self.presupuesto_telecom_id
+                and self.presupuesto_telecom.estado
+                != EstadoPresupuestoTelecomChoices.APROBADO
             ):
                 errores["presupuesto_telecom"] = _(
-                    "El presupuesto Telecom está rechazado o cancelado."
+                    "Solo se generan órdenes de presupuestos Telecom "
+                    "aprobados."
                 )
 
         tiene_origen = any(

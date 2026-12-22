@@ -56,6 +56,7 @@ urlpatterns = [
     path("manifest.webmanifest", app.manifiesto, name="manifiesto"),
     path("sw.js", app.service_worker, name="service_worker"),
     path("sin-conexion/", app.sin_conexion, name="sin_conexion"),
+    path("cache/", app.CacheView.as_view(), name="cache"),
 
     # Instalaciones
     path("instalaciones/", views.InstalacionListaView.as_view(), name="instalacion_lista"),
@@ -162,5 +163,67 @@ urlpatterns = [
         views.SucursalEquipoNuevoView.as_view(),
         name="sucursal_equipo_nuevo",
     ),
+    # Presupuestos Telecom
+    path("telecom/", views.TelecomListaView.as_view(), name="telecom_lista"),
+    path("telecom/nuevo/", views.TelecomCrearView.as_view(), name="telecom_nuevo"),
+    path("telecom/<int:pk>/", views.TelecomDetalleView.as_view(), name="telecom_detalle"),
+    path("telecom/<int:pk>/editar/", views.TelecomEditarView.as_view(), name="telecom_editar"),
+    path("telecom/<int:pk>/presupuesto.pdf", views.TelecomPresupuestoPdfView.as_view(), name="telecom_pdf"),
+    path(
+        "telecom/<int:pk>/accion/<slug:accion>/",
+        views.TelecomAccionView.as_view(),
+        name="telecom_accion",
+    ),
+    path(
+        "telecom/<int:pk>/lineas/<slug:bloque>/nueva/",
+        views.LineaTelecomView.as_view(),
+        name="telecom_linea_nueva",
+    ),
+    path(
+        "telecom/<int:pk>/lineas/<int:linea_pk>/",
+        views.LineaTelecomView.as_view(),
+        name="telecom_linea",
+    ),
+    path(
+        "telecom/<int:pk>/lineas/<int:linea_pk>/quitar/",
+        views.LineaTelecomEliminarView.as_view(),
+        name="telecom_linea_quitar",
+    ),
+    # Remitos
+    path("remitos/", views.RemitoListaView.as_view(), name="remito_lista"),
+    path("remitos/diseno/", views.RemitoDisenoView.as_view(), name="remito_diseno"),
+    path("remitos/nuevo/", views.RemitoCrearView.as_view(), name="remito_nuevo"),
+    path(
+        "remitos/desde/<slug:tipo>/<int:origen_pk>/",
+        views.RemitoDesdeView.as_view(),
+        name="remito_desde",
+    ),
+    path("remitos/<int:pk>/", views.RemitoDetalleView.as_view(), name="remito_detalle"),
+    path("remitos/<int:pk>/editar/", views.RemitoEditarView.as_view(), name="remito_editar"),
+    path("remitos/<int:pk>/modificar/", views.RemitoModificarView.as_view(), name="remito_modificar"),
+    path("remitos/<int:pk>/remito.pdf", views.RemitoPdfView.as_view(), name="remito_pdf"),
+    path(
+        "remitos/<int:pk>/accion/<slug:accion>/",
+        views.RemitoAccionView.as_view(),
+        name="remito_accion",
+    ),
+    path(
+        "remitos/<int:pk>/seguimiento/",
+        views.RemitoSeguimientoView.as_view(),
+        name="remito_seguimiento",
+    ),
+    path("remitos/<int:pk>/items/nuevo/", views.RemitoItemView.as_view(), name="remito_item_nuevo"),
+    path(
+        "remitos/<int:pk>/items/<int:item_pk>/",
+        views.RemitoItemView.as_view(),
+        name="remito_item",
+    ),
+    path(
+        "remitos/<int:pk>/items/<int:item_pk>/quitar/",
+        views.RemitoItemEliminarView.as_view(),
+        name="remito_item_quitar",
+    ),
+
+    path("clientes/", views.ClienteListaView.as_view(), name="cliente_lista"),
     path("clientes/<int:pk>/", views.ClienteDetalleView.as_view(), name="cliente_detalle"),
 ]

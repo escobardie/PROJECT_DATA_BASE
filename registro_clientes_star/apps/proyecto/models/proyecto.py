@@ -657,6 +657,29 @@ class Proyecto(CodeModel):
             )
 
         # ==================================================
+        # CLIENTE TELECOM
+        # ==================================================
+
+        # Telecom y sus sucursales solo trabajan con ítems de
+        # Telecom (Presupuesto Telecom), no con el catálogo.
+        # Se controla al crear o al cambiar la sucursal, para
+        # no bloquear proyectos cargados antes de esta regla.
+
+        if self.sucursal_id and self._sucursal_cambio():
+            from apps.telecom.models import ConfiguracionTelecom
+
+            cliente_telecom = ConfiguracionTelecom.cliente_id()
+
+            if (
+                cliente_telecom
+                and self.sucursal.cuenta_cliente_id == cliente_telecom
+            ):
+                errores["sucursal"] = _(
+                    "Las sucursales de Telecom solo usan ítems de "
+                    "Telecom: cargá un Presupuesto Telecom."
+                )
+
+        # ==================================================
         # ERRORES
         # ==================================================
 
@@ -665,6 +688,21 @@ class Proyecto(CodeModel):
                 errores
             )
         
+    def _sucursal_cambio(self):
+        """Indica si el proyecto es nuevo o cambia de sucursal."""
+
+        if not self.pk:
+            return True
+
+        anterior = (
+            type(self).objects
+            .filter(pk=self.pk)
+            .values_list("sucursal_id", flat=True)
+            .first()
+        )
+
+        return anterior != self.sucursal_id
+
     # ======================================================
     # REPRESENTACIÓN
     # ======================================================

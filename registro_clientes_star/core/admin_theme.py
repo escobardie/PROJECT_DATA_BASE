@@ -34,6 +34,7 @@ MENU = (
             ("proyecto", "proyecto", _("Proyectos"), "folder_open"),
             ("orden_trabajo", "ordentrabajo", _("Órdenes de trabajo"), "assignment"),
             ("instalacion", "instalacion", _("Instalaciones"), "construction"),
+            ("remito", "remito", _("Remitos"), "local_shipping"),
         ),
     ),
     (
@@ -74,8 +75,10 @@ MENU = (
         _("Configuración telecom"),
         True,
         (
+            ("telecom", "configuraciontelecom", _("Cliente Telecom"), "apartment"),
+            ("telecom", "npatelecom", _("NPA"), "request_quote"),
+            ("telecom", "conceptotelecom", _("Ítems de NPA"), "list_alt"),
             ("telecom", "zonatelecom", _("Zonas"), "map"),
-            ("telecom", "conceptotelecom", _("Conceptos"), "list_alt"),
             ("telecom", "recargotelecom", _("Recargos"), "trending_up"),
         ),
     ),

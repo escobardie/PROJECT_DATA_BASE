@@ -13,6 +13,8 @@ Cada módulo aporta un "contexto" con sus valores sugeridos:
         "observaciones": "...", "moneda": "pesos argentinos",
         "fecha": date,
     }
+
+Los remitos agregan "base": el diseño del que parten (apps/remito).
 """
 
 from datetime import date
@@ -30,10 +32,26 @@ SECCIONES = (
     ("mostrar_precios", "Precio unitario e importe de cada ítem", True),
     ("mostrar_totales", "Totales", True),
     ("mas_iva", "Leyenda \"+ IVA\" en los totales (el IVA no se calcula)", True),
-    ("mostrar_importe_en_letras", "Importe en letras debajo de los totales", True),
+    ("mostrar_importe_en_letras", "Números en palabras (importe en letras, debajo de los totales)", True),
     ("mostrar_observaciones", "Observaciones", True),
     ("mostrar_aclaraciones", "Aclaraciones comerciales", True),
     ("mostrar_firma", "Firma de quien emite (se carga en Mi perfil)", True),
+)
+
+# Sólo en remitos (Telecom).
+SECCIONES_REMITO = (
+    ("mostrar_membrete", "Logos y pie institucional", True),
+    ("mostrar_empresa", "Encabezado: empresa", True),
+    ("mostrar_datos_fiscales", "Encabezado: datos fiscales", True),
+    ("mostrar_origen_destino", "Origen y destino", True),
+    (
+        "mostrar_nota_monedas",
+        "Leyenda: «La mano de obra se cotiza en pesos argentinos. "
+        "Los materiales se cotizan en dólares estadounidenses.»",
+        True,
+    ),
+    ("mostrar_notas", "Listas NPA usadas", True),
+    ("mostrar_recibi_conforme", "Renglones «Recibí conforme» para que firme el cliente", False),
 )
 
 
@@ -45,7 +63,7 @@ def con_firma(opciones: dict, usuario) -> dict:
 
     from apps.perfil.servicios import datos_firma
 
-    return {**opciones, "_firma": datos_firma(usuario)}
+    return {**opciones, "_firma": datos_firma(usuario), "_usuario": usuario}
 
 
 # ======================================================
@@ -89,9 +107,15 @@ def opciones_por_defecto(contexto):
         "datos_fiscales": datos_fiscales,
         "titulo": contexto.get("titulo", ""),
         "sitio": contexto.get("sitio", ""),
+        # Sólo remitos (Telecom).
+        "origen": contexto.get("origen", ""),
+        "destino": contexto.get("destino", ""),
+        "npa": contexto.get("npa", ""),
         "descripcion": contexto.get("descripcion", ""),
         "observaciones": contexto.get("observaciones", ""),
-        **{clave: valor for clave, _, valor in SECCIONES},
+        **{clave: valor for clave, _, valor in SECCIONES + SECCIONES_REMITO},
+        # Diseño base del remito (Telecom).
+        **contexto.get("base", {}),
         "aclaraciones": [
             {
                 "titulo": a.titulo,
@@ -101,6 +125,10 @@ def opciones_por_defecto(contexto):
             for a in AclaracionPresupuesto.objects.filter(is_active=True)
         ],
     }
+
+
+def _renglones(texto):
+    return [l.strip() for l in (texto or "").splitlines() if l.strip()]
 
 
 def _config(documento):
@@ -131,7 +159,11 @@ def tiene_configuracion(documento):
     return _config(documento) is not None
 
 
-def guardar_opciones(documento, opciones, usuario=None):
+def guardar_opciones(documento, opciones, usuario=None, contexto=None):
+    # Las listas NPA sin tocar no se guardan: siguen a los ítems.
+    if contexto and _renglones(opciones.get("npa")) == _renglones(contexto.get("npa")):
+        opciones = {k: v for k, v in opciones.items() if k != "npa"}
+
     ConfiguracionPresupuestoPDF.objects.update_or_create(
         content_type=ContentType.objects.get_for_model(documento),
         object_id=documento.pk,
@@ -178,6 +210,18 @@ class PreparacionPresupuestoForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
         help_text="Cliente, sitio y dirección, un dato por renglón.",
     )
+    origen = forms.CharField(
+        label="Origen",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 2}),
+        help_text="Sucursal, dirección y trabajo (remito).",
+    )
+    destino = forms.CharField(
+        label="Destino",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Cliente, dirección y CUIT, un dato por renglón (remito).",
+    )
     descripcion = forms.CharField(
         label="Descripción del trabajo",
         required=False,
@@ -189,15 +233,26 @@ class PreparacionPresupuestoForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3}),
     )
 
+    npa = forms.CharField(
+        label="Listas NPA",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Una lista por renglón, solo para este remito.",
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        for clave, etiqueta, _ in SECCIONES:
+        for clave, etiqueta, _ in SECCIONES + SECCIONES_REMITO:
             self.fields[clave] = forms.BooleanField(label=etiqueta, required=False)
 
     @property
     def campos_secciones(self):
         return [self[clave] for clave, _, _ in SECCIONES]
+
+    @property
+    def campos_secciones_remito(self):
+        return [self[clave] for clave, _, _ in SECCIONES_REMITO]
 
 
 class AclaracionForm(forms.Form):

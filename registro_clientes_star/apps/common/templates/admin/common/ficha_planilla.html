@@ -10,7 +10,7 @@
 
 {% block field_sets %}
 
-    {% with has_conditional_display=adminform.model_admin.conditional_fields planilla=adminform.model_admin.planilla_inline resumen=adminform.model_admin.planilla_resumen_template %}
+    {% with has_conditional_display=adminform.model_admin.conditional_fields prefijos=adminform.model_admin.planilla_prefijos resumen=adminform.model_admin.planilla_resumen_template %}
 
         {% for fieldset in adminform %}
             {% if "tab" not in fieldset.classes %}
@@ -18,17 +18,18 @@
             {% endif %}
         {% endfor %}
 
-        {% if planilla %}
-            {% for inline_admin_formset in inline_admin_formsets %}
-                {% if inline_admin_formset.formset.prefix == planilla %}
-                    <section class="planilla-ventas" id="planilla-ventas" data-inline="{{ planilla }}">
+        {# Una o varias planillas (bloques) con un solo resumen. #}
+        {% if prefijos %}
+            <section class="planilla-ventas" id="planilla-ventas" data-inline="{{ prefijos|join:' ' }}">
+                {% for inline_admin_formset in inline_admin_formsets %}
+                    {% if inline_admin_formset.formset.prefix in prefijos %}
                         {% include inline_admin_formset.opts.template %}
-                        {% if resumen %}
-                            {% include resumen %}
-                        {% endif %}
-                    </section>
+                    {% endif %}
+                {% endfor %}
+                {% if resumen %}
+                    {% include resumen %}
                 {% endif %}
-            {% endfor %}
+            </section>
         {% endif %}
 
         {% include "unfold/helpers/fieldsets_tabs.html" %}
@@ -41,7 +42,7 @@
 {% block inline_field_sets %}
 
     {% for inline_admin_formset in inline_admin_formsets %}
-        {% if inline_admin_formset.formset.prefix != adminform.model_admin.planilla_inline %}
+        {% if inline_admin_formset.formset.prefix not in adminform.model_admin.planilla_prefijos %}
             {% include inline_admin_formset.opts.template %}
         {% endif %}
     {% endfor %}

@@ -357,6 +357,16 @@ TELECOM_LECTURA = (
     ),
     permiso(
         "telecom",
+        "npatelecom",
+        SOLO_LECTURA,
+    ),
+    permiso(
+        "telecom",
+        "configuraciontelecom",
+        SOLO_LECTURA,
+    ),
+    permiso(
+        "telecom",
         "recargotelecom",
         SOLO_LECTURA,
     ),
@@ -385,6 +395,16 @@ TELECOM_GESTION = (
     ),
     permiso(
         "telecom",
+        "npatelecom",
+        GESTION_SIN_ELIMINAR,
+    ),
+    permiso(
+        "telecom",
+        "configuraciontelecom",
+        GESTION_SIN_ELIMINAR,
+    ),
+    permiso(
+        "telecom",
         "recargotelecom",
         GESTION_SIN_ELIMINAR,
     ),
@@ -398,6 +418,16 @@ TELECOM_GESTION = (
         "detallepresupuestotelecom",
         GESTION_SIN_ELIMINAR,
     ),
+)
+
+REMITOS_LECTURA = (
+    permiso("remito", "remito", SOLO_LECTURA),
+    permiso("remito", "detalleremito", SOLO_LECTURA),
+)
+
+REMITOS_GESTION = (
+    permiso("remito", "remito", GESTION_SIN_ELIMINAR),
+    permiso("remito", "detalleremito", GESTION_SIN_ELIMINAR),
 )
 
 FACTURACION_LECTURA = (
@@ -462,6 +492,7 @@ CONFIGURACION_ROLES: dict[str, tuple[PermisoModelo, ...]] = {
         *CATALOGO_GESTION,
         *SERVICIOS_GESTION,
         *TELECOM_GESTION,
+        *REMITOS_GESTION,
         *FACTURACION_GESTION,
         *USUARIOS_LECTURA,
     ),
@@ -475,6 +506,7 @@ CONFIGURACION_ROLES: dict[str, tuple[PermisoModelo, ...]] = {
         *CATALOGO_LECTURA,
         *SERVICIOS_LECTURA,
         *TELECOM_LECTURA,
+        *REMITOS_LECTURA,
         *FACTURACION_LECTURA,
         *USUARIOS_LECTURA,
     ),

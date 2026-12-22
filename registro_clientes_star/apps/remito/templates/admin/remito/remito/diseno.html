@@ -1,0 +1,66 @@
+{# Hereda los estilos .pp de «Preparar remito». #}
+{% extends "admin/common/presupuesto_pdf_preparar.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+        &rsaquo; <a href="{% url 'admin:remito_remito_changelist' %}">Remitos</a>
+        &rsaquo; Diseño del remito
+    </div>
+{% endblock %}
+
+{% block content %}
+<form method="post" class="pp">
+    {% csrf_token %}
+    <section class="pp-card">
+        <h2>Encabezado</h2>
+        <p class="pp-ayuda">Es la base de cada remito nuevo. Los ya generados no cambian; cada uno se ajusta con «Modificar remito». La fecha, el origen, el destino, las observaciones y los ítems salen de cada presupuesto.{% if diseno %} Última modificación: {{ diseno.updated_at|date:"d/m/Y H:i" }}{% if diseno.actualizado_por %} · {{ diseno.actualizado_por.get_full_name|default:diseno.actualizado_por }}{% endif %}.{% endif %}</p>
+        <div class="pp-grid">
+            {% for campo in form.campos_texto %}
+            <div>
+                <label class="pp-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                {% if campo.help_text %}<div class="pp-help">{{ campo.help_text }}</div>{% endif %}
+                {{ campo.errors }}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {% if form.campos_npa %}
+    <section class="pp-card">
+        <h2>Listas NPA vigentes</h2>
+        <p class="pp-ayuda">Cambiar el número o la descripción acá los cambia en el catálogo de Telecom y en los remitos nuevos. Si la lista trae precios nuevos, cargala como NPA nueva en el <a href="{% url 'admin:telecom_npatelecom_changelist' %}" style="text-decoration: underline">catálogo de NPA</a>.</p>
+        <div class="pp-grid">
+            {% for campo in form.campos_npa %}
+            <div>
+                <label class="pp-label" for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}{{ campo.errors }}
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    <section class="pp-card">
+        <h2>Qué mostrar</h2>
+        <p class="pp-ayuda">Lo tildado sale impreso en los remitos nuevos.</p>
+        <div class="pp-checks">
+            {% for campo in form.campos_visibles %}
+            <label class="pp-check">{{ campo }} {{ campo.label }}</label>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="pp-card pp-acciones">
+        <button type="submit" name="accion" value="guardar" class="pp-btn pp-btn-primario">Guardar diseño</button>
+        <button type="submit" name="accion" value="vista_previa" class="pp-btn pp-btn-secundario" formtarget="_blank">Vista previa</button>
+        {% if diseno.datos %}
+        <button type="submit" name="accion" value="restablecer" class="pp-btn pp-btn-texto"
+                onclick="return confirm('¿Volver al diseño original? Se pierde el diseño guardado.');">Volver al original</button>
+        {% endif %}
+        <a href="{% url 'admin:remito_remito_changelist' %}" class="pp-btn pp-btn-texto">Volver a Remitos</a>
+    </section>
+</form>
+{% endblock %}
