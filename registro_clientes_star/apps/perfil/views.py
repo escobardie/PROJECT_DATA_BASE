@@ -25,7 +25,9 @@ from django.utils import timezone
 from django.views import View
 from django.views.generic import TemplateView
 
+from apps.portal.laboral import ficha_laboral
 from apps.portal.mixins import PortalAccesoMixin, respuesta_sin_acceso
+from apps.portal.views.inicio import nombres_roles
 
 from . import servicios
 from . import licencias as lic
@@ -128,7 +130,8 @@ class DatosView(PersonaMixin, TemplateView):
         contexto = super().get_context_data(**kwargs)
         contexto.setdefault("form", DatosPersonalesForm(instance=self.request.user))
         contexto.setdefault("form_foto", FotoForm())
-        contexto["roles"] = ", ".join(self.request.user.groups.values_list("name", flat=True))
+        contexto["roles"] = nombres_roles(self.request.user)
+        contexto["ficha"] = ficha_laboral(self.request.user)
         contexto["documentos"] = self.request.user.documentos_personales.filter(is_active=True)
         return contexto
 

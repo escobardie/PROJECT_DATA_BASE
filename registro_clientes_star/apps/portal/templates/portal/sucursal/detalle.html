@@ -86,24 +86,6 @@
       {% else %}
       <p class="vacio">No hay equipos instalados.</p>
       {% endif %}
-      {% if equipos_historicos %}
-      <details class="bloque-superior">
-        <summary>Retirados, reemplazados o fuera de servicio ({{ equipos_historicos|length }})</summary>
-        <ul class="items">
-          {% for equipo in equipos_historicos %}
-          <li class="item">
-            <div class="item__principal">
-              <span class="item__descripcion">{{ equipo.dispositivo }}</span>
-              <span class="fila__detalle">{{ equipo.ubicacion|default:"Sin ubicación" }}{% if equipo.numero_serie %} · Serie {{ equipo.numero_serie }}{% endif %}</span>
-            </div>
-            <div class="item__lateral">
-              <span class="estado estado--{{ equipo.estado|lower }}">{{ equipo.get_estado_display }}</span>
-            </div>
-          </li>
-          {% endfor %}
-        </ul>
-      </details>
-      {% endif %}
     </section>
     {% endif %}
 
@@ -258,4 +240,26 @@
     {% endif %}
   </div>
 </div>
+
+{% if equipos_historicos %}
+<section class="panel panel--historial" id="historial-equipos">
+  <h2>Historial de equipos</h2>
+  <details>
+    <summary>Retirados, reemplazados o fuera de servicio ({{ equipos_historicos|length }})</summary>
+    <ul class="items">
+      {% for equipo in equipos_historicos %}
+      <li class="item">
+        <div class="item__principal">
+          <span class="item__descripcion">{{ equipo.dispositivo }}</span>
+          <span class="fila__detalle">{{ equipo.ubicacion|default:"Sin ubicación" }}{% if equipo.numero_serie %} · Serie {{ equipo.numero_serie }}{% endif %}</span>
+        </div>
+        <div class="item__lateral">
+          <span class="estado estado--{{ equipo.estado|lower }}">{{ equipo.get_estado_display }}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+</section>
+{% endif %}
 {% endblock %}

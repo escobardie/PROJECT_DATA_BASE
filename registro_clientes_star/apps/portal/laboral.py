@@ -1,5 +1,5 @@
 """
-Ficha laboral del bloque superior del inicio: quién es el usuario
+Ficha laboral de Mi perfil (pestaña Perfil): quién es el usuario
 en la empresa (estado, antigüedad, documentación) y sus vacaciones.
 """
 

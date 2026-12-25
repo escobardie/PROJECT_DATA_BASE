@@ -6,8 +6,11 @@
 {% block head %}<link rel="stylesheet" href="{% static 'perfil/perfil.css' %}?v={{ version_estaticos }}">{% endblock %}
 
 {% block contenido %}
-{# 1. Ficha laboral: para todos. #}
-{% include "portal/inicio/_laboral.html" %}
+{# 1. Saludo. La ficha laboral y las vacaciones están en Mi perfil. #}
+<section class="encabezado">
+  <p class="encabezado__codigo">{{ hoy|date:"l j \d\e F \d\e Y"|capfirst }}</p>
+  <h1>Hola, {{ request.user.first_name|default:request.user.email }}</h1>
+</section>
 
 {# 2. Lo que requiere una acción. #}
 {% if alertas or pendientes is not None %}
@@ -42,7 +45,7 @@
 <section class="bloque-inicio equipo-resumen" aria-labelledby="titulo-equipo">
   <header class="bloque-inicio__cabecera">
     <h2 id="titulo-equipo">Equipo técnico</h2>
-    <p>Qué está haciendo cada técnico hoy, su carga de trabajo y los movimientos de los últimos {{ dias_historial }} días.</p>
+    <p>Qué está haciendo cada técnico hoy y su carga de trabajo.</p>
     <a href="{% url 'portal:agenda' %}">Ver agenda</a>
   </header>
   {% include "portal/inicio/_equipo.html" %}
@@ -83,4 +86,15 @@
   <p class="vacio">Todavía no hay información para mostrarte acá.</p>
   {% endif %}
 </section>
+
+{# 6. Historial: siempre al final. #}
+{% if equipo is not None %}
+<section class="bloque-inicio panel--historial" aria-labelledby="titulo-historial">
+  <header class="bloque-inicio__cabecera">
+    <h2 id="titulo-historial">Historial</h2>
+    <p>Movimientos de los técnicos en los últimos {{ dias_historial }} días.</p>
+  </header>
+  {% include "portal/inicio/_historial.html" %}
+</section>
+{% endif %}
 {% endblock %}

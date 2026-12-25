@@ -519,6 +519,23 @@ def _tabla_items(doc, est, ancho):
         for fila in doc.filas
     ]
 
+    # Descripción y nota de cada ítem, debajo del concepto (sólo remitos).
+    extras = [[] for _ in filas]
+    if getattr(doc, "mostrar_detalles", False):
+        for extra, detalle in zip(extras, doc.detalles):
+            extra += _lineas(detalle)
+    if getattr(doc, "mostrar_notas_items", False):
+        for extra, nota in zip(extras, doc.notas_items):
+            if _lineas(nota):
+                extra += _lineas(f"Nota: {nota.strip()}")
+
+    con_detalle = any(extras)
+    if con_detalle:
+        columna = next(n for n, c in enumerate(columnas) if c.titulo == "Concepto")
+        for fila, extra in zip(filas, extras):
+            if extra:
+                fila[columna] = [fila[columna], *(_p(l, est["chico"]) for l in extra)]
+
     if not filas:
         filas = [[_p("Sin ítems.", est["chico"])] + [""] * (len(columnas) - 1)]
 
@@ -534,6 +551,8 @@ def _tabla_items(doc, est, ancho):
         ("LINEBELOW", (0, 1), (-1, -2), 0.4, LINEA_SUAVE),
         ("LINEBELOW", (0, -1), (-1, -1), 1, est["tema"]["acento"]),
     ]
+    if con_detalle:
+        estilo.append(("VALIGN", (0, 1), (-1, -1), "TOP"))
     for i in range(2, len(filas) + 1, 2):
         estilo.append(("BACKGROUND", (0, i), (-1, i), FONDO_SUAVE))
 
@@ -933,6 +952,14 @@ class BloqueRemito:
     # (prefijo, moneda, importe), como en DocumentoPresupuesto.
     importes_en_letras: list[tuple[str, str, object]] = field(default_factory=list)
     notas_totales: list[str] = field(default_factory=list)
+    # "mano_obra" o "materiales": qué opciones muestran detalles y notas.
+    clave: str = ""
+    # Descripción de cada fila, en el mismo orden.
+    detalles: list[str] = field(default_factory=list)
+    mostrar_detalles: bool = False
+    # Nota interna de cada fila, en el mismo orden.
+    notas_items: list[str] = field(default_factory=list)
+    mostrar_notas_items: bool = False
     # Los copia el remito al generar (ver _bloque_remito).
     mostrar_precios: bool = True
     mas_iva: bool = False
@@ -1164,6 +1191,12 @@ def aplicar_opciones_remito(doc: DocumentoRemito, opciones: dict) -> DocumentoRe
         opciones.get("observaciones", "") if opciones.get("mostrar_observaciones", True) else ""
     )
     doc.mostrar_items = opciones.get("mostrar_items", True)
+    for bloque in doc.bloques:
+        bloque.mostrar_detalles = opciones.get(f"mostrar_detalle_{bloque.clave}", False)
+        bloque.mostrar_notas_items = opciones.get(f"mostrar_nota_{bloque.clave}", False)
+        if not bloque.mostrar_notas_items:
+            # Es interna: sin pedirla, ni siquiera queda en el documento.
+            bloque.notas_items = []
     doc.mostrar_precios = opciones.get("mostrar_precios", True)
     doc.mostrar_totales = opciones.get("mostrar_totales", True)
     doc.mas_iva = opciones.get("mas_iva", True)

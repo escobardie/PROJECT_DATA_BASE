@@ -221,6 +221,9 @@ def armar_documento_telecom(presupuesto, opciones=None) -> DocumentoRemito:
     )
 
     filas = {"mano_obra": [], "materiales": []}
+    # Salen debajo de cada ítem sólo si se tildan sus opciones.
+    descripciones = {"mano_obra": [], "materiales": []}
+    notas_items = {"mano_obra": [], "materiales": []}
     mano_obra = materiales = CERO
     npas = {}
 
@@ -228,7 +231,10 @@ def armar_documento_telecom(presupuesto, opciones=None) -> DocumentoRemito:
         # La moneda la define el tipo (regla de ConceptoTelecom), así
         # no dependemos de valores viejos guardados en la línea.
         es_mano_obra = d.tipo == TipoConceptoTelecomChoices.MANO_DE_OBRA
-        grupo = filas["mano_obra" if es_mano_obra else "materiales"]
+        clave = "mano_obra" if es_mano_obra else "materiales"
+        grupo = filas[clave]
+        descripciones[clave].append(d.concepto.descripcion if d.concepto_id else "")
+        notas_items[clave].append(d.nota)
         grupo.append([
             str(len(grupo) + 1),
             d.codigo_npa or (d.concepto.codigo_npa if d.concepto_id else ""),
@@ -264,6 +270,9 @@ def armar_documento_telecom(presupuesto, opciones=None) -> DocumentoRemito:
             titulo="Mano de obra (ARS)",
             columnas=_columnas(),
             filas=filas["mano_obra"],
+            clave="mano_obra",
+            detalles=descripciones["mano_obra"],
+            notas_items=notas_items["mano_obra"],
             totales=totales_mano_obra,
             importes_en_letras=[("", "ARS", mano_obra_ajustada)],
         ),
@@ -271,6 +280,9 @@ def armar_documento_telecom(presupuesto, opciones=None) -> DocumentoRemito:
             titulo="Materiales (USD)",
             columnas=_columnas(),
             filas=filas["materiales"],
+            clave="materiales",
+            detalles=descripciones["materiales"],
+            notas_items=notas_items["materiales"],
             totales=[("Total materiales USD", formatear_importe(materiales))],
             importes_en_letras=[("", "USD", materiales)],
         ),

@@ -1,4 +1,5 @@
 from django.contrib.auth.views import LoginView, LogoutView
+from django.utils import timezone
 from django.views.generic import TemplateView
 
 from apps.usuarios.services.roles import (
@@ -15,7 +16,6 @@ from ..mixins import PortalAccesoMixin
 from ..alertas import resumen_alertas
 from ..resumen import ordenes_para_hoy, resumen_inicio
 from .. import tecnicos as resumen_tecnicos
-from ..laboral import ficha_laboral
 from .base import momento_programado
 
 
@@ -72,7 +72,7 @@ class InicioView(PortalAccesoMixin, TemplateView):
         usuario = self.request.user
 
         contexto["roles"] = nombres_roles(usuario)
-        contexto["ficha"] = ficha_laboral(usuario)
+        contexto["hoy"] = timezone.localdate()
         contexto["tarjetas"] = resumen_inicio(usuario)
         contexto["alertas"] = resumen_alertas(usuario)
 

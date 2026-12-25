@@ -349,6 +349,42 @@ class RemitosDeTelecomTests(OperacionTestCase):
         self.assertNotContains(self.get("portal:remito_lista"), "Diseño del remito")
         self.assertEqual(self.get("portal:remito_diseno").status_code, 403)
 
+    def test_detalle_de_los_items(self):
+        from apps.remito.services.telecom import documento_telecom
+
+        remito = self._generar()
+        linea = self.presupuesto.detalles.filter(tipo="MATERIAL").first()
+        linea.concepto.descripcion = "Incluye accesorios"
+        linea.concepto.save()
+        linea.nota = "Interna"
+        linea.save()
+
+        def bloques():
+            return documento_telecom(Remito.objects.get(pk=remito.pk)).bloques
+
+        self.assertEqual([b.mostrar_detalles for b in bloques()], [False, False])
+        self.assertContains(
+            self.get("portal:remito_modificar", remito.pk), "Detalle de cada ítem: materiales",
+        )
+        self.post("portal:remito_modificar", remito.pk, datos={
+            "fecha": "2026-12-22", "mostrar_items": "on",
+            "mostrar_detalle_materiales": "on", "accion": "guardar",
+        })
+        mano_obra, materiales = bloques()
+        self.assertEqual((mano_obra.mostrar_detalles, materiales.mostrar_detalles), (False, True))
+        self.assertIn("Incluye accesorios", materiales.detalles)
+
+        # La nota interna, solo si se tilda la suya.
+        self.assertFalse(materiales.mostrar_notas_items)
+        self.post("portal:remito_modificar", remito.pk, datos={
+            "fecha": "2026-12-22", "mostrar_items": "on",
+            "mostrar_nota_materiales": "on", "accion": "guardar",
+        })
+        mano_obra, materiales = bloques()
+        self.assertFalse(mano_obra.mostrar_notas_items or materiales.mostrar_detalles)
+        self.assertTrue(materiales.mostrar_notas_items)
+        self.assertIn("Interna", materiales.notas_items)
+
     def test_npa_modificable(self):
         from apps.remito.services.telecom import documento_telecom
         from apps.telecom.models import NpaTelecom

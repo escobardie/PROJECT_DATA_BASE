@@ -1,5 +1,6 @@
 /* Mi perfil: complementa portal.css */
-.perfil-pestanas { margin: 0 0 16px; }
+/* En pantallas angostas las pestañas pasan a otro renglón. */
+.perfil-pestanas { margin: 0 0 16px; max-width: 100%; flex-wrap: wrap; }
 .perfil-cabecera { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
 .avatar {
   width: 72px; height: 72px; border-radius: 50%;
@@ -23,8 +24,9 @@
 
 .perfil-cabecera--pagina { margin: 4px 0 14px; }
 .perfil-cabecera--pagina h1 { margin: 0; font-size: 1.4rem; }
-.perfil-columnas { display: grid; gap: 14px; align-items: start; }
-.perfil-columna { display: grid; gap: 14px; }
+.perfil-columnas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.perfil-columna { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.datos dd .estado { white-space: normal; }
 @media (min-width: 900px) { .perfil-columnas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 
 .vacaciones-resumen { margin-bottom: 14px; }
@@ -66,7 +68,6 @@
 
 .vacaciones-vigencia { margin: 0 0 10px; color: var(--color-texto-suave); }
 .vacaciones-vacio { margin-bottom: 14px; }
-.vacaciones-historial { margin-top: 14px; }
 .tabla-desplazable { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .tabla-simple .num { text-align: right; }
 .tabla-simple__sub { display: block; font-size: 0.8rem; color: var(--color-texto-suave); font-weight: 400; }
@@ -143,8 +144,8 @@
 .ficha-laboral__persona { display: flex; gap: 14px; align-items: center; }
 .ficha-laboral__persona .avatar { border: 3px solid rgb(255 255 255 / 0.4); background: #fff; }
 .ficha-laboral__identidad { display: grid; gap: 4px; }
-.ficha-laboral__identidad h1 { margin: 0; font-size: 1.5rem; color: #fff; }
-.ficha-laboral__fecha { margin: 0; font-size: 0.85rem; opacity: 0.8; }
+.ficha-laboral__identidad h2 { margin: 0; font-size: 1.4rem; color: #fff; }
+.ficha-laboral__correo { margin: 0; font-size: 0.85rem; opacity: 0.8; overflow-wrap: anywhere; }
 .ficha-laboral__etiquetas { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .ficha-laboral__etiquetas .etiqueta { background: rgb(255 255 255 / 0.18); color: #fff; }
 .estado-laboral--activo { background: #d1fae5; color: var(--color-exito); }
@@ -157,18 +158,17 @@
 .ficha-laboral__datos dt { opacity: 0.75; }
 .ficha-laboral__datos dd { margin: 0; font-weight: 600; }
 .ficha-laboral__datos .dato-alerta { color: #fde68a; }
-.ficha-laboral__enlaces { display: flex !important; gap: 14px; font-size: 0.9rem; margin-top: 4px; }
 .ficha-laboral__vacaciones { background: #fff; color: var(--color-texto); border-radius: 8px; padding: 12px 14px; }
 .ficha-laboral__vacaciones a { color: var(--color-primario); }
 .ficha-laboral__vacaciones .sub { color: var(--color-texto-suave); }
 .ficha-laboral__vac-titulo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
-.ficha-laboral__vac-titulo h2 { margin: 0; font-size: 1rem; }
+.ficha-laboral__vac-titulo h3 { margin: 0; font-size: 1rem; }
 .ficha-laboral__vacaciones .mis-vacaciones__saldo { margin-bottom: 4px; }
 .ficha-laboral__vacaciones .mis-vacaciones__aviso { margin: 8px 0 0; font-size: 0.9rem; }
 .ficha-laboral__vacaciones p.sub { margin: 0; font-size: 0.85rem; }
 .mis-vacaciones__lista { list-style: none; margin: 8px 0 0; padding: 0; }
 
-.bloque-inicio { display: grid; gap: 12px; margin: 0 0 24px; }
+.bloque-inicio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 24px; }
 .bloque-inicio__cabecera {
   display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: end;
   border-bottom: 2px solid var(--color-borde); padding-bottom: 6px;

@@ -261,6 +261,38 @@ class RemitoTests(SimpleTestCase):
         doc = self._remito(mostrar_items=False)
         self.assertTrue(generar_remito_pdf(doc).startswith(b"%PDF"))
 
+    def test_detalle_de_items_por_separado(self):
+        """Descripción y nota se eligen aparte, por mano de obra y materiales."""
+        from apps.common.pdf import (
+            TEMA_REMITO, BloqueRemito, _estilos, _tabla_items,
+            aplicar_opciones_remito, generar_remito_pdf,
+        )
+
+        columnas = [Columna("Concepto", 3), Columna("Importe", 1, numerica=True, es_precio=True)]
+
+        def con_detalle(**opciones):
+            doc = aplicar_opciones_remito(self._remito(bloques=[
+                BloqueRemito(clave.title(), columnas, [["A <1>", "1,00"], ["B", "2,00"]],
+                             clave=clave, detalles=["Incluye: x & y\nz", ""],
+                             notas_items=["Ojo <x>", " "])
+                for clave in ("mano_obra", "materiales")
+            ]), opciones)
+            self.assertTrue(generar_remito_pdf(doc).startswith(b"%PDF"))
+            est = _estilos(TEMA_REMITO)
+            tablas = [_tabla_items(b, est, 400)[0] for b in doc.bloques]
+            return [isinstance(t._cellvalues[1][0], list) and len(t._cellvalues[1][0]) for t in tablas]
+
+        self.assertEqual(con_detalle(), [False, False])
+        self.assertEqual(con_detalle(mostrar_detalle_mano_obra=True), [3, False])
+        self.assertEqual(con_detalle(mostrar_detalle_materiales=True), [False, 3])
+        self.assertEqual(
+            con_detalle(mostrar_detalle_materiales=True, mostrar_precios=False), [False, 3],
+        )
+        self.assertEqual(con_detalle(mostrar_nota_mano_obra=True), [2, False])
+        self.assertEqual(
+            con_detalle(mostrar_nota_materiales=True, mostrar_detalle_materiales=True), [False, 4],
+        )
+
     def test_notas_por_separado(self):
         """La leyenda de monedas y las listas NPA se eligen aparte."""
         from apps.common.pdf import TEMA_REMITO, _estilos, _notas_remito, aplicar_opciones_remito

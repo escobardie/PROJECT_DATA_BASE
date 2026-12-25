@@ -40,6 +40,10 @@ SECCIONES = (
 
 # Sólo en remitos (Telecom).
 SECCIONES_REMITO = (
+    ("mostrar_detalle_mano_obra", "Detalle de cada ítem: mano de obra", False),
+    ("mostrar_detalle_materiales", "Detalle de cada ítem: materiales", False),
+    ("mostrar_nota_mano_obra", "Nota interna de cada ítem: mano de obra", False),
+    ("mostrar_nota_materiales", "Nota interna de cada ítem: materiales", False),
     ("mostrar_membrete", "Logos y pie institucional", True),
     ("mostrar_empresa", "Encabezado: empresa", True),
     ("mostrar_datos_fiscales", "Encabezado: datos fiscales", True),

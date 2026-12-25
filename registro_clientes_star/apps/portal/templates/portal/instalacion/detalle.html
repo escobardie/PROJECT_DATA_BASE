@@ -30,11 +30,6 @@
         <div><dt>Cliente</dt><dd>{{ orden.sucursal.cuenta_cliente }}</dd></div>
         <div><dt>Sucursal</dt><dd>{{ orden.sucursal.nombre }} · {{ orden.sucursal.direccion }} {{ orden.sucursal.numero }}, {{ orden.sucursal.ciudad }}</dd></div>
         <div><dt>Programada</dt><dd>{{ instalacion.fecha_programada|date:"d/m/Y"|default:"Sin fecha" }}</dd></div>
-        {% if instalacion.fecha_inicio %}<div><dt>Inicio</dt><dd>{{ instalacion.fecha_inicio|date:"d/m/Y H:i" }}</dd></div>{% endif %}
-        {% if instalacion.fecha_finalizacion %}<div><dt>Finalización</dt><dd>{{ instalacion.fecha_finalizacion|date:"d/m/Y H:i" }}</dd></div>{% endif %}
-        {% if instalacion.usuario_conformidad_id %}
-        <div><dt>Conformidad</dt><dd>{{ instalacion.recibido_por }} · {{ instalacion.fecha_conformidad|date:"d/m/Y H:i" }}{% if instalacion.firma_conformidad %}<img class="firma-imagen" src="{% url 'portal:instalacion_firma' instalacion.pk %}" alt="Firma de {{ instalacion.recibido_por }}">{% endif %}</dd></div>
-        {% endif %}
       </dl>
       {% if instalacion.observaciones %}
       <h3>Observaciones</h3>
@@ -96,5 +91,18 @@
     </section>
   </div>
 </div>
+
+{% if instalacion.fecha_inicio or instalacion.fecha_finalizacion or instalacion.usuario_conformidad_id %}
+<section class="panel panel--historial" id="seguimiento">
+  <h2>Seguimiento</h2>
+  <dl class="datos">
+    {% if instalacion.fecha_inicio %}<div><dt>Inicio</dt><dd>{{ instalacion.fecha_inicio|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+    {% if instalacion.fecha_finalizacion %}<div><dt>Finalización</dt><dd>{{ instalacion.fecha_finalizacion|date:"d/m/Y H:i" }}</dd></div>{% endif %}
+    {% if instalacion.usuario_conformidad_id %}
+    <div><dt>Conformidad</dt><dd>{{ instalacion.recibido_por }} · {{ instalacion.fecha_conformidad|date:"d/m/Y H:i" }}{% if instalacion.firma_conformidad %}<img class="firma-imagen" src="{% url 'portal:instalacion_firma' instalacion.pk %}" alt="Firma de {{ instalacion.recibido_por }}">{% endif %}</dd></div>
+    {% endif %}
+  </dl>
+</section>
+{% endif %}
 {% endwith %}
 {% endblock %}

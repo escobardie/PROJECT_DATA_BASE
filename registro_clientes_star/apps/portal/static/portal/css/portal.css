@@ -417,11 +417,21 @@ a.boton { text-decoration: none; text-align: center; }
 }
 
 /* Detalle */
-.columnas { display: grid; gap: 16px; }
+.columnas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 900px) {
-  .columnas { grid-template-columns: 1fr 1fr; align-items: start; }
+  .columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
-.columna { display: grid; gap: 16px; }
+.columna { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+/* Orden de los bloques en todas las pantallas:
+   1. Arriba: encabezado, título, descripción, avisos y acciones.
+   2. En el medio: los datos y el trabajo propio de cada pantalla.
+   3. Al final: seguimiento e historial, con .panel--historial.
+   Lo controla portal/tests/test_orden_bloques.py. */
+.panel--historial { margin-top: 16px; }
+.panel--historial .historial:first-child { margin-top: 0; }
+.panel--historial .columnas > :only-child { grid-column: 1 / -1; }
+.encabezado__descripcion { margin: 10px 0 0; max-width: 80ch; }
 
 .panel {
   background: var(--color-superficie);
@@ -450,7 +460,7 @@ a.boton { text-decoration: none; text-align: center; }
 
 .texto { margin: 0; overflow-wrap: anywhere; }
 
-.simple { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.simple { margin: 0; padding-left: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; overflow-wrap: anywhere; }
 
 .historial { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 10px; }
 .historial li { border-left: 3px solid var(--color-borde); padding-left: 10px; }

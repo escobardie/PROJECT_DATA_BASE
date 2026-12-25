@@ -105,11 +105,14 @@ class DetallePresupuestoTelecom(models.Model):
         verbose_name=_("Subtotal"),
     )
 
-    # Uso interno: no se imprime (ver services/presupuesto_pdf.py).
+    # Uso interno: se imprime solo si se elige (ver services/presupuesto_pdf.py).
     nota = models.TextField(
         blank=True,
         verbose_name=_("Nota interna"),
-        help_text=_("Descripción o nota del ítem. No sale en el PDF."),
+        help_text=_(
+            "Descripción o nota del ítem. Sale en el remito solo si "
+            "se tilda «Nota interna»."
+        ),
     )
 
     class Meta:

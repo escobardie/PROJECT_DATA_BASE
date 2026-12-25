@@ -1,4 +1,4 @@
-{# Equipo técnico: totales, tabla por técnico e historial (gerencia y superadmin). #}
+{# Equipo técnico: totales y tabla por técnico (gerencia y superadmin). #}
 <div class="equipo-totales">
   {% for t in equipo_totales %}
   <div class="equipo-total{% if t.aviso and t.valor %} equipo-total--aviso{% endif %}">
@@ -52,21 +52,3 @@
     <p class="vacio">No hay técnicos activos.</p>
     {% endif %}
   </div>
-
-<section class="panel">
-  <h2>Historial de los últimos {{ dias_historial }} días</h2>
-      {% if historial %}
-      <ol class="actividad">
-        {% for m in historial %}
-        {% ifchanged m.fecha.date %}<li class="actividad__dia">{{ m.fecha|date:"l j \d\e F"|capfirst }}</li>{% endifchanged %}
-        <li class="actividad__evento actividad__evento--equipo">
-          <span class="actividad__hora">{{ m.fecha|time:"H:i" }}</span>
-          <span class="actividad__quien">{{ m.tecnico.get_full_name|default:m.tecnico.email }}</span>
-          <span class="actividad__texto">{% if m.url %}<a href="{{ m.url }}">{{ m.texto }}</a>{% else %}{{ m.texto }}{% endif %}</span>
-        </li>
-        {% endfor %}
-      </ol>
-      {% else %}
-      <p class="vacio">Sin movimientos de los técnicos en los últimos {{ dias_historial }} días.</p>
-      {% endif %}
-    </section>

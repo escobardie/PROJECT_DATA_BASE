@@ -185,10 +185,12 @@ class InicioTecnicoTests(TestCase):
         self.assertEqual(v.resumen.restantes, v.resumen.totales - 7)
 
         self.client.force_login(self.tecnico)
+        perfil = self.client.get(reverse("perfil:datos"), HTTP_HOST="localhost")
+        self.assertContains(perfil, "Mis vacaciones")
+        self.assertContains(perfil, "empiezan en 5 días")
+        self.assertContains(perfil, "Obra grande esa semana")
         r = self.client.get(reverse("portal:inicio"), HTTP_HOST="localhost")
-        self.assertContains(r, "Mis vacaciones")
-        self.assertContains(r, "empiezan en 5 días")
-        self.assertContains(r, "Obra grande esa semana")
+        self.assertNotContains(r, "Mis vacaciones")
         self.assertContains(r, "Mis pendientes")
         self.assertNotContains(r, "Equipo técnico")
 
@@ -198,7 +200,10 @@ class InicioTecnicoTests(TestCase):
         self.assertNotContains(r, "Mis pendientes")
         self.assertNotContains(r, "Mi jornada")
         self.assertContains(r, "Requiere atención")
-        self.assertContains(r, "Mis vacaciones")   # la ficha laboral es para todos
+        self.assertNotContains(r, "Mis vacaciones")
+        # La ficha laboral es para todos, en Mi perfil.
+        perfil = self.client.get(reverse("perfil:datos"), HTTP_HOST="localhost")
+        self.assertContains(perfil, "Mis vacaciones")
 
 
 class FichaLaboralTests(TestCase):
@@ -229,12 +234,16 @@ class FichaLaboralTests(TestCase):
 
         self.client.force_login(self.tecnico)
         r = self.client.get(reverse("portal:inicio"), HTTP_HOST="localhost")
-        for texto in ("Hola, Ana", "6 años", "1 vencido · 1 por vencer", "Mi jornada", "Indicadores"):
+        for texto in ("Hola, Ana", "Mi jornada", "Indicadores"):
             self.assertContains(r, texto)
+        self.assertNotContains(r, "ficha-laboral")
+        perfil = self.client.get(reverse("perfil:datos"), HTTP_HOST="localhost")
+        for texto in ("ficha-laboral", "6 años", "1 vencido · 1 por vencer", 'id="documentacion"'):
+            self.assertContains(perfil, texto)
         self.assertNotContains(r, "Requiere atención")
 
     def test_sin_fecha_de_ingreso(self):
         self.client.force_login(self.tecnico)
-        r = self.client.get(reverse("portal:inicio"), HTTP_HOST="localhost")
+        r = self.client.get(reverse("perfil:datos"), HTTP_HOST="localhost")
         self.assertContains(r, "Sin cargar")
         self.assertContains(r, "Todavía no tenés un período asignado")

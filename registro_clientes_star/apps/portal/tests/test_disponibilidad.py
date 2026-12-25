@@ -188,5 +188,5 @@ class AperturaAutomaticaTests(TestCase):
 
         self.client.force_login(self.tecnico)
         PeriodoVacaciones.objects.filter(usuario=self.tecnico).update(created_at=timezone.now())
-        r = self.client.get(reverse("portal:inicio"), HTTP_HOST="localhost")
+        r = self.client.get(reverse("perfil:datos"), HTTP_HOST="localhost")
         self.assertContains(r, f"Se abrió tu período {vac.anio_vigente()}")

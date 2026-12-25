@@ -3,17 +3,10 @@
 {% block titulo %}Mi perfil{% endblock %}
 
 {% block perfil %}
+{% include "perfil/_ficha.html" %}
+
 <div class="perfil-columnas">
 <section class="panel">
-  <div class="perfil-cabecera">
-    {% include "perfil/_avatar.html" %}
-    <div>
-      <div class="perfil-cabecera__nombre">{{ request.user.get_full_name|default:request.user.email }}</div>
-      <div class="perfil-cabecera__detalle">{{ request.user.email }}</div>
-      {% if roles %}<div class="perfil-cabecera__detalle">{{ roles }}</div>{% endif %}
-    </div>
-  </div>
-
   <h2>Datos personales</h2>
   <form method="post" enctype="multipart/form-data" class="formulario" novalidate>
     {% csrf_token %}
@@ -45,7 +38,7 @@
     <p class="panel__nota">Estos datos los carga gerencia. Si algo no es correcto, avisá para que lo corrijan.</p>
   </section>
 
-  <section class="panel">
+  <section class="panel" id="documentacion">
     <h2>Documentación</h2>
     {% include "perfil/_documentos.html" %}
   </section>

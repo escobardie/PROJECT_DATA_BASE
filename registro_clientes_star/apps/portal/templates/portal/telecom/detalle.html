@@ -60,16 +60,6 @@
 
   <div class="columna">
     <section class="panel">
-      <h2>Seguimiento</h2>
-      <dl class="datos">
-        <div><dt>Enviado</dt><dd>{% if presupuesto.fecha_envio %}{{ presupuesto.fecha_envio|date:"d/m/Y H:i" }}{% if presupuesto.usuario_envio %} · {{ presupuesto.usuario_envio.get_full_name }}{% endif %}{% else %}—{% endif %}</dd></div>
-        <div><dt>Respuesta</dt><dd>{% if presupuesto.fecha_respuesta %}{{ presupuesto.fecha_respuesta|date:"d/m/Y H:i" }}{% if presupuesto.usuario_respuesta %} · {{ presupuesto.usuario_respuesta.get_full_name }}{% endif %}{% else %}—{% endif %}</dd></div>
-        {% if presupuesto.motivo_rechazo %}<div><dt>Motivo del rechazo</dt><dd>{{ presupuesto.motivo_rechazo }}</dd></div>{% endif %}
-        {% if presupuesto.fecha_cancelacion %}<div><dt>Cancelado</dt><dd>{{ presupuesto.fecha_cancelacion|date:"d/m/Y H:i" }}{% if presupuesto.usuario_cancelacion %} · {{ presupuesto.usuario_cancelacion.get_full_name }}{% endif %}</dd></div>{% endif %}
-      </dl>
-    </section>
-
-    <section class="panel">
       <h2>Órdenes de trabajo</h2>
       {% if ordenes %}
       <ul class="lista lista--compacta">
@@ -160,4 +150,14 @@
   </div>
 </section>
 </div>
+
+<section class="panel panel--historial" id="seguimiento">
+  <h2>Seguimiento</h2>
+  <dl class="datos">
+    <div><dt>Enviado</dt><dd>{% if presupuesto.fecha_envio %}{{ presupuesto.fecha_envio|date:"d/m/Y H:i" }}{% if presupuesto.usuario_envio %} · {{ presupuesto.usuario_envio.get_full_name }}{% endif %}{% else %}—{% endif %}</dd></div>
+    <div><dt>Respuesta</dt><dd>{% if presupuesto.fecha_respuesta %}{{ presupuesto.fecha_respuesta|date:"d/m/Y H:i" }}{% if presupuesto.usuario_respuesta %} · {{ presupuesto.usuario_respuesta.get_full_name }}{% endif %}{% else %}—{% endif %}</dd></div>
+    {% if presupuesto.motivo_rechazo %}<div><dt>Motivo del rechazo</dt><dd>{{ presupuesto.motivo_rechazo }}</dd></div>{% endif %}
+    {% if presupuesto.fecha_cancelacion %}<div><dt>Cancelado</dt><dd>{{ presupuesto.fecha_cancelacion|date:"d/m/Y H:i" }}{% if presupuesto.usuario_cancelacion %} · {{ presupuesto.usuario_cancelacion.get_full_name }}{% endif %}</dd></div>{% endif %}
+  </dl>
+</section>
 {% endblock %}

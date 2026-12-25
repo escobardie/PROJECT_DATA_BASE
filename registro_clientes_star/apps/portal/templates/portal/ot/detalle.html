@@ -5,7 +5,8 @@
 {% block contenido %}
 <p class="migas"><a href="{% url 'portal:ot_lista' %}">← Órdenes de trabajo</a></p>
 
-<section class="encabezado">
+<section class="encabezado encabezado--con-boton">
+  <div>
   <p class="encabezado__codigo">{{ orden.codigo }} · {{ orden.get_tipo_display }}</p>
   <h1>{{ orden.titulo }}</h1>
   <p class="encabezado__roles">
@@ -15,6 +16,9 @@
     <span class="aviso aviso--atrasada">Falta la aceptación del cliente</span>
     {% endif %}
   </p>
+  {% if orden.descripcion %}<p class="texto encabezado__descripcion">{{ orden.descripcion|linebreaksbr }}</p>{% endif %}
+  </div>
+  {% if form_seguimiento %}<span class="acciones-encabezado"><a class="boton boton--secundario" href="#seguimiento">Registrar novedad</a></span>{% endif %}
 </section>
 
 {% if orden.estado == "CANCELADA" %}
@@ -80,18 +84,12 @@
         </div>
         {% endif %}
         <div><dt>Responsable</dt><dd>{{ orden.responsable.get_full_name|default:"—" }}</dd></div>
-        {% if orden.fecha_recepcion_solicitud %}<div><dt>Recepción</dt><dd>{{ orden.fecha_recepcion_solicitud|date:"d/m/Y H:i" }}{% if orden.usuario_recepcion_solicitud %} · {{ orden.usuario_recepcion_solicitud.get_full_name }}{% endif %}</dd></div>{% endif %}
-        {% if orden.fecha_envio_cliente %}<div><dt>Enviada al cliente</dt><dd>{{ orden.fecha_envio_cliente|date:"d/m/Y H:i" }}{% if orden.usuario_envio_cliente %} · {{ orden.usuario_envio_cliente.get_full_name }}{% endif %}</dd></div>{% endif %}
-        {% if orden.fue_aceptada or orden.fue_rechazada %}<div><dt>Respuesta del cliente</dt><dd>{{ orden.get_estado_aceptacion_display }}{% if orden.fecha_aceptacion %} · {{ orden.fecha_aceptacion|date:"d/m/Y H:i" }}{% endif %}{% if orden.usuario_aceptacion %} · {{ orden.usuario_aceptacion.get_full_name }}{% endif %}</dd></div>{% endif %}
-        {% if orden.fecha_facturacion %}<div><dt>Facturación</dt><dd>{{ orden.fecha_facturacion|date:"d/m/Y H:i" }}{% if orden.usuario_facturacion %} · {{ orden.usuario_facturacion.get_full_name }}{% endif %}</dd></div>{% endif %}
-        {% if orden.fecha_cobro %}<div><dt>Cobro</dt><dd>{{ orden.fecha_cobro|date:"d/m/Y H:i" }}{% if orden.usuario_cobro %} · {{ orden.usuario_cobro.get_full_name }}{% endif %}</dd></div>{% endif %}
       </dl>
-      {% if orden.descripcion %}
-      <h3>Descripción</h3>
-      <p class="texto">{{ orden.descripcion|linebreaksbr }}</p>
-      {% endif %}
     </section>
 
+  </div>
+
+  <div class="columna">
     <section class="panel">
       <h2>Técnicos</h2>
       {% if orden.tecnicos_activos %}
@@ -145,31 +143,6 @@
       </p>
     </section>
     {% endif %}
-  </div>
-
-  <div class="columna">
-    <section class="panel">
-      <h2>Seguimiento</h2>
-      {% if form_seguimiento %}
-      <form method="post" action="{% url 'portal:ot_seguimiento' orden.pk %}" class="formulario">
-        {% csrf_token %}
-        {% include "portal/_parciales/campos.html" with form=form_seguimiento %}
-        <button type="submit" class="boton boton--primario">Registrar novedad</button>
-      </form>
-      {% endif %}
-      {% if seguimientos %}
-      <ol class="historial">
-        {% for seguimiento in seguimientos %}
-        <li>
-          <p class="historial__meta">{{ seguimiento.fecha_seguimiento|date:"d/m/Y H:i" }} · {{ seguimiento.usuario.get_full_name|default:seguimiento.usuario }}</p>
-          <p class="texto">{{ seguimiento.comentario|linebreaksbr }}</p>
-        </li>
-        {% endfor %}
-      </ol>
-      {% else %}
-      <p class="vacio">Todavía no hay novedades.</p>
-      {% endif %}
-    </section>
 
     <section class="panel">
       <h2>Archivos y fotos</h2>
@@ -206,4 +179,42 @@
     </section>
   </div>
 </div>
+
+<section class="panel panel--historial" id="seguimiento">
+  <h2>Seguimiento</h2>
+  <div class="columnas">
+    {% if form_seguimiento or orden.fecha_recepcion_solicitud or orden.fecha_envio_cliente or orden.fue_aceptada or orden.fue_rechazada or orden.fecha_facturacion or orden.fecha_cobro %}
+    <div class="columna">
+      {% if form_seguimiento %}
+      <form method="post" action="{% url 'portal:ot_seguimiento' orden.pk %}" class="formulario">
+        {% csrf_token %}
+        {% include "portal/_parciales/campos.html" with form=form_seguimiento %}
+        <button type="submit" class="boton boton--primario">Registrar novedad</button>
+      </form>
+      {% endif %}
+      <dl class="datos">
+        {% if orden.fecha_recepcion_solicitud %}<div><dt>Recepción</dt><dd>{{ orden.fecha_recepcion_solicitud|date:"d/m/Y H:i" }}{% if orden.usuario_recepcion_solicitud %} · {{ orden.usuario_recepcion_solicitud.get_full_name }}{% endif %}</dd></div>{% endif %}
+        {% if orden.fecha_envio_cliente %}<div><dt>Enviada al cliente</dt><dd>{{ orden.fecha_envio_cliente|date:"d/m/Y H:i" }}{% if orden.usuario_envio_cliente %} · {{ orden.usuario_envio_cliente.get_full_name }}{% endif %}</dd></div>{% endif %}
+        {% if orden.fue_aceptada or orden.fue_rechazada %}<div><dt>Respuesta del cliente</dt><dd>{{ orden.get_estado_aceptacion_display }}{% if orden.fecha_aceptacion %} · {{ orden.fecha_aceptacion|date:"d/m/Y H:i" }}{% endif %}{% if orden.usuario_aceptacion %} · {{ orden.usuario_aceptacion.get_full_name }}{% endif %}</dd></div>{% endif %}
+        {% if orden.fecha_facturacion %}<div><dt>Facturación</dt><dd>{{ orden.fecha_facturacion|date:"d/m/Y H:i" }}{% if orden.usuario_facturacion %} · {{ orden.usuario_facturacion.get_full_name }}{% endif %}</dd></div>{% endif %}
+        {% if orden.fecha_cobro %}<div><dt>Cobro</dt><dd>{{ orden.fecha_cobro|date:"d/m/Y H:i" }}{% if orden.usuario_cobro %} · {{ orden.usuario_cobro.get_full_name }}{% endif %}</dd></div>{% endif %}
+      </dl>
+    </div>
+    {% endif %}
+    <div>
+      {% if seguimientos %}
+      <ol class="historial">
+        {% for seguimiento in seguimientos %}
+        <li>
+          <p class="historial__meta">{{ seguimiento.fecha_seguimiento|date:"d/m/Y H:i" }} · {{ seguimiento.usuario.get_full_name|default:seguimiento.usuario }}</p>
+          <p class="texto">{{ seguimiento.comentario|linebreaksbr }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="vacio">Todavía no hay novedades.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
 {% endblock %}

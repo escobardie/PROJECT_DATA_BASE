@@ -12,6 +12,7 @@
     <p class="encabezado__roles"><span class="estado estado--{{ remito.estado|lower }}">{{ remito.get_estado_display }}</span></p>
   </div>
   <span class="acciones-encabezado">
+    {% if form_seguimiento %}<a class="boton boton--secundario" href="#seguimiento">Registrar novedad</a>{% endif %}
     <a class="boton boton--secundario" href="{% url 'portal:remito_pdf' remito.pk %}" target="_blank" rel="noopener">{% if remito.es_borrador %}Vista previa PDF{% else %}Remito PDF{% endif %}</a>
     {% if modificar %}<a class="boton boton--secundario" href="{% url 'portal:remito_modificar' remito.pk %}">Modificar remito</a>{% endif %}
     {% if editar %}<a class="boton boton--secundario" href="{% url 'portal:remito_editar' remito.pk %}">Editar datos</a>{% endif %}
@@ -27,7 +28,6 @@
 {% include "portal/_parciales/acciones.html" with url_accion="portal:remito_accion" objeto=remito %}
 
 <div class="columna">
-<div class="columnas">
 <section class="panel">
   <h2>Datos</h2>
   <dl class="datos">
@@ -49,29 +49,6 @@
   {% endif %}
 </section>
 
-<section class="panel" id="seguimiento">
-  <h2>Seguimiento</h2>
-  {% if form_seguimiento %}
-  <form method="post" action="{% url 'portal:remito_seguimiento' remito.pk %}" class="formulario">
-    {% csrf_token %}
-    {% include "portal/_parciales/campos.html" with form=form_seguimiento %}
-    <button type="submit" class="boton boton--primario">Registrar novedad</button>
-  </form>
-  {% endif %}
-  {% if historial %}
-  <ol class="historial">
-    {% for evento in historial %}
-    <li>
-      <p class="historial__meta">{{ evento.fecha|date:"d/m/Y H:i" }}{% if evento.usuario %} · {{ evento.usuario.get_full_name|default:evento.usuario }}{% endif %}</p>
-      <p class="texto">{{ evento.texto|linebreaksbr }}</p>
-    </li>
-    {% endfor %}
-  </ol>
-  {% else %}
-  <p class="vacio">Todavía no hay novedades.</p>
-  {% endif %}
-</section>
-</div>
 
 {% if documento %}
 {# Columnas de la fila: n°, NPA, concepto, cantidad, unitario, importe. #}
@@ -133,4 +110,31 @@
 </section>
 {% endif %}
 </div>
+
+<section class="panel panel--historial" id="seguimiento">
+  <h2>Seguimiento</h2>
+  <div class="columnas">
+    {% if form_seguimiento %}
+    <form method="post" action="{% url 'portal:remito_seguimiento' remito.pk %}" class="formulario">
+      {% csrf_token %}
+      {% include "portal/_parciales/campos.html" with form=form_seguimiento %}
+      <button type="submit" class="boton boton--primario">Registrar novedad</button>
+    </form>
+    {% endif %}
+    <div>
+      {% if historial %}
+      <ol class="historial">
+        {% for evento in historial %}
+        <li>
+          <p class="historial__meta">{{ evento.fecha|date:"d/m/Y H:i" }}{% if evento.usuario %} · {{ evento.usuario.get_full_name|default:evento.usuario }}{% endif %}</p>
+          <p class="texto">{{ evento.texto|linebreaksbr }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      <p class="vacio">Todavía no hay novedades.</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
 {% endblock %}

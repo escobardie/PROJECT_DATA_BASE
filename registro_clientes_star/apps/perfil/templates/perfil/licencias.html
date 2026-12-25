@@ -28,7 +28,9 @@
         </div>
       </form>
     </section>
+  </div>
 
+  <div class="perfil-columna">
     <section class="panel">
       <h2>Días por tipo de licencia</h2>
       <dl class="datos datos--compactos reglas-licencia">
@@ -39,9 +41,10 @@
       <p class="campo__ayuda">Según la Ley de Contrato de Trabajo (arts. 158, 177 y 208). El convenio puede dar más días.</p>
     </section>
   </div>
+</div>
 
-  <section class="panel">
-    <h2>Licencias</h2>
+  <section class="panel panel--historial" id="historial">
+    <h2>Historial de licencias</h2>
     {% if licencias %}
     <ul class="lista lista--compacta">
       {% for l in licencias %}
@@ -89,5 +92,4 @@
     <p class="vacio">Todavía no hay licencias.</p>
     {% endif %}
   </section>
-</div>
 {% endblock %}

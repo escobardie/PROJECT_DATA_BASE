@@ -1345,7 +1345,7 @@ class LineaTelecomForm(forms.Form):
     nota = forms.CharField(
         label="Nota interna",
         required=False,
-        help_text="Descripción o nota del ítem. No sale en el PDF.",
+        help_text="Descripción o nota del ítem. Sale en el remito solo si se tilda «Nota interna».",
         widget=forms.Textarea(attrs={"rows": 3}),
     )
 

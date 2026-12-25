@@ -1,11 +1,11 @@
-{# Bloque superior: ficha laboral del usuario. #}
+{# Ficha laboral del usuario, arriba de la pestaña Perfil. #}
 {% with f=ficha v=ficha.vacaciones r=ficha.vacaciones.resumen perfil=ficha.perfil persona=request.user %}
 <section class="ficha-laboral bloque" aria-labelledby="titulo-ficha">
   <div class="ficha-laboral__persona">
     {% include "perfil/_avatar.html" %}
     <div class="ficha-laboral__identidad">
-      <p class="ficha-laboral__fecha">{{ f.hoy|date:"l j \d\e F \d\e Y"|capfirst }}</p>
-      <h1 id="titulo-ficha">Hola, {{ persona.first_name|default:persona.email }}</h1>
+      <h2 id="titulo-ficha">{{ persona.get_full_name|default:persona.email }}</h2>
+      <p class="ficha-laboral__correo">{{ persona.email }}</p>
       <p class="ficha-laboral__etiquetas">
         <span class="estado estado-laboral--{{ f.estado.0 }}">{{ f.estado.1 }}</span>
         {% for rol in roles %}<span class="etiqueta">{{ rol }}</span>{% endfor %}
@@ -24,17 +24,13 @@
     </div>
     <div>
       <dt>Documentación</dt>
-      <dd>{% if f.documentos_aviso %}<a class="dato-alerta" href="{% url 'perfil:datos' %}">{{ f.documentos_aviso }}</a>{% else %}Al día{% endif %}</dd>
-    </div>
-    <div class="ficha-laboral__enlaces">
-      <a href="{% url 'perfil:datos' %}">Mi perfil</a>
-      <a href="{% url 'perfil:actividad' %}">Mi actividad</a>
+      <dd>{% if f.documentos_aviso %}<a class="dato-alerta" href="#documentacion">{{ f.documentos_aviso }}</a>{% else %}Al día{% endif %}</dd>
     </div>
   </dl>
 
   <div class="ficha-laboral__vacaciones" aria-label="Mis vacaciones">
     <div class="ficha-laboral__vac-titulo">
-      <h2>Mis vacaciones</h2>
+      <h3>Mis vacaciones</h3>
       <a href="{% url 'perfil:vacaciones' %}">{% if r.periodo %}Pedir o ver detalle{% else %}Ver{% endif %}</a>
     </div>
     {% if f.periodo_nuevo %}

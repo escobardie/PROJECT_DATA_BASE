@@ -16,6 +16,7 @@
     {% endif %}
     <span class="etiqueta etiqueta--neutra">Prioridad {{ proyecto.get_prioridad_display|lower }}</span>
   </p>
+  {% if proyecto.descripcion %}<p class="texto encabezado__descripcion">{{ proyecto.descripcion|linebreaksbr }}</p>{% endif %}
 </section>
 
 {% if proyecto.estado == "CANCELADO" %}
@@ -57,10 +58,6 @@
         </div>
         {% endif %}
       </dl>
-      {% if proyecto.descripcion %}
-      <h3>Descripción</h3>
-      <p class="texto">{{ proyecto.descripcion|linebreaksbr }}</p>
-      {% endif %}
       {% if proyecto.observaciones %}
       <h3>Observaciones</h3>
       <p class="texto">{{ proyecto.observaciones|linebreaksbr }}</p>
@@ -136,19 +133,33 @@
   </div>
 
   <div class="columna">
+    {% if ordenes is not None %}
     <section class="panel">
-      <h2>Seguimiento comercial</h2>
-      <ol class="hitos">
-        {% for hito in hitos %}
-        <li class="hito{% if hito.hecho %} hito--hecho{% endif %}">
-          <span class="hito__titulo">{{ hito.titulo }}</span>
-          {% if hito.fecha_texto %}
-          <span class="fila__detalle">{{ hito.fecha_texto }}{% if hito.usuario %} · {{ hito.usuario }}{% endif %}{% if not hito.hecho %} (prevista){% endif %}</span>
-          {% endif %}
+      <h2>Órdenes de trabajo</h2>
+      {% if ordenes %}
+      <ul class="lista lista--compacta">
+        {% for orden in ordenes %}
+        <li>
+          <a class="fila" href="{% url 'portal:ot_detalle' orden.pk %}">
+            <div class="fila__principal">
+              <span class="fila__codigo">{{ orden.codigo }}</span>
+              <span class="fila__titulo">{{ orden.titulo }}</span>
+            </div>
+            <div class="fila__lateral">
+              <span class="estado estado--{{ orden.estado|lower }}">{{ orden.get_estado_display }}</span>
+              {% if orden.fecha_programada %}<span class="fila__fecha">{{ orden.fecha_programada|date:"d/m/Y H:i" }}</span>{% endif %}
+            </div>
+          </a>
         </li>
         {% endfor %}
-      </ol>
+      </ul>
+      {% else %}
+      <p class="vacio">Todavía no se generaron órdenes de trabajo.</p>
+      {% endif %}
     </section>
+    {% endif %}
+
+    {% panel_remitos proyecto %}
 
     <section class="panel" id="archivos">
       <h2>Archivos</h2>
@@ -186,34 +197,20 @@
       <p class="vacio">Sin archivos.</p>
       {% endif %}
     </section>
-
-    {% if ordenes is not None %}
-    <section class="panel">
-      <h2>Órdenes de trabajo</h2>
-      {% if ordenes %}
-      <ul class="lista lista--compacta">
-        {% for orden in ordenes %}
-        <li>
-          <a class="fila" href="{% url 'portal:ot_detalle' orden.pk %}">
-            <div class="fila__principal">
-              <span class="fila__codigo">{{ orden.codigo }}</span>
-              <span class="fila__titulo">{{ orden.titulo }}</span>
-            </div>
-            <div class="fila__lateral">
-              <span class="estado estado--{{ orden.estado|lower }}">{{ orden.get_estado_display }}</span>
-              {% if orden.fecha_programada %}<span class="fila__fecha">{{ orden.fecha_programada|date:"d/m/Y H:i" }}</span>{% endif %}
-            </div>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-      {% else %}
-      <p class="vacio">Todavía no se generaron órdenes de trabajo.</p>
-      {% endif %}
-    </section>
-    {% endif %}
-
-    {% panel_remitos proyecto %}
   </div>
 </div>
+
+<section class="panel panel--historial" id="seguimiento">
+  <h2>Seguimiento comercial</h2>
+  <ol class="hitos">
+    {% for hito in hitos %}
+    <li class="hito{% if hito.hecho %} hito--hecho{% endif %}">
+      <span class="hito__titulo">{{ hito.titulo }}</span>
+      {% if hito.fecha_texto %}
+      <span class="fila__detalle">{{ hito.fecha_texto }}{% if hito.usuario %} · {{ hito.usuario }}{% endif %}{% if not hito.hecho %} (prevista){% endif %}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
 {% endblock %}

@@ -8,7 +8,6 @@
 <section class="encabezado">
   <h1>Diseño del remito</h1>
   <p class="fila__detalle">Es la base de cada remito nuevo. Los ya generados no cambian; cada uno se ajusta con «Modificar remito».</p>
-  {% if diseno %}<p class="fila__detalle">Última modificación: {{ diseno.updated_at|date:"d/m/Y H:i" }}{% if diseno.actualizado_por %} · {{ diseno.actualizado_por.get_full_name|default:diseno.actualizado_por }}{% endif %}</p>{% endif %}
 </section>
 
 <form method="post" class="columna" novalidate>
@@ -63,4 +62,5 @@
     <a class="boton boton--secundario" href="{% url 'portal:remito_lista' %}">Cancelar</a>
   </div>
 </form>
+{% if diseno %}<p class="fila__detalle">Última modificación: {{ diseno.updated_at|date:"d/m/Y H:i" }}{% if diseno.actualizado_por %} · {{ diseno.actualizado_por.get_full_name|default:diseno.actualizado_por }}{% endif %}</p>{% endif %}
 {% endblock %}
